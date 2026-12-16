@@ -74,15 +74,15 @@ assert.equal((await call("/api/orders", "POST", { items: [{ id: 7, qty: 1 }], cu
 // Kaplama farkı: 7 altın kaplama gümüş; renk verilmezse kendi kaplaması (+$20), "silver" seçilirse fark yok.
 let r = await call("/api/orders", "POST", { items: [{ id: 7, qty: 2, size: "45 cm" }, { id: 7, qty: 1, size: "40 cm", color: "silver" }], customer, currency: "USD" }, { Cookie: cookie });
 assert.equal(r.status, 201);
-assert.equal(stock(7), 7);
+assert.equal(stock(7), 17);
 assert.equal(r.data.currency, "USD");
-assert.equal(r.data.total, 3 * Math.round(7990 * 0.025) + 2 * 20);
+assert.equal(r.data.total, 3 * Math.round(4500 * 0.025) + 2 * 20);
 const orderId = r.data.id;
 // Stok yetmezse sipariş alınmaz ve diğer ürünlerin stoku da değişmez
-r = await call("/api/orders", "POST", { items: [{ id: 8, qty: 2 }, { id: 7, qty: 8 }], customer }, { Cookie: cookie });
+r = await call("/api/orders", "POST", { items: [{ id: 8, qty: 2 }, { id: 7, qty: 18 }], customer }, { Cookie: cookie });
 assert.equal(r.status, 409);
-assert.equal(stock(7), 7);
-assert.equal(stock(8), 10);
+assert.equal(stock(7), 17);
+assert.equal(stock(8), 20);
 // Yayında olmayan ürün sipariş edilemez
 sqlite.exec("UPDATE products SET active = 0 WHERE id = 8");
 assert.equal((await call("/api/orders", "POST", { items: [{ id: 8, qty: 1 }], customer }, { Cookie: cookie })).status, 409);
@@ -95,18 +95,18 @@ assert.equal((await call("/api/admin/orders")).status, 401);
 // Panelden site dışı satış: taslak üründe de stok düşer, özel fiyat kaydedilir
 r = await call("/api/admin/sales", "POST", { productId: 8, qty: 3, unitPriceTry: 6000, customerName: "Mağaza" }, admin);
 assert.equal(r.status, 201);
-assert.equal(stock(8), 7);
+assert.equal(stock(8), 17);
 assert.equal(r.data.orders[0].channel, "manual");
 assert.equal(r.data.orders[0].totalTry, 18000);
 assert.equal((await call("/api/admin/sales", "POST", { productId: 8, qty: 50 }, admin)).status, 409);
-assert.equal(stock(8), 7);
+assert.equal(stock(8), 17);
 // İptal: stok geri eklenir, iki kez iptal stoku iki kez eklemez, iptal geri alınamaz
 assert.equal((await call(`/api/admin/orders/${orderId}`, "PATCH", { status: "shipped" }, admin)).status, 200);
-assert.equal(stock(7), 7);
+assert.equal(stock(7), 17);
 await call(`/api/admin/orders/${orderId}`, "PATCH", { status: "cancelled" }, admin);
-assert.equal(stock(7), 10);
+assert.equal(stock(7), 20);
 await call(`/api/admin/orders/${orderId}`, "PATCH", { status: "cancelled" }, admin);
-assert.equal(stock(7), 10);
+assert.equal(stock(7), 20);
 assert.equal((await call(`/api/admin/orders/${orderId}`, "PATCH", { status: "new" }, admin)).status, 409);
 // Başka siteden istek reddedilir
 assert.equal((await call("/api/admin/sales", "POST", { productId: 8, qty: 1 }, { ...admin, Origin: "https://evil.test" })).status, 403);
