@@ -9,7 +9,9 @@ import accountContent from "../templates/account.html?raw";
 import utilityLayout from "../templates/utility.html?raw";
 import favoritesContent from "../templates/favorites.html?raw";
 import cartContent from "../templates/cart.html?raw";
+import productLayout from "../templates/product.html?raw";
 import loginContent from "../templates/login.html?raw";
+import resetPasswordContent from "../templates/reset-password.html?raw";
 import { createPageRenderer } from "./page-renderer.js";
 export const storefrontPages = createPageRenderer({
   shell: shell.replace("<!-- REGION_PANEL -->", regionPanel),
@@ -19,6 +21,12 @@ export const storefrontPages = createPageRenderer({
   materialsContent,
   worldContent,
   utilityLayout,
-  utilityContent: { favorites: favoritesContent, cart: cartContent, login: loginContent },
+  productLayout,
+  utilityContent: {
+    favorites: favoritesContent,
+    cart: cartContent,
+    login: loginContent,
+    "reset-password": resetPasswordContent,
+  },
 });
 export default storefrontPages.home;

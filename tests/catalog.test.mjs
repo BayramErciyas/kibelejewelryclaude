@@ -2,6 +2,15 @@ import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { handleCatalog } from "../lib/catalog-service.js";
+import { seedProducts } from "../lib/seed.js";
+// Kur servisi testte taklit edilir: 1 ₺ = 0,02 € = 0,025 $ (diğer para birimleri de döner).
+let fxCalls = 0;
+globalThis.fetch = async (url) => {
+  fxCalls++;
+  assert(String(url).startsWith("https://api.frankfurter.dev/"));
+  const rates = { EUR: 0.02, USD: 0.025, PLN: 0.08, CZK: 0.44, HUF: 6.6, RON: 0.1, SEK: 0.2, JPY: 3.1, KRW: 26, THB: 0.66, CNY: 0.13, HKD: 0.15 };
+  return new Response(JSON.stringify({ base: "TRY", date: "2026-12-01", rates }));
+};
 const sqlite = new DatabaseSync(":memory:");
 for (const file of fs
   .readdirSync("drizzle")
@@ -81,9 +90,29 @@ assert.equal(
   ).status,
   403,
 );
+// Yerel deneme girişi yalnızca localhost'ta yönetici sayılır.
+{
+  const localReq = (host) =>
+    handleCatalog(
+      new Request(`http://${host}/api/admin/catalog`, {
+        headers: { "oai-authenticated-user-id": "local_seedy", "oai-authenticated-user-email": "seedy@sites.test" },
+      }),
+      env,
+    );
+  assert.equal((await localReq("localhost:5173")).status, 200);
+  assert.equal((await localReq("kibele.example.com")).status, 403);
+}
 let result = await call("/api/catalog", "GET", undefined, {});
-assert.equal(result.data.products.length, 6);
+assert.equal(result.data.products.length, seedProducts.length);
 assert.equal(result.data.initialized, false);
+assert.deepEqual(
+  { EUR: result.data.rates.EUR, USD: result.data.rates.USD, date: result.data.rates.date },
+  { EUR: 0.02, USD: 0.025, date: "2026-12-01" },
+);
+assert.equal(result.data.settings.fx_rates, undefined, "Kur ayarlar arasında gönderilmez");
+const callsAfterFirst = fxCalls;
+await call("/api/catalog", "GET", undefined, {});
+assert.equal(fxCalls, callsAfterFirst, "Kur 6 saat önbellekte tutulur");
 result = await call("/api/admin/catalog");
 assert.equal(result.status, 200);
 assert.equal(
@@ -121,10 +150,16 @@ assert.equal(
 );
 result = await call("/api/admin/products", "POST", product);
 assert.equal(result.status, 201);
-assert.equal(result.data.products.length, 7);
+assert.equal(result.data.products.length, seedProducts.length + 1);
 const id = result.data.products.find((p) => p.name === product.name).id;
 result = await call("/api/catalog", "GET", undefined, {});
 assert.equal(result.data.products.find((p) => p.id === id).price, 125.55);
+// ₺ fiyatı girilince € fiyatı kurdan hesaplanır: 5000 ₺ × 0,02 = 100 €.
+result = await call("/api/admin/products/" + id, "PUT", { ...product, priceTry: 5000 });
+assert.equal(result.status, 200);
+assert.equal(result.data.products.find((p) => p.id === id).price, 100);
+assert.equal(result.data.products.find((p) => p.id === id).priceTry, 5000);
+result = await call("/api/catalog", "GET", undefined, {});
 assert.equal(result.data.products.find((p) => p.id === id).series, "cappadocia");
 assert.equal(
   (await call("/api/admin/products/" + id, "PUT", { ...product, stock: -1 })).status,
@@ -176,7 +211,7 @@ assert.equal(result.data.products.find((p) => p.id === id).images.length, 2);
 assert.equal((await call("/api/admin/products/" + id, "DELETE")).status, 200);
 assert.equal((await call("/api/admin/products/" + id, "DELETE")).status, 404);
 // Verify a separate request still reads shared data, and deletion is not reseeded.
-for (let seedId = 1; seedId <= 6; seedId++) await call("/api/admin/products/" + seedId, "DELETE");
+for (const { id: seedId } of seedProducts) await call("/api/admin/products/" + seedId, "DELETE");
 result = await call("/api/catalog", "GET", undefined, {});
 assert.equal(result.data.products.length, 0);
 assert.equal(result.data.initialized, true);

@@ -63,7 +63,16 @@ const context = vm.createContext({
   Intl,
   URL,
   URLSearchParams,
-  localStorage: { getItem: () => null, setItem() {} },
+  // Ülke seçimi testte değiştirilebilir (kibele-country).
+  localStorage: {
+    store: {},
+    getItem(key) {
+      return this.store[key] ?? null;
+    },
+    setItem(key, value) {
+      this.store[key] = String(value);
+    },
+  },
   document: {
     querySelector: element,
     querySelectorAll: () => [],
@@ -77,7 +86,15 @@ const context = vm.createContext({
     addEventListener() {},
     location: { assign() {} },
   },
-  fetch: async () => ({ ok: true, json: async () => ({ products: catalog, settings: {} }) }),
+  // Kur: 1 ₺ = 0,02 € = 0,025 $ = 3,1 ¥
+  fetch: async () => ({
+    ok: true,
+    json: async () => ({
+      products: catalog,
+      settings: {},
+      rates: { EUR: 0.02, USD: 0.025, JPY: 3.1, date: "2026-12-01" },
+    }),
+  }),
   BroadcastChannel: class {
     postMessage() {}
   },
@@ -89,12 +106,12 @@ const context = vm.createContext({
 vm.runInContext(fs.readFileSync("public/app.js", "utf8"), context);
 await new Promise(setImmediate);
 const run = (code) => vm.runInContext(code, context);
-assert.equal(run("products.length"), 6);
+assert.equal(run("products.length"), seedProducts.length);
 assert.equal(run("catalogLoaded"), true);
 run("filterCategory('Rings')");
-assert(element("#result-count").textContent.startsWith("1"));
+assert(element("#result-count").textContent.startsWith(String(seedProducts.filter((p) => p.category === "Rings").length)));
 run("resetFilters(); filterMetal('Silver')");
-assert(element("#result-count").textContent.startsWith("2"));
+assert(element("#result-count").textContent.startsWith(String(seedProducts.filter((p) => p.material === "Silver").length)));
 run("resetFilters(); getElement('#search').value = 'LUMIÈRE'; renderProducts()");
 assert(element("#result-count").textContent.startsWith("1"));
 run("resetFilters(); toggleFavorite(1)");
@@ -112,12 +129,33 @@ run("cart = []; renderCartPage()");
 assert(element("#cart-page").innerHTML.includes("Alışverişe Devam Et"));
 // Türkçe açılışta ondalık ayırıcı virgüldür.
 assert(run("formatPrice(125.55)").includes("125,55"));
-run("openProduct(1)");
+run("quickAdd(1)");
 assert(element("#modal-content").innerHTML.includes("gallery-thumbs"));
 element("#size").value = "One size";
 run("addToCart(1); changeQty(0, 1); changeQty(0, 1)");
 assert.equal(run("cart[0].qty"), 2);
+// Para birimi dile göre: Türkçe ₺, İngilizce $, Almanca €, Japonca ¥; ₺ dışındakiler kurla hesaplanır.
+assert.equal(run("cartCurrency()"), "TRY");
+assert.equal(run("total()"), 17980);
+assert(run("productPrice(products.find((p) => p.id === 1))").includes("₺"));
+run("language = 'en'");
+assert.equal(run("cartCurrency()"), "USD");
+assert.equal(run("total()"), 2 * Math.round(8990 * 0.025));
+assert(run("productPrice(products.find((p) => p.id === 1))").includes("$"));
+assert.equal(run("pName(products.find((p) => p.id === 7))"), "Cappadocia balloon necklace");
+run("language = 'de'");
+assert.equal(run("cartCurrency()"), "EUR");
+assert.equal(run("total()"), 2 * Math.round(8990 * 0.02));
+run("language = 'ja'");
+assert.equal(run("cartCurrency()"), "JPY");
+assert.equal(run("total()"), 2 * Math.round(8990 * 3.1));
+run("language = 'tr'");
+assert.equal(run("pName(products.find((p) => p.id === 7))"), "Kapadokya balon kolye");
+// Kur yoksa: İngilizcede $ yerine kayıtlı € fiyatı gösterilir; Türkçe ₺ kalır.
+run("rates = null; language = 'en'");
+assert.equal(run("cartCurrency()"), "EUR");
 assert.equal(run("total()"), 251.1);
+run("language = 'tr'");
 run("products[0].stock = 0; reconcileCart()");
 assert.equal(run("cart.length"), 0);
 assert.equal(run("escapeHtml('<script>')"), "&lt;script&gt;");

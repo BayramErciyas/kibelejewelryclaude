@@ -1,0 +1,1 @@
+ALTER TABLE `products` ADD `plating` text DEFAULT '' NOT NULL;

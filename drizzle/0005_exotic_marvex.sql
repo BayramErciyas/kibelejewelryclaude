@@ -1,0 +1,20 @@
+CREATE TABLE `orders` (
+	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	`channel` text DEFAULT 'web' NOT NULL,
+	`status` text DEFAULT 'new' NOT NULL,
+	`member_id` integer,
+	`customer_name` text DEFAULT '' NOT NULL,
+	`email` text DEFAULT '' NOT NULL,
+	`phone` text DEFAULT '' NOT NULL,
+	`address` text DEFAULT '' NOT NULL,
+	`city` text DEFAULT '' NOT NULL,
+	`postal_code` text DEFAULT '' NOT NULL,
+	`country` text DEFAULT '' NOT NULL,
+	`note` text DEFAULT '' NOT NULL,
+	`items` text NOT NULL,
+	`currency` text DEFAULT 'TRY' NOT NULL,
+	`total_cents` integer DEFAULT 0 NOT NULL,
+	`total_try_cents` integer DEFAULT 0 NOT NULL,
+	`created_at` text NOT NULL,
+	`updated_at` text NOT NULL
+);

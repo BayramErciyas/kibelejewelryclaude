@@ -12,7 +12,8 @@ const pages = createPageRenderer({
   materialsContent: read("materials"),
   worldContent: read("our-world"),
   utilityLayout: read("utility"),
-  utilityContent: { favorites: read("favorites"), cart: read("cart"), login: read("login") },
+  productLayout: read("product"),
+  utilityContent: { favorites: read("favorites"), cart: read("cart"), login: read("login"), "reset-password": read("reset-password") },
 });
 assert(pages.home.includes('class="hero"'));
 for (const [slug, config] of Object.entries(collectionPages)) {
@@ -24,12 +25,13 @@ for (const [slug, config] of Object.entries(collectionPages)) {
   assert(page.html.includes(`data-default-category="${config.category}"`));
   assert(page.html.includes(`data-default-material="${config.material}"`));
   assert(page.html.includes(`<title>${config.en} — KİBELE</title>`));
-  assert(page.html.includes(`href="/collections/${slug}" aria-current="page"`));
+  // Yalnızca menüde (nav) bağlantısı olan sayfalarda menü satırı "aria-current" ile işaretlenir.
+  if ((pages.home.match(/<nav id="main-nav"[\s\S]*?<\/nav>/)?.[0] || "").includes(`href="/collections/${slug}"`))
+    assert(page.html.includes(`href="/collections/${slug}" aria-current="page"`));
   assert(page.html.includes('href="/style.css"'));
   assert(page.html.includes('src="/app.js"'));
-  assert(page.html.includes('class="hero collection-page-intro"'));
-  assert(page.html.includes("data-campaign-banner"));
-  assert(page.html.includes(`src="${config.image}"`));
+  assert(page.html.includes('class="page-intro"'));
+  assert(!page.html.includes('class="hero-image"'), "Büyük fotoğraf yalnızca ana sayfada olmalı");
   assert(!page.html.includes("{{TITLE_EN}}"));
   assert(page.html.includes('id="products"'));
 }
@@ -37,14 +39,15 @@ assert.equal(pages.collection("missing").status, 404);
 for (const slug of ["materials", "our-world"]) {
   const page = pages.information(slug);
   assert.equal(page.status, 200);
-  assert(page.html.includes("data-campaign-banner"));
-  assert(page.html.includes('class="hero collection-page-intro"'));
+  assert(!page.html.includes('class="hero-image"'), "Büyük fotoğraf yalnızca ana sayfada olmalı");
+  assert(page.html.includes('class="page-intro"'));
   assert(!page.html.includes('id="products"'));
   assert(page.html.includes('data-page-kind="info"'));
-  assert(page.html.includes(`href="/${slug}" aria-current="page"`));
+  // Materyaller ve Dünyamız menüden kaldırıldı; sayfalar alt bölümden açılır.
+  assert(!page.html.match(/<nav id="main-nav"[\s\S]*?<\/nav>/)[0].includes(`href="/${slug}"`));
 }
 // Yeni yardımcı sayfalar: istek listesi, sepet, oturum açma.
-for (const slug of ["favorites", "cart", "login"]) {
+for (const slug of ["favorites", "cart", "login", "reset-password"]) {
   const page = pages.utility(slug);
   assert.equal(page.status, 200);
   assert.equal((page.html.match(/<main(?:\s|>)/g) || []).length, 1);
@@ -54,8 +57,16 @@ for (const slug of ["favorites", "cart", "login"]) {
   assert(!page.html.includes("{{TITLE_EN}}"));
 }
 assert(pages.utility("cart").html.includes('id="cart-page"'));
+// Ürün sayfası: /products/:id kabuğu ürün numarasını taşır; geçersiz numara 0 olur.
+assert(pages.product("12").html.includes('data-product-id="12"'));
+assert(pages.product("12").html.includes('data-page-kind="product"'));
+assert(pages.product("<x>").html.includes('data-product-id="0"'));
 assert(pages.utility("favorites").html.includes('id="favorites-list"'));
-assert(pages.utility("login").html.includes('id="login-form"'));
+assert(pages.utility("login").html.includes('id="signin-form"'));
+assert(pages.utility("login").html.includes('id="register-form"'));
+assert(pages.utility("login").html.includes('href="/api/members/google/start"'));
+assert(pages.utility("login").html.includes('id="forgot-form"'));
+assert(pages.utility("reset-password").html.includes('id="reset-form"'));
 for (const marker of ['id="categories"', 'class="feature-split"', 'id="carousel-track"', 'class="club-banner"', 'class="site-footer"'])
   assert(pages.home.includes(marker), marker + " ana sayfada olmalı");
 assert(pages.utility("cart").html.includes('class="club-banner"'), "Banner tüm sayfalarda görünmeli");
@@ -203,7 +214,7 @@ const gold = await client({
 });
 assert.equal(gold.element("#metal").value, "Gold");
 assert.equal(gold.element("#metal").disabled, true);
-assert(gold.element("#result-count").textContent.startsWith("2"));
+assert(gold.element("#result-count").textContent.startsWith(String(seedProducts.filter((p) => p.material === "Gold").length)));
 const info = await client({ kind: "info", path: "/our-world" });
 assert.equal(info.run("catalogLoaded"), true);
 assert.equal(info.element("root").style["--header-progress"], "0");

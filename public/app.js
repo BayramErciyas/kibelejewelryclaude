@@ -24,10 +24,10 @@ const categoryLinks = {
   Necklaces: "necklaces",
   Earrings: "earrings",
   Bracelets: "bracelets",
-  Charms: "charms",
 };
 let catalogLoaded = false;
 let products = [],
+  rates = null,
   cart = stored("aurel-cart", []),
   favorites = stored("aurel-favorites", []),
   category = defaultCategory,
@@ -41,10 +41,10 @@ function t(source, turkishFallback) {
   );
 }
 const getElement = (s) => document.querySelector(s),
-  formatPrice = (n) =>
+  formatPrice = (n, currency = "EUR") =>
     new Intl.NumberFormat(window.KibeleLocale?.languages[language]?.locale || t("en-IE", "tr-TR"), {
       style: "currency",
-      currency: "EUR",
+      currency,
       maximumFractionDigits: 2,
       minimumFractionDigits: 0,
     }).format(n),
@@ -66,56 +66,179 @@ function showToast(t) {
   clearTimeout(window.toastTimer);
   window.toastTimer = setTimeout(() => getElement("#toast").classList.remove("visible"), 2600);
 }
+// ALT BÖLÜMLER: Menüdeki "Kolyeler ›", "Küpeler ›", "Bileklikler ›" altındaki türler (?type=...).
+// Ürün adında, taşında veya açıklamasında bu kelimelerden biri geçen ürün o bölümde görünür.
+const PRODUCT_TYPES = {
+  zultanite: { en: "Zultanite", tr: "Zultanite", words: ["zultanit"] },
+  balloon: { en: "Balloon", tr: "Balon", words: ["balloon", "balon"] },
+  turquoise: { en: "Turquoise", tr: "Turkuaz", words: ["turquoise", "turkuaz"] },
+  moissanite: { en: "Moissanite", tr: "Mozanite", words: ["moissanit", "mozanit"] },
+  citrine: { en: "Citrine", tr: "Sitrin", words: ["citrine", "sitrin"] },
+  paraiba: { en: "Paraíba tourmaline", tr: "Turmalin Paraiba", words: ["paraiba", "paraíba"] },
+  // Bileklikler alt bölümleri
+  nazar: { en: "Evil eye", tr: "Nazar", words: ["nazar", "evil eye"] },
+  rainbow: { en: "Rainbow", tr: "Rainbow", words: ["rainbow"] },
+  aquamarine: { en: "Aquamarine", tr: "Akuamarin", words: ["aquamarin", "akuamarin"] },
+  // Yüzükler alt bölümü: turmalin (paraiba dahil)
+  tourmaline: { en: "Tourmaline", tr: "Turmalin", words: ["turmalin", "tourmalin", "paraiba", "paraíba"] },
+};
+const activeType = () => new URLSearchParams(window.location?.search || "").get("type") || "";
+const productText = (p) =>
+  [p.name, p.nameTr, p.stone, p.stoneTr, p.description, p.descriptionTr, p.detail].join(" ").toLocaleLowerCase("tr");
+// FİLTRELE VE SIRALA: Paneldeki gruplar. Aynı grupta birden çok seçim "veya", gruplar arası "ve" ile çalışır.
+// Yeni bir seçenek eklemek için ilgili gruba { key, en, tr, test } satırı eklemek yeterlidir.
+const nameStoneText = (p) => [p.name, p.nameTr, p.stone, p.stoneTr].join(" ").toLocaleLowerCase("tr");
+const hasWord = (words) => (p) => words.some((w) => nameStoneText(p).includes(w));
+const tryPrice = (p) => priceIn(p, "TRY") || 0;
+const FILTER_GROUPS = [
+  { key: "metal", en: "Metal", tr: "Metal", options: [
+    { key: "silver", en: "Silver", tr: "Gümüş", test: (p) => p.material === "Silver" && (!p.plating || p.plating === "rhodium") },
+    { key: "gold-plated", en: "Gold plated", tr: "Altın kaplama", test: (p) => p.plating === "gold" },
+    { key: "rose", en: "Rose gold plated", tr: "Rose kaplama", test: (p) => p.plating === "rose" },
+    { key: "gold", en: "Gold", tr: "Altın", test: (p) => p.material === "Gold" && !p.plating },
+    { key: "gemstone", en: "Gemstone", tr: "Doğal taş", test: (p) => p.material === "Gemstone" },
+  ] },
+  { key: "price", en: "Price", tr: "Fiyat", options: [
+    { key: "0-2500", en: "0 - 2500", tr: "0 - 2500", test: (p) => tryPrice(p) < 2500 },
+    { key: "2500-4500", en: "2500 - 4500", tr: "2500 - 4500", test: (p) => tryPrice(p) >= 2500 && tryPrice(p) < 4500 },
+    { key: "4500-11500", en: "4500 - 11500", tr: "4500 - 11500", test: (p) => tryPrice(p) >= 4500 && tryPrice(p) < 11500 },
+    { key: "11500", en: "Over 11500", tr: "11500 üzeri", test: (p) => tryPrice(p) >= 11500 },
+  ] },
+  { key: "stone", en: "Stone", tr: "Taş", options: [
+    ...Object.entries(PRODUCT_TYPES).map(([key, v]) => ({ key, en: v.en, tr: v.tr, test: (p) => v.words.some((w) => productText(p).includes(w)) })),
+    { key: "pearl", en: "Pearl", tr: "İnci", test: hasWord(["pearl", "inci"]) },
+  ] },
+  { key: "color", en: "Colour", tr: "Renk", options: [
+    { key: "white", en: "White", tr: "Beyaz", test: hasWord(["white", "beyaz", "moissanit", "mozanit"]) },
+    { key: "green", en: "Green", tr: "Yeşil", test: hasWord(["green", "yeşil", "zultanit", "olive"]) },
+    { key: "blue", en: "Blue", tr: "Mavi", test: hasWord(["blue", "mavi", "lacivert", "navy", "safir", "sapphire"]) },
+    { key: "turquoise", en: "Turquoise", tr: "Turkuaz", test: hasWord(["turquoise", "turkuaz"]) },
+    { key: "yellow", en: "Yellow", tr: "Sarı", test: hasWord(["yellow", "sarı", "sitrin", "citrine"]) },
+    { key: "pink", en: "Pink", tr: "Pembe", test: hasWord(["pink", "pembe"]) },
+    { key: "purple", en: "Purple", tr: "Mor", test: hasWord(["purple", "mor "]) },
+    { key: "black", en: "Black", tr: "Siyah", test: hasWord(["black", "siyah"]) },
+    { key: "multi", en: "Multicolour", tr: "Çok renkli", test: hasWord(["multicolor", "çok renkli", "renkli", "rainbow"]) },
+  ] },
+  { key: "series", en: "Collection", tr: "Koleksiyon", options: [
+    { key: "cappadocia", en: "Cappadocia", tr: "Kapadokya", test: (p) => ["cappadocia", "balloon", "turkish-eye"].includes(p.series) },
+    { key: "balloon", en: "Balloon", tr: "Balon", test: (p) => p.series === "balloon" || hasWord(["balloon", "balon"])(p) },
+    { key: "men", en: "Men", tr: "Erkek", test: (p) => p.series === "men" },
+  ] },
+];
+const SORT_OPTIONS = [
+  { key: "featured", en: "Recommended products", tr: "Önerilen ürünler" },
+  { key: "new", en: "New products", tr: "Yeni Ürünler" },
+  { key: "low", en: "Price: low to high", tr: "Fiyat: düşükten yükseğe" },
+  { key: "high", en: "Price: high to low", tr: "Fiyat: yüksekten düşüğe" },
+];
+// KÜPE SIRASI: "Önerilen ürünler" sıralamasında küpeler büyükten küçüğe (fotoğraflardan tahmin edilen boy).
+// Yeni küpe eklenince id'sini uygun yere yazın; listede olmayan küpeler en başta görünür.
+const EARRING_SIZE_ORDER = [
+  65, 62, 71, 105, 103, 104, 70, 69, 66, 67, 63, 64, 88, 89, 86, 87, 90, 106, 109, 113, 111, 112, 68, 84, 114, 97, 100, 77, 101, 98, 91, 85, 82, 72, 102, 73, 110, 78, 95, 92, 93, 94, 99, 107, 74, 76, 75, 80, 79, 96, 83, 81, 5, 1,
+];
+const chosenFilters = Object.fromEntries(FILTER_GROUPS.map((g) => [g.key, new Set()]));
+const openFilterGroups = new Set();
+const passesGroups = (p, skip) =>
+  FILTER_GROUPS.every((g) => {
+    const set = chosenFilters[g.key];
+    return g.key === skip || !set.size || g.options.some((o) => set.has(o.key) && o.test(p));
+  });
+let filterBase = [];
+const PAGE_SIZE = 28;
+let shownProducts = PAGE_SIZE;
+let listSignature = "";
+function showMoreProducts() {
+  const first = getElement("#products").children.length;
+  shownProducts += PAGE_SIZE;
+  renderProducts();
+  getElement("#products").children[first]?.querySelector("a")?.focus({ preventScroll: true });
+}
+let filteredCount = 0;
 // 2. ÜRÜN LİSTESİ: Kategori, materyal, arama ve sıralama.
 function renderProducts() {
   if (!getElement("#products")) return;
   syncFiltersToUrl();
   let list = products.filter(
     (p) =>
-      (defaultSeries !== "cappadocia" ||
-        ["cappadocia", "balloon", "turkish-eye"].includes(p.series)) &&
+      (!defaultSeries ||
+        (defaultSeries === "cappadocia"
+          ? ["cappadocia", "balloon", "turkish-eye"].includes(p.series)
+          : p.series === defaultSeries)) &&
+      // Erkek yüzükleri yalnızca Erkek › Yüzük bölümünde görünür; Yüzükler sayfasında listelenmez.
+      !(!defaultSeries && defaultCategory === "Rings" && p.series === "men") &&
+      // Altın yüzükler yalnızca Altın takılar › Yüzük bölümünde görünür; Yüzükler sayfasında (gümüşlerin arasında) listelenmez.
+      !(defaultCategory === "Rings" && defaultMaterial !== "Gold" && p.material === "Gold") &&
       (category === "All" || p.category === category) &&
       (getElement("#metal").value === "All" || p.material === getElement("#metal").value) &&
       (!favoritesOnly || favorites.includes(p.id)),
   );
+  const type = PRODUCT_TYPES[activeType()];
+  if (type) list = list.filter((p) => type.words.some((w) => productText(p).includes(w)));
   const q = getElement("#search").value.trim().toLocaleLowerCase();
   if (q)
     list = list.filter((p) =>
-      [p.name, p.category, p.material, p.detail, p.stone].join(" ").toLocaleLowerCase().includes(q),
+      [p.name, p.nameTr, p.category, p.material, p.detail, p.stone, p.stoneTr].join(" ").toLocaleLowerCase().includes(q),
     );
-  if (getElement("#sort").value !== "featured")
-    list.sort((a, b) =>
-      getElement("#sort").value === "low" ? a.price - b.price : b.price - a.price,
-    );
-  getElement("#tabs").innerHTML = ["All", "Rings", "Necklaces", "Earrings", "Bracelets", "Charms"]
+  filterBase = list;
+  list = list.filter((p) => passesGroups(p));
+  filteredCount = list.length;
+  const sortBy = getElement("#sort").value;
+  if (sortBy === "new") list.sort((a, b) => b.id - a.id);
+  else if (sortBy === "featured" && category === "Earrings") {
+    const rank = (p) => EARRING_SIZE_ORDER.indexOf(p.id);
+    list.sort((a, b) => rank(a) - rank(b));
+  }
+  else if (sortBy !== "featured") list.sort((a, b) => (sortBy === "low" ? tryPrice(a) - tryPrice(b) : tryPrice(b) - tryPrice(a)));
+  renderFilterDrawer();
+  // Erkek sayfalarında sekmeler Erkek alt bölümlerine gider: Tümü · Kolye · Yüzük · Bileklik.
+  const menTabs = defaultSeries === "men";
+  const MEN_LINKS = { All: "men", Necklaces: "men-necklaces", Rings: "men-rings", Bracelets: "men-bracelets" };
+  // Altın sayfalarında sekmeler altın alt bölümlerine gider (ör. Yüzükler → /collections/gold-rings).
+  const GOLD_LINKS = { All: "gold", Rings: "gold-rings", Necklaces: "gold-necklaces", Earrings: "gold-earrings", Bracelets: "gold-bracelets" };
+  const tabLinks = defaultMaterial === "Gold" && !defaultSeries ? GOLD_LINKS : categoryLinks;
+  getElement("#tabs").innerHTML = (menTabs ? ["All", "Necklaces", "Rings", "Bracelets"] : ["All", "Rings", "Necklaces", "Earrings", "Bracelets"])
     .map(
       (c, i) => /* HTML */ `
         <a
           class="${category === c ? "active" : ""}"
           aria-current="${category === c ? "page" : "false"}"
-          href="/collections/${categoryLinks[c]}"
+          href="/collections/${menTabs ? MEN_LINKS[c] : tabLinks[c]}"
         >
-          ${t(c === "All" ? "All jewelry" : c)}
+          ${menTabs ? t(c === "All" ? "All men's" : c, { All: "Tüm erkek", Necklaces: "Kolye", Rings: "Yüzük", Bracelets: "Bileklik" }[c]) : t(c === "All" ? "All jewelry" : c)}
         </a>
       `,
     )
     .join("");
   getElement("#result-count").textContent =
     `${list.length} ${t("pieces")}${favoritesOnly ? " · " + t("Favorites") : ""}`;
+  // DAHA FAZLASI: Filtre/sıralama değişince yeniden ilk 28 ürün gösterilir.
+  const signature = [window.location.search, category, favoritesOnly].join("|");
+  if (signature !== listSignature) {
+    listSignature = signature;
+    shownProducts = PAGE_SIZE;
+  }
+  const total = list.length;
+  list = list.slice(0, shownProducts);
+  const more = getElement("#load-more");
+  if (more) {
+    more.hidden = total <= list.length;
+    getElement("#load-more-count").textContent = t(`Showing ${list.length} of ${total}`, `${total} üründen ${list.length} tanesi gösteriliyor`);
+  }
   getElement("#products").innerHTML = list.length
     ? list
         .map(
           (p) => /* HTML */ `
             <article>
-              <div class="product-image">
-                <a href="#product-${p.id}" onclick="event.preventDefault();openProduct(${p.id})">
+              <div class="product-image ">
+                <a href="/products/${p.id}">
                   <img
                     src="${escapeHtml(p.image)}"
-                    alt="${escapeHtml(p.name)}"
+                    alt="${escapeHtml(pName(p))}"
                     loading="lazy"
                     width="600"
                     height="750"
                   />
+                  ${hoverImage(p)}
                 </a>
                 ${p.tag
                   ? /* HTML */ `
@@ -126,35 +249,32 @@ function renderProducts() {
                   class="favorite ${favorites.includes(p.id) ? "saved" : ""}"
                   aria-label="${favorites.includes(p.id)
                     ? "Remove from"
-                    : "Add to"} favorites: ${escapeHtml(p.name)}"
+                    : "Add to"} favorites: ${escapeHtml(pName(p))}"
                   aria-pressed="${favorites.includes(p.id)}"
                   onclick="toggleFavorite(${p.id})"
                 >
                   ${favorites.includes(p.id) ? "♥" : "♡"}
                 </button>
-                <button class="quick-add" onclick="openProduct(${p.id})">
-                  ${t("DISCOVER PIECE +", "ÜRÜNÜ İNCELE +")}
-                </button>
               </div>
               <div class="product-info">
-                <span class="meta">${escapeHtml(p.stone || p.material)}</span>
+                ${hasTones(p) ? cardTones(p) : ""}
+                <span class="meta">${escapeHtml(cardMeta(p))}</span>
                 <h3 translate="no">
-                  <a href="#product-${p.id}" onclick="event.preventDefault();openProduct(${p.id})">
-                    ${escapeHtml(p.name)}
+                  <a href="/products/${p.id}">
+                    ${escapeHtml(pName(p))}
                   </a>
                 </h3>
                 ${p.stock === 0 ? '<span class="stock-status">Stokta yok / Sold out</span>' : ""}
                 <div class="price-row">
-                  <span>${formatPrice(p.price)}</span>
-                  <span
-                    class="swatch"
-                    style="background:${p.material === "Silver"
-                      ? "#c2c2bf"
-                      : p.material === "Gemstone"
-                        ? "#91a18d"
-                        : "#be9d63"}"
-                  ></span>
+                  <span>${productPrice(p)}</span>
+                  ${hasTones(p)
+                    ? ""
+                    : /* HTML */ `<span
+                        class="swatch"
+                        style="background:${swatchColor(p)}"
+                      ></span>`}
                 </div>
+                ${cardAddButton(p)}
               </div>
             </article>
           `,
@@ -189,6 +309,14 @@ function resetFilters() {
   getElement("#metal").value = defaultMaterial;
   getElement("#sort").value = "featured";
   getElement("#search").value = "";
+  Object.values(chosenFilters).forEach((set) => set.clear());
+  // Menüdeki alt bölüm (?type=...) de bir filtredir; temizlenince tüm kategori görünür.
+  if (activeType()) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("type");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    applyLanguage();
+  }
   renderProducts();
 }
 function openSearch() {
@@ -229,15 +357,22 @@ getElement("#dialog").addEventListener("click", (e) => {
       closeModal();
   }
 });
+// Ürüne tıklanınca ayrı ürün sayfası açılır: /products/:id
 function openProduct(id) {
+  window.location.assign("/products/" + id);
+}
+// Kart üzerindeki "Sepete ekle": ölçü seçimi için hızlı pencere (sayfadan ayrılmadan).
+function quickAdd(id) {
   let p = products.find((x) => x.id === id);
   if (!p) return;
+  rememberView(p.id);
+  closePicks();
   openModal(
     "THE KİBELE COLLECTION",
     /* HTML */ `
       <div class="detail">
         <div class="detail-gallery">
-          <img id="detail-main-image" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" />
+          <img id="detail-main-image" src="${escapeHtml(p.image)}" alt="${escapeHtml(pName(p))}" />
           <div class="gallery-thumbs">
             ${(p.images || [p.image])
               .map(
@@ -246,7 +381,7 @@ function openProduct(id) {
                     aria-label="Photo ${i + 1}"
                     onclick="document.querySelector('#detail-main-image').src=this.querySelector('img').src"
                   >
-                    <img src="${escapeHtml(url)}" alt="${escapeHtml(p.name)} ${i + 1}" />
+                    <img src="${escapeHtml(url)}" alt="${escapeHtml(pName(p))} ${i + 1}" />
                   </button>
                 `,
               )
@@ -255,19 +390,14 @@ function openProduct(id) {
         </div>
         <div>
           <span class="eyebrow">
-            ${escapeHtml([p.material, p.stone].filter(Boolean).join(" · "))}
+            ${escapeHtml([materialLabel(p), pStone(p)].filter(Boolean).join(" · "))}
           </span>
-          <h2 translate="no">${escapeHtml(p.name)}</h2>
-          <div>${formatPrice(p.price)}</div>
-          <p translate="no">${escapeHtml(p.description || p.detail)}</p>
+          <h2 translate="no">${escapeHtml(pName(p))}</h2>
+          <div>${productPrice(p)}</div>
+          <p translate="no">${escapeHtml(pDesc(p))}</p>
           <label for="size">${t("Size", "Ölçü")}</label>
           <select id="size">
-            ${(p.category === "Rings"
-              ? ["EU 50", "EU 52", "EU 54", "EU 56", "EU 58"]
-              : p.category === "Necklaces"
-                ? ["40 cm", "45 cm", "50 cm"]
-                : ["One size"]
-            )
+            ${sizesFor(p)
               .map(
                 (s) => /* HTML */ `
                   <option>${s}</option>
@@ -278,18 +408,18 @@ function openProduct(id) {
           <button class="button dark" onclick="addToCart(${id})" ${p.stock === 0 ? "disabled" : ""}>
             ${p.stock === 0
               ? t("Sold out", "Stokta yok")
-              : t("Add to bag", "Sepete ekle") + " — " + formatPrice(p.price)}
+              : t("Add to bag", "Sepete ekle") + " — " + productPrice(p)}
           </button>
           <div class="notice">
             ${t(
-              "Concept piece · Not available for real purchase.",
-              "Konsept ürün · Gerçek satış yapılmaz.",
+              "Online payment is not available yet. We will contact you after your order to arrange payment and delivery.",
+              "Online ödeme henüz yok. Siparişinizden sonra ödeme ve teslimat için sizinle iletişime geçeceğiz.",
             )}
           </div>
           <details>
             <summary>Details & materials</summary>
             <p>
-              ${escapeHtml(p.description || p.detail)}${p.stone ? " · " + escapeHtml(p.stone) : ""}
+              ${escapeHtml(pDesc(p))}${pStone(p) ? " · " + escapeHtml(pStone(p)) : ""}
             </p>
           </details>
           <details>
@@ -304,6 +434,423 @@ function openProduct(id) {
     `,
   );
 }
+// Ürüne göre ölçü seçenekleri (yüzük, kolye zinciri ya da tek ölçü).
+const sizesFor = (p) =>
+  p.category === "Rings"
+    ? ["EU 50", "EU 52", "EU 54", "EU 56", "EU 58"]
+    : p.category === "Necklaces"
+      ? ["40 cm", "45 cm", "50 cm"]
+      : ["One size"];
+const CATEGORY_PAGES = {
+  Rings: ["rings", "Rings", "Yüzükler"],
+  Necklaces: ["necklaces", "Necklaces", "Kolyeler"],
+  Earrings: ["earrings", "Earrings", "Küpeler"],
+  Bracelets: ["bracelets", "Bracelets", "Bileklikler"],
+};
+const HEART_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6c-2.4-2.2-6-1.6-8.8 1.6C9.2 3 5.6 2.4 3.2 4.6c-2.5 2.4-1.8 6 .4 8.3L12 21l8.4-8.1c2.2-2.3 2.9-5.9.4-8.3Z"/></svg>`;
+// RENK SEÇENEĞİ (Gümüş / Altın / Rose): Tüm gümüş bileklikler (kaplamasız, altın ve rose kaplama).
+// Fotoğraf dosyasına dokunulmaz; tarayıcı fotoğrafı bir kez okuyup yalnızca metal pikselleri seçilen tona boyar.
+// Ürünün kendi rengi (baseTone) ilk açılışta seçilidir ve fotoğraf filtresizdir.
+// • Gümüş fotoğraf: metal = gri pikseller. METAL_SAT'tan renkli pikseller taş, WHITE_L'den açıklar zemin sayılır.
+// • Altın / rose fotoğraf: metal = renk tonu PLATED_HUE aralığında olan pikseller (+ parlak açık yansımalar);
+//   zultanit, mavi nazar gibi başka renkteki taşlar ve beyaz zemin değişmez.
+// TONE_RAMPS: her tonun koyu → orta → açık renkleri.
+// Renk seçeneği: tüm gümüş bileklikler (gerçek fotoğraf yoksa renklendirilir) + gerçek renk fotoğrafı olan diğer ürünler (ör. kolye).
+// TONE_PRODUCT_IDS: gerçek renk fotoğrafı olmayan ama renk seçeneği (boyama) istenen diğer ürünler (ör. 289 nazar kolye).
+const TONE_PRODUCT_IDS = [289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325];
+const hasTones = (p) =>
+  p?.material === "Silver" &&
+  (!p.plating || p.plating === "gold" || p.plating === "rose") &&
+  (p.category === "Bracelets" || TONE_PRODUCT_IDS.includes(p.id) || (p.images || []).filter((u) => /-(silver|gold|rose)-fit\.jpg$/.test(u)).length >= 2);
+const baseTone = (p) => (p?.plating === "gold" || p?.plating === "rose" ? p.plating : "silver");
+const TONES = [
+  { key: "silver", en: "Silver", tr: "Gümüş", swatch: "#c9c9c6" },
+  { key: "gold", en: "Gold", tr: "Altın", swatch: "#d4b06a" },
+  { key: "rose", en: "Rose", tr: "Rose", swatch: "#d3a091" },
+];
+const toneLabel = (key) => {
+  const tone = TONES.find((x) => x.key === key);
+  return tone ? t(tone.en, tone.tr) : "";
+};
+const METAL_SAT = 0.2,
+  WHITE_L = 0.93;
+// Altın/rose metalin renk tonu (derece): [tam etki başı, tam etki sonu, etkinin bittiği sınır], parlak yansıma aralığı.
+const PLATED_HUE = { gold: [28, 48, 55, 66], rose: [8, 32, 40, 50] };
+const TONE_RAMPS = {
+  silver: [[58, 58, 60], [172, 172, 175], [250, 250, 251]],
+  gold: [[62, 40, 10], [196, 152, 62], [255, 238, 178]],
+  rose: [[70, 38, 32], [192, 128, 108], [255, 224, 210]],
+};
+const toneCache = {};
+function tintedUrl(url, tone, base = "silver") {
+  if (tone === base || !TONE_RAMPS[tone]) return Promise.resolve(url);
+  const key = base + ">" + tone + "|" + url;
+  return (toneCache[key] ||= new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        const ctx = c.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0);
+        const data = ctx.getImageData(0, 0, c.width, c.height);
+        const px = data.data;
+        const [dark, mid, light] = TONE_RAMPS[tone];
+        // GÖLGE KORUMASI: Zemindeki yumuşak gölge de gri/açık renktir; metalden farkı pürüzsüz olmasıdır.
+        // Her pikselin çevresindeki parlaklık oynaklığı (std) ölçülür; açık VE pürüzsüz pikseller boyanmaz.
+        const W = c.width, Hh = c.height, rad = Math.max(2, Math.round(W / 300));
+        const lum = new Float32Array(W * Hh);
+        for (let j = 0, i = 0; j < lum.length; j++, i += 4) lum[j] = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255;
+        const S1 = new Float64Array((W + 1) * (Hh + 1)), S2 = new Float64Array((W + 1) * (Hh + 1));
+        for (let y = 0; y < Hh; y++)
+          for (let x = 0, a1 = 0, a2 = 0; x < W; x++) {
+            const v = lum[y * W + x];
+            a1 += v;
+            a2 += v * v;
+            S1[(y + 1) * (W + 1) + x + 1] = S1[y * (W + 1) + x + 1] + a1;
+            S2[(y + 1) * (W + 1) + x + 1] = S2[y * (W + 1) + x + 1] + a2;
+          }
+        const localStd = (x, y) => {
+          const x0 = Math.max(0, x - rad), x1 = Math.min(W, x + rad + 1), y0 = Math.max(0, y - rad), y1 = Math.min(Hh, y + rad + 1);
+          const k = (x1 - x0) * (y1 - y0), q = (S, a, b) => S[b * (W + 1) + a];
+          const m1 = (q(S1, x1, y1) - q(S1, x0, y1) - q(S1, x1, y0) + q(S1, x0, y0)) / k;
+          const m2 = (q(S2, x1, y1) - q(S2, x0, y1) - q(S2, x1, y0) + q(S2, x0, y0)) / k;
+          return Math.sqrt(Math.max(0, m2 - m1 * m1));
+        };
+        for (let i = 0; i < px.length; i += 4) {
+          const r = px[i], g = px[i + 1], b = px[i + 2];
+          const max = Math.max(r, g, b), min = Math.min(r, g, b);
+          const sat = max ? (max - min) / max : 0;
+          let l = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          const clamp = (x) => Math.min(1, Math.max(0, x));
+          let w;
+          if (base === "silver") {
+            // Gri metal ağırlığı: renkli taşlarda ve beyaz zeminde 0'a iner, yumuşak geçişle.
+            w = clamp((METAL_SAT - sat) / 0.08) * clamp((WHITE_L - l) / 0.06);
+          } else {
+            const d = max - min || 1;
+            const hue = (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+            const [a0, a1, edge, bright] = PLATED_HUE[base], fade = edge - a1;
+            const inHue = clamp(Math.min((hue - (a0 - fade)) / fade, (edge - hue) / fade));
+            const shine = hue >= a0 && hue <= bright ? clamp((max / 255 - 0.7) / 0.08) : 0;
+            w = Math.max(inHue, shine) * clamp((sat - 0.04) / 0.06);
+            if (tone === "silver") l = Math.min(1, l * 1.1); // gümüş, kaplamadan biraz daha açık görünür
+          }
+          if (w) {
+            const p = i / 4,
+              // Kaplamalı fotoğrafta gerçek gölge renksizdir; açık renkli (doygun) metal yüzey gölge sayılmaz.
+              light01 = Math.min(1, Math.max(0, (lum[p] - 0.6) / 0.12)) * (base === "silver" ? 1 : Math.min(1, Math.max(0, (0.15 - sat) / 0.08)));
+            if (light01) w *= 1 - light01 * Math.min(1, Math.max(0, (0.05 - localStd(p % W, (p / W) | 0)) / 0.03));
+          }
+          if (!w) continue;
+          const lo = l < 0.5 ? dark : mid, hi = l < 0.5 ? mid : light, k = l < 0.5 ? l / 0.5 : (l - 0.5) / 0.5;
+          px[i] = r + ((lo[0] + (hi[0] - lo[0]) * k) - r) * w;
+          px[i + 1] = g + ((lo[1] + (hi[1] - lo[1]) * k) - g) * w;
+          px[i + 2] = b + ((lo[2] + (hi[2] - lo[2]) * k) - b) * w;
+        }
+        ctx.putImageData(data, 0, 0);
+        c.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : url), "image/jpeg", 0.92);
+      } catch {
+        resolve(url);
+      }
+    };
+    img.onerror = () => resolve(url);
+    img.src = url;
+  }));
+}
+// Bir <img>'yi seçili tona geçirir; orijinal adres data-src-original'da saklanır. Geçiş yumuşak (CSS .tone-fade).
+async function applyTone(img, tone, base = "silver") {
+  if (!img) return;
+  const original = (img.dataset.srcOriginal ||= img.getAttribute("src"));
+  const next = await tintedUrl(original, tone, base);
+  if (img.dataset.tone === tone && img.getAttribute("src") === next) return;
+  img.dataset.tone = tone;
+  img.classList.add("tone-fade");
+  setTimeout(() => {
+    img.src = next;
+    img.onload = () => img.classList.remove("tone-fade");
+    setTimeout(() => img.classList.remove("tone-fade"), 400);
+  }, 180);
+}
+// GERÇEK RENK FOTOĞRAFI: Ürünün fotoğraflarından biri "-gold-fit.jpg" / "-rose-fit.jpg" / "-silver-fit.jpg" ile bitiyorsa
+// o renk seçildiğinde boyama yapılmaz, doğrudan o fotoğraf gösterilir.
+const realTonePhoto = (images, tone) => (images || []).find((u) => u.endsWith("-" + tone + "-fit.jpg"));
+// Altın/rose için gerçek fotoğraf yoksa ama diğer kaplamanın (rose/altın) gerçek fotoğrafı varsa, boyama o fotoğraftan yapılır:
+// kaplama→kaplama boyamada beyaz taşlar korunur (ör. 291: altın fotoğrafından rose). Dönüş: [adres, o fotoğrafın tonu] ya da null.
+const platedTintSource = (images, tone) => {
+  if (tone !== "gold" && tone !== "rose") return null;
+  const other = tone === "gold" ? "rose" : "gold";
+  const url = realTonePhoto(images, other);
+  return url ? [url, other] : null;
+};
+function selectTone(button) {
+  const tone = button.dataset.tone;
+  const group = button.closest(".pdp-tones");
+  // Küçük fotoğraflar daha önce boyanmış olabilir (src = blob); gerçek fotoğraf orijinal adresinden aranır.
+  const srcOf = (img) => img.dataset.srcOriginal || img.getAttribute("src") || "";
+  const realThumb = [...document.querySelectorAll(".pdp-thumbs button")].find((b) =>
+    srcOf(b.querySelector("img")).endsWith("-" + tone + "-fit.jpg"),
+  );
+  group.querySelectorAll("button").forEach((b) => {
+    b.classList.toggle("active", b === button);
+    b.setAttribute("aria-pressed", b === button);
+  });
+  group.querySelector(".pdp-tone-name").textContent = toneLabel(tone);
+  const priceEl = document.querySelector(".pdp-price");
+  updateTonePrice(priceEl, products.find((x) => x.id === Number(priceEl?.dataset.id)), tone);
+  // Başlıktaki " · Gümüş" / " · Silver" eki seçilen tona göre değişir (ör. "· Altın kaplama").
+  const h1 = document.querySelector(".pdp-info h1");
+  if (h1) {
+    const name = (h1.dataset.baseName ||= h1.textContent);
+    const suffix = { silver: t(" · Silver", " · Gümüş"), gold: t(" · Gold plated", " · Altın kaplama"), rose: t(" · Rose gold plated", " · Rose kaplama") }[tone];
+    const end = / · (Gümüş|Silver|Altın kaplama|Gold plated|Rose kaplama|Rose gold plated)$/;
+    h1.textContent = end.test(name) ? name.replace(end, suffix) : name;
+  }
+  if (realThumb) {
+    // Boyanmış küçük fotoğraflar orijinal hallerine döner.
+    document.querySelectorAll(".pdp-thumbs img").forEach((img) => {
+      if (img.dataset.tone && img.dataset.srcOriginal) {
+        img.src = img.dataset.srcOriginal;
+        img.dataset.tone = "";
+      }
+    });
+    const main = getElement("#detail-main-image");
+    main.classList.add("tone-fade");
+    setTimeout(() => {
+      showProductImage(realThumb);
+      setTimeout(() => main.classList.remove("tone-fade"), 60);
+    }, 180);
+    return;
+  }
+  const p = products.find((x) => x.id === Number(priceEl?.dataset.id));
+  const plated = platedTintSource(p?.images, tone);
+  const toneOfSrc = (img) => (srcOf(img).match(/-(silver|gold|rose)-fit\.jpg$/) || [])[1];
+  document.querySelectorAll(".pdp-thumbs img").forEach((img) => applyTone(img, tone, toneOfSrc(img) || group.dataset.base));
+  const main = getElement("#detail-main-image");
+  if (plated) {
+    // Ana fotoğraf diğer kaplamanın gerçek fotoğrafından boyanır.
+    main.dataset.srcOriginal = plated[0];
+    main.dataset.tone = "";
+    applyTone(main, tone, plated[1]);
+  } else applyTone(main, tone, toneOfSrc(main) || group.dataset.base);
+}
+// ÜRÜN KARTI RENK DAİRELERİ: Kartta fotoğrafın altında küçük Gümüş / Altın / Rose daireleri.
+// Tıklanınca kart fotoğrafı o renge döner (gerçek renk fotoğrafı varsa o, yoksa boyanmış hali);
+// karttaki bağlantılar ürün sayfasını aynı renk seçili açar (?renk=gold).
+const cardTones = (p) => /* HTML */ `
+  <div class="card-tones" role="group" aria-label="${t("Colour", "Renk")}" data-base="${baseTone(p)}">
+    ${TONES.map(
+      (x) => /* HTML */ `<button type="button" class="card-tone tone-${x.key} ${x.key === baseTone(p) ? "active" : ""}" data-tone="${x.key}" aria-pressed="${x.key === baseTone(p)}" aria-label="${t(x.en, x.tr)}" title="${t(x.en, x.tr)}" onclick="selectCardTone(this, ${p.id})"></button>`,
+    ).join("")}
+  </div>
+`;
+function selectCardTone(button, id) {
+  const p = products.find((x) => x.id === id);
+  const card = button.closest("article");
+  if (!p || !card) return;
+  const tone = button.dataset.tone;
+  button.parentElement.querySelectorAll("button").forEach((b) => {
+    b.classList.toggle("active", b === button);
+    b.setAttribute("aria-pressed", b === button);
+  });
+  const box = card.querySelector(".product-image");
+  const img = box.querySelector("img:not(.hover-image)");
+  // Renk seçilince üzerine gelince açılan ikinci fotoğraf gizlenir (başka renkte olabilir).
+  box.classList.toggle("tone-picked", tone !== baseTone(p));
+  updateTonePrice(card.querySelector(".price-row > span"), p, tone);
+  const real = realTonePhoto(p.images, tone);
+  if (real || tone === baseTone(p)) {
+    img.classList.add("tone-fade");
+    setTimeout(() => {
+      img.src = real || p.image;
+      img.dataset.srcOriginal = img.getAttribute("src");
+      img.dataset.tone = tone;
+      setTimeout(() => img.classList.remove("tone-fade"), 60);
+    }, 180);
+  } else {
+    const plated = platedTintSource(p.images, tone);
+    img.dataset.srcOriginal = plated ? plated[0] : p.image;
+    applyTone(img, tone, plated ? plated[1] : baseTone(p));
+  }
+  card.querySelectorAll('a[href^="/products/"]').forEach((a) => {
+    a.href = "/products/" + p.id + (tone === baseTone(p) ? "" : "?renk=" + tone);
+  });
+  // Kart başlığındaki " · Gümüş" eki seçilen renge göre değişir.
+  const title = card.querySelector("h3 a");
+  if (title) {
+    const name = (title.dataset.baseName ||= title.textContent.trim());
+    const end = / · (Gümüş|Silver|Altın kaplama|Gold plated|Rose kaplama|Rose gold plated)$/;
+    const suffix = { silver: t(" · Silver", " · Gümüş"), gold: t(" · Gold plated", " · Altın kaplama"), rose: t(" · Rose gold plated", " · Rose kaplama") }[tone];
+    if (end.test(name)) title.textContent = name.replace(end, suffix);
+  }
+}
+const selectedTone = () => document.querySelector(".pdp-tones button.active")?.dataset.tone;
+// ÜRÜN SAYFASI (/products/:id): solda küçük fotoğraflar, ortada büyük fotoğraf, sağda bilgi;
+// altta üç sütun: Ürünün Açıklaması · Ürün Detayları · Teslimat & İade.
+function renderProductPage() {
+  const box = getElement("#product-page");
+  if (!box || !catalogLoaded) return;
+  const id = Number(box.dataset.productId);
+  const p = products.find((x) => x.id === id && x.active !== false);
+  if (!p) {
+    box.innerHTML = /* HTML */ `
+      <div class="utility-card utility-center pdp-missing">
+        <p><strong>${t("Product not found", "Ürün bulunamadı")}</strong></p>
+        <a class="button" href="/collections/all">${t("Continue shopping", "Alışverişe Devam Et")}</a>
+      </div>
+    `;
+    return;
+  }
+  rememberView(p.id);
+  document.title = pName(p) + " — KİBELE";
+  const images = p.images?.length ? p.images : [p.image];
+  const sizes = sizesFor(p);
+  const cat = CATEGORY_PAGES[p.category];
+  const saved = favorites.includes(p.id);
+  const rows = [
+    [t("Brand", "Marka"), "KİBELE"],
+    [t("Product code", "Ürün Kodu"), "KB-" + String(p.id).padStart(5, "0")],
+    cat && [t("Category", "Kategori"), t(cat[1], cat[2])],
+    [t("Metal", "Maden"), p.material === "Silver" ? t("925 sterling silver", "925 ayar gümüş") : t(p.material)],
+    platingLabel(p) && [t("Plating", "Kaplama"), platingLabel(p)],
+    pStone(p) && [t("Stone", "Taş"), pStone(p)],
+    weightLabel(p) && [t("Product weight", "Ürün Ağırlığı"), weightLabel(p)],
+    [t("Availability", "Stok Durumu"), p.stock === 0 ? t("Sold out", "Tükendi") : t("In stock", "Stokta")],
+  ].filter(Boolean);
+  box.innerHTML = /* HTML */ `
+    <nav class="pdp-crumbs breadcrumbs" aria-label="Breadcrumb">
+      <a href="/">${t("Home", "Ana sayfa")}</a><span aria-hidden="true">/</span>
+      ${cat ? `<a href="/collections/${cat[0]}">${t(cat[1], cat[2])}</a><span aria-hidden="true">/</span>` : ""}
+      <span aria-current="page" translate="no">${escapeHtml(pName(p))}</span>
+    </nav>
+    <section class="pdp">
+      <div class="pdp-thumbs" role="list">
+        ${images
+          .map(
+            (url, i) => /* HTML */ `
+              <button class="${i === 0 ? "active" : ""}" role="listitem" aria-label="${t("Photo", "Fotoğraf")} ${i + 1}" onclick="showProductImage(this)">
+                <img src="${escapeHtml(url)}" alt="" />
+              </button>
+            `,
+          )
+          .join("")}
+      </div>
+      <div class="pdp-main" onmousemove="zoomProduct(event, this)" onmouseleave="this.classList.remove('zoom')">
+        <img id="detail-main-image" src="${escapeHtml(images[0])}" alt="${escapeHtml(pName(p))}" />
+        <button class="pdp-fav ${saved ? "saved" : ""}" aria-pressed="${saved}" aria-label="${saved ? t("Remove from favorites", "Favorilerden çıkar") : t("Add to favorites", "Favorilere ekle")}" onclick="toggleFavorite(${p.id})">${HEART_SVG}</button>
+      </div>
+      <div class="pdp-info">
+        <h1 translate="no">${escapeHtml(pName(p))}</h1>
+        <p class="pdp-sub">${escapeHtml([materialLabel(p), pStone(p)].filter(Boolean).join(" | "))}</p>
+        <div class="pdp-price" data-id="${p.id}">${productPrice(p)}</div>
+        ${hasTones(p)
+          ? /* HTML */ `
+              <div class="pdp-tones" role="group" aria-label="${t("Colour", "Renk")}" data-base="${baseTone(p)}">
+                <span class="pdp-tones-label">${t("Colour", "Renk")}: <strong class="pdp-tone-name">${toneLabel(baseTone(p))}</strong></span>
+                <div>
+                  ${TONES.map(
+                    (x) => /* HTML */ `
+                      <button type="button" class="${x.key === baseTone(p) ? "active" : ""}" data-tone="${x.key}" aria-pressed="${x.key === baseTone(p)}" onclick="selectTone(this)">
+                        <span class="pdp-tone-dot" style="background:${x.swatch}"></span>${t(x.en, x.tr)}
+                      </button>
+                    `,
+                  ).join("")}
+                </div>
+              </div>
+            `
+          : ""}
+        <div class="pdp-size" ${sizes.length === 1 ? "hidden" : ""}>
+          <label for="size">${t("Size", "Ölçü")}</label>
+          <select id="size">${sizes.map((s) => `<option>${s}</option>`).join("")}</select>
+        </div>
+        <button class="button dark pdp-add" onclick="addToCart(${p.id})" ${p.stock === 0 ? "disabled" : ""}>
+          ${p.stock === 0 ? t("Sold out", "Stokta yok") : t("Add to bag", "Sepete ekle")}
+        </button>
+        <p class="pdp-note">${t(
+          "Online payment is not available yet. After your order we will contact you to arrange payment and delivery.",
+          "Online ödeme henüz yok. Siparişinizden sonra ödeme ve teslimat için sizinle iletişime geçeceğiz.",
+        )}</p>
+        <button class="pdp-share" onclick="shareProduct()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.8 7.4-4.4M8.3 13.2l7.4 4.4"/></svg>
+          ${t("Share", "Paylaş")}
+        </button>
+      </div>
+    </section>
+    <section class="pdp-details">
+      <div>
+        <h2>${t("Product description", "Ürünün Açıklaması")}</h2>
+        <p translate="no">${escapeHtml(pDesc(p))}</p>
+      </div>
+      <div>
+        <h2>${t("Product details", "Ürün Detayları")}</h2>
+        <table class="pdp-table">
+          ${rows.map(([k, v]) => `<tr><th scope="row">${k}</th><td>${escapeHtml(v)}</td></tr>`).join("")}
+        </table>
+      </div>
+      <div>
+        <h2>${t("Delivery & returns", "Teslimat & İade")}</h2>
+        <h3>${t("Delivery", "Teslimat")}</h3>
+        <p>${t(
+          "After your order we will contact you to arrange payment and delivery. Shipping is not included in the price.",
+          "Siparişinizden sonra ödeme ve teslimat için sizinle iletişime geçeceğiz. Kargo ücreti fiyata dahil değildir.",
+        )}</p>
+        <h3>${t("Returns & exchanges", "İade ve Değişim")}</h3>
+        <p>${t("Return and exchange terms are shared with you when your order is confirmed.", "İade ve değişim koşulları siparişiniz onaylanırken sizinle paylaşılır.")}</p>
+        <button class="pdp-more" onclick="info('shipping')">${t("more", "daha fazlası")}</button>
+      </div>
+    </section>
+  `;
+  window.KibeleLocale?.translateTree?.(box, language);
+  const wanted = new URLSearchParams(location.search).get("renk");
+  const toneButton = wanted && box.querySelector(`.pdp-tones button[data-tone="${CSS.escape(wanted)}"]`);
+  if (toneButton && !toneButton.classList.contains("active")) selectTone(toneButton);
+}
+// Büyük fotoğrafa gelince yakınlaştırır; büyütme imlecin bulunduğu noktayı izler.
+function zoomProduct(event, box) {
+  if (event.target.closest(".pdp-fav")) return box.classList.remove("zoom");
+  const r = box.getBoundingClientRect();
+  const img = box.querySelector("#detail-main-image");
+  img.style.transformOrigin = `${((event.clientX - r.left) / r.width) * 100}% ${((event.clientY - r.top) / r.height) * 100}%`;
+  box.classList.add("zoom");
+}
+function showProductImage(button) {
+  const thumb = button.querySelector("img"),
+    main = getElement("#detail-main-image");
+  main.dataset.srcOriginal = thumb.dataset.srcOriginal || thumb.getAttribute("src");
+  main.dataset.tone = thumb.dataset.tone || "";
+  main.src = thumb.src;
+  // Gerçek renk fotoğrafına tıklanınca renk butonu da o renge geçer.
+  const m = (thumb.dataset.srcOriginal || thumb.getAttribute("src") || "").match(/-(silver|gold|rose)-fit\.jpg$/);
+  const toneButton = m && document.querySelector(`.pdp-tones button[data-tone="${m[1]}"]`);
+  if (toneButton && !toneButton.classList.contains("active")) {
+    toneButton.closest(".pdp-tones").querySelectorAll("button").forEach((b) => {
+      b.classList.toggle("active", b === toneButton);
+      b.setAttribute("aria-pressed", b === toneButton);
+    });
+    const priceEl = document.querySelector(".pdp-price");
+    updateTonePrice(priceEl, products.find((x) => x.id === Number(priceEl?.dataset.id)), m[1]);
+    document.querySelector(".pdp-tone-name").textContent = toneLabel(m[1]);
+    const h1 = document.querySelector(".pdp-info h1");
+    if (h1) {
+      const name = (h1.dataset.baseName ||= h1.textContent);
+      const end = / · (Gümüş|Silver|Altın kaplama|Gold plated|Rose kaplama|Rose gold plated)$/;
+      const suffix = { silver: t(" · Silver", " · Gümüş"), gold: t(" · Gold plated", " · Altın kaplama"), rose: t(" · Rose gold plated", " · Rose kaplama") }[m[1]];
+      if (end.test(name)) h1.textContent = name.replace(end, suffix);
+    }
+  }
+  button.parentElement.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === button));
+}
+async function shareProduct() {
+  const url = window.location.href;
+  try {
+    if (navigator.share) await navigator.share({ title: document.title, url });
+    else {
+      await navigator.clipboard.writeText(url);
+      showToast(t("Link copied", "Bağlantı kopyalandı"));
+    }
+  } catch {}
+}
 // 4. ALIŞVERİŞ SEPETİ: Adet ve mevcut stok denetimleri.
 function addToCart(id) {
   const product = products.find((p) => p.id === id);
@@ -313,9 +860,11 @@ function addToCart(id) {
     return;
   }
   const size = getElement("#size").value;
-  const row = cart.find((x) => x.id === id && x.size === size);
+  // Renk seçenekli bileklikte seçilen ton (ürün sayfası dışından eklenirse Gümüş).
+  const color = hasTones(product) ? (getElement("#product-page") && selectedTone()) || baseTone(product) : undefined;
+  const row = cart.find((x) => x.id === id && x.size === size && x.color === color);
   if (row) row.qty++;
-  else cart.push({ id, size, qty: 1 });
+  else cart.push({ id, size, qty: 1, ...(color ? { color } : {}) });
   saveVisitorState();
   closeModal();
   showToast(t("Added to your bag", "Sepetine eklendi"));
@@ -325,8 +874,145 @@ function updateCount() {
   const fav = getElement("#fav-count");
   if (fav) fav.textContent = favorites.length;
 }
+// TÜRKÇE VİTRİN: Site Türkçeyken paneldeki Türkçe ad/açıklama/taş gösterilir; boşsa İngilizce alan kullanılır.
+const isTurkish = () => language === "tr";
+const pName = (p) => (isTurkish() && p.nameTr) || p.name;
+const pDesc = (p) => (isTurkish() && p.descriptionTr) || p.description || p.detail || "";
+const pStone = (p) => (isTurkish() && p.stoneTr) || p.stone || "";
+// MADEN VE KAPLAMA: Kaplama gerçek altından ayrı gösterilir (ör. "925 ayar gümüş · Altın kaplama").
+const platingLabel = (p) =>
+  p.plating === "gold" ? t("Gold plated", "Altın kaplama") : p.plating === "rose" ? t("Rose gold plated", "Rose kaplama") : p.plating === "rhodium" ? t("Rhodium plated", "Rodyum kaplama") : "";
+const materialLabel = (p) =>
+  [p.material === "Silver" ? t("925 sterling silver", "925 ayar gümüş") : t(p.material), platingLabel(p)]
+    .filter(Boolean)
+    .join(" · ");
+// Kart üstündeki kısa bilgi: kaplama varsa önce kaplama, sonra taş.
+const cardMeta = (p) => [platingLabel(p), pStone(p) || (p.plating ? "" : t(p.material))].filter(Boolean).join(" · ");
+const swatchColor = (p) =>
+  p.plating === "gold" ? "#be9d63" : p.plating === "rose" ? "#c9998a" : p.material === "Silver" ? "#c2c2bf" : p.material === "Gemstone" ? "#91a18d" : "#be9d63";
+// PARA BİRİMİ: Vitrin diline göre. Türkçe → ₺, İngilizce → $, diğer diller o dilin yerel para birimi.
+// Ana fiyat ₺'dir; diğerleri güncel kurla hesaplanır (rates: 1 ₺'nin karşılıkları, /api/catalog'dan gelir).
+// Kur yoksa kayıtlı € fiyatı gösterilir.
+const LANGUAGE_CURRENCY = {
+  tr: "TRY",
+  en: "USD",
+  de: "EUR",
+  fr: "EUR",
+  es: "EUR",
+  it: "EUR",
+  pt: "EUR",
+  nl: "EUR",
+  el: "EUR",
+  sl: "EUR",
+  pl: "PLN",
+  cs: "CZK",
+  hu: "HUF",
+  ro: "RON",
+  sv: "SEK",
+  ja: "JPY",
+  ko: "KRW",
+  th: "THB",
+  "zh-Hans": "CNY",
+  "zh-Hant": "HKD", // Kur servisinde Tayvan doları yok
+};
+function displayCurrency() {
+  const currency = LANGUAGE_CURRENCY[language] || "USD";
+  if (currency === "TRY" || rates?.[currency]) return currency;
+  return "EUR";
+}
+// Ürünün verilen para birimindeki fiyatı; hesaplanamıyorsa null. € ve $ tam sayıya yuvarlanır.
+// KAPLAMA FARKI: Gümüş ürünün Altın veya Rose kaplaması seçilince fiyata ₺2.000 ($20) eklenir.
+// Diğer para birimlerinde ₺2.000 güncel kurla çevrilir. Renk verilmezse ürünün kendi rengi (kaplaması) esas alınır.
+// Sunucudaki sipariş hesabı da aynı kuralı kullanır (lib/order-service.js "KAPLAMA FARKI").
+const PLATING_EXTRA_TRY = 2000,
+  PLATING_EXTRA_USD = 20;
+const isPlated = (p, tone) => p?.material === "Silver" && ["gold", "rose"].includes(tone || baseTone(p));
+function platingExtra(currency) {
+  if (currency === "TRY") return PLATING_EXTRA_TRY;
+  if (currency === "USD") return PLATING_EXTRA_USD;
+  return rates?.[currency] ? Math.max(1, Math.round(PLATING_EXTRA_TRY * rates[currency])) : PLATING_EXTRA_USD;
+}
+function priceIn(p, currency, tone) {
+  if (!p) return null;
+  const extra = isPlated(p, tone) ? platingExtra(currency) : 0;
+  const tl = p.priceTry > 0 ? p.priceTry : rates?.EUR ? p.price / rates.EUR : 0;
+  if (currency === "TRY") return tl ? Math.round(tl * 100) / 100 + extra : null;
+  if (tl && rates?.[currency]) return Math.max(1, Math.round(tl * rates[currency])) + extra;
+  return currency === "EUR" ? p.price + extra : null;
+}
+const productPrice = (p, qty = 1, tone) => {
+  const currency = displayCurrency();
+  const amount = priceIn(p, currency, tone);
+  return amount == null ? formatPrice(p.price * qty) : formatPrice(amount * qty, currency);
+};
+// Ürün sayfasında / kartta renk değişince fiyat yazısı o rengin fiyatına döner.
+function updateTonePrice(el, p, tone) {
+  if (el && p) el.textContent = productPrice(p, 1, tone);
+}
+// ÜRÜN AĞIRLIĞI: panelde gram olarak girilir ("4,2" → "4,2 gr"); birim yazılmışsa olduğu gibi gösterilir. Boşsa satır çıkmaz.
+const weightLabel = (p) => {
+  const w = String(p.weight || "").trim();
+  return !w ? "" : /^\d+([.,]\d+)?$/.test(w) ? w.replace(".", ",") + " gr" : w;
+};
+// ÜRÜN KARTI FOTOĞRAFI: Üzerine gelince ikinci fotoğrafa geçilmez; ilk fotoğraf yakınlaşır (style.css "KART YAKINLAŞMA").
+const hoverImage = () => "";
+// Sayfa yolu <html data-path="…"> olarak yazılır; CSS sayfaya özel düzen için kullanır (ör. /collections/rings).
+if (typeof location !== "undefined" && document.documentElement?.dataset)
+  document.documentElement.dataset.path = location.pathname.replace(/\/+$/, "") || "/";
+// Atasay ölçülerindeki geniş koleksiyon düzeni (sağ/sol %9,94, satırda 4 kare kutu) bu sayfalarda kullanılır.
+const WIDE_LAYOUT_PAGES = ["all", "rings", "necklaces", "earrings", "bracelets", "gold", "silver", "gemstones", "cappadocia", "men", "men-necklaces", "men-rings", "men-bracelets"];
+if (typeof location !== "undefined" && document.documentElement?.dataset && WIDE_LAYOUT_PAGES.some((slug) => location.pathname.replace(/\/+$/, "") === "/collections/" + slug))
+  document.documentElement.dataset.wideLayout = "";
+// Yüzük kartları: fotoğrafın kenar rengini okuyup küçültülmüş yüzüğün etrafındaki boşluğa verir (dosya değişmez).
+const ringBgCache = {};
+document.addEventListener(
+  "load",
+  (event) => {
+    const img = event.target;
+    if (!(img instanceof HTMLImageElement) || !img.src.includes("-ring-")) return;
+    const apply = (color) => {
+      img.closest(".product-image, .carousel-image")?.style.setProperty(img.classList.contains("hover-image") ? "--ring-bg-2" : "--ring-bg", color);
+    };
+    if (ringBgCache[img.src]) return apply(ringBgCache[img.src]);
+    try {
+      const size = 32;
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, size, size);
+      const data = ctx.getImageData(0, 0, size, size).data;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let y = 0; y < size; y++)
+        for (let x = 0; x < size; x++) {
+          if (x > 0 && y > 0 && x < size - 1 && y < size - 1) continue;
+          const i = (y * size + x) * 4;
+          r += data[i]; g += data[i + 1]; b += data[i + 2]; n++;
+        }
+      apply((ringBgCache[img.src] = `rgb(${Math.round(r / n)}, ${Math.round(g / n)}, ${Math.round(b / n)})`));
+    } catch {}
+  },
+  true,
+);
+// Fiyatın altındaki "Sepete ekle": ölçü seçimi için ürün penceresini açar.
+const cardAddButton = (p) =>
+  p.stock === 0
+    ? `<button class="card-add" type="button" disabled>${t("Sold out", "Stokta yok")}</button>`
+    : `<button class="card-add" type="button" onclick="quickAdd(${p.id})">${t("Add to bag", "Sepete ekle")}</button>`;
+// Sepet tek para biriminde toplanır; bir ürünün fiyatı o para biriminde hesaplanamıyorsa sepet € olur.
+function cartCurrency() {
+  const currency = displayCurrency();
+  return cart.every((x) => priceIn(products.find((p) => p.id === x.id), currency) != null) ? currency : "EUR";
+}
+const cartPrice = (p, qty, tone) => {
+  const currency = cartCurrency();
+  return formatPrice((priceIn(p, currency, tone) ?? p.price) * qty, currency);
+};
 function total() {
-  return cart.reduce((a, x) => a + (products.find((p) => p.id === x.id)?.price || 0) * x.qty, 0);
+  const currency = cartCurrency();
+  return cart.reduce((a, x) => {
+    const p = products.find((p) => p.id === x.id);
+    return a + (p ? (priceIn(p, currency, x.color) ?? p.price) : 0) * x.qty;
+  }, 0);
 }
 function changeQty(i, n) {
   if (n > 0) {
@@ -359,89 +1045,125 @@ function openCart() {
   else window.location.assign("/cart");
 }
 // 5. TESLİMAT ÖNİZLEMESİ: Gerçek ödeme veya sipariş oluşturmaz.
+// SİPARİŞ: Oturum açmış üye teslimat bilgilerini girer; sipariş sunucuda oluşturulur ve stoktan düşülür.
+// Online ödeme yoktur; mağaza ödeme ve teslimat için müşteriyle iletişime geçer (lib/order-service.js).
+const isMember = () => /(?:^|;\s*)kibele_member=1/.test(document.cookie || "");
 function checkout() {
+  if (!cart.length) return openCart();
+  if (!isMember()) {
+    openModal(
+      t("CHECKOUT", "SİPARİŞ"),
+      /* HTML */ `
+        <h2 class="cart-title">${t("Sign in to place your order", "Sipariş vermek için oturum açın")}</h2>
+        <p>${t("Your bag will be saved.", "Sepetiniz kaydedilir.")}</p>
+        <a class="button dark" href="/login?next=/cart">${t("Sign in or create an account", "Oturum açın veya hesap oluşturun")}</a>
+        <button type="button" class="link-button" onclick="closeModal()">${t("Back to bag", "Sepete dön")}</button>
+      `,
+    );
+    return;
+  }
+  const currency = cartCurrency();
   openModal(
-    "CHECKOUT PREVIEW · 1 / 2",
+    t("CHECKOUT · 1 / 2", "SİPARİŞ · 1 / 2"),
     /* HTML */ `
-      <h2 class="cart-title">Delivery details</h2>
-      <div class="notice">
-        Demo only. Use fictional details. Nothing entered here is sent or saved.
-      </div>
-      <form id="delivery-form" onsubmit="event.preventDefault();reviewCheckout()">
+      <h2 class="cart-title">${t("Delivery details", "Teslimat bilgileri")}</h2>
+      <form id="delivery-form" onsubmit="event.preventDefault();placeOrder()">
         <div class="form-grid">
-          <label>
-            First name
-            <input name="first" autocomplete="off" required maxlength="60" />
-          </label>
-          <label>
-            Last name
-            <input name="last" autocomplete="off" required maxlength="60" />
+          <label class="full">
+            ${t("Full name", "Ad soyad")}
+            <input name="name" autocomplete="name" required maxlength="120" />
           </label>
           <label class="full">
-            Email
-            <input name="email" type="email" autocomplete="off" required />
+            ${t("Phone", "Telefon")}
+            <input name="phone" type="tel" autocomplete="tel" required maxlength="30" />
           </label>
           <label class="full">
-            Address
-            <input name="address" autocomplete="off" required />
+            ${t("Address", "Adres")}
+            <input name="address" autocomplete="street-address" required maxlength="300" />
           </label>
           <label>
-            City
-            <input name="city" autocomplete="off" required />
+            ${t("City", "Şehir")}
+            <input name="city" autocomplete="address-level2" required maxlength="80" />
           </label>
           <label>
-            Country
-            <select name="country" required>
-              <option value="">Choose a country</option>
-              <option>Türkiye</option>
-              <option>United Kingdom</option>
-              <option>United States</option>
-              <option>Germany</option>
-              <option>France</option>
-              <option>China</option>
-              <option>Spain</option>
-              <option>Other destination</option>
-            </select>
+            ${t("Postal code", "Posta kodu")}
+            <input name="postalCode" autocomplete="postal-code" maxlength="20" />
           </label>
-          <label>
-            Postal code
-            <input name="postal" autocomplete="off" required />
+          <label class="full">
+            ${t("Country", "Ülke")}
+            <input name="country" autocomplete="country-name" required maxlength="80" value="${language === "tr" ? "Türkiye" : ""}" />
+          </label>
+          <label class="full">
+            ${t("Order note (optional)", "Sipariş notu (isteğe bağlı)")}
+            <input name="note" maxlength="500" />
           </label>
         </div>
-        <br />
-        <button class="button dark" type="submit">Review demo selection ↗</button>
-        <button type="button" class="link-button" onclick="openCart()">Back to bag</button>
+        <div class="cart-total">
+          <span>${t("Total", "Toplam")}</span>
+          <span>${formatPrice(total(), currency)}</span>
+        </div>
+        <p class="small">${t("Shipping is not included. We will contact you to arrange payment and delivery.", "Kargo ücreti dahil değildir. Ödeme ve teslimat için sizinle iletişime geçeceğiz.")}</p>
+        <p id="order-error" class="login-error" role="alert" hidden></p>
+        <button class="button dark" type="submit">${t("Place order", "Siparişi tamamla")}</button>
+        <button type="button" class="link-button" onclick="closeModal()">${t("Back to bag", "Sepete dön")}</button>
       </form>
     `,
   );
 }
-function reviewCheckout() {
-  const data = new FormData(getElement("#delivery-form"));
-  openModal(
-    "CHECKOUT PREVIEW · 2 / 2",
-    /* HTML */ `
-      <h2 class="cart-title">Everything, in one place.</h2>
-      <p>
-        Delivery preview for ${escapeHtml(data.get("first"))} · ${escapeHtml(data.get("city"))},
-        ${escapeHtml(data.get("country"))}
-      </p>
-      <div class="cart-total">
-        <span>Product subtotal</span>
-        <span>${formatPrice(total())}</span>
-      </div>
-      <div class="notice">
-        Shipping, duties and taxes require live store configuration. Payment is not connected. No
-        card information is requested, no order has been placed and your bag remains saved.
-      </div>
-      <button
-        class="button dark"
-        onclick="closeModal();showToast('Preview complete — no order or payment was created.')"
-      >
-        Finish preview
-      </button>
-      <button class="link-button" onclick="openCart()">Back to bag</button>
-    `,
-  );
+async function placeOrder() {
+  const form = getElement("#delivery-form");
+  const error = getElement("#order-error");
+  const button = form.querySelector("button[type=submit]");
+  const data = Object.fromEntries(new FormData(form));
+  error.hidden = true;
+  button.disabled = true;
+  try {
+    const res = await fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({
+        items: cart.map((x) => ({
+          id: x.id,
+          qty: x.qty,
+          color: x.color,
+          size: [x.size, x.color && "Renk: " + ({ silver: "Gümüş", gold: "Altın", rose: "Rose" }[x.color] || x.color)].filter(Boolean).join(" · "),
+        })),
+        customer: data,
+        currency: cartCurrency(),
+      }),
+    });
+    const result = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(result.error || "");
+      err.status = res.status;
+      throw err;
+    }
+    cart = [];
+    saveVisitorState();
+    updateCount();
+    refreshCatalog();
+    openModal(
+      t("CHECKOUT · 2 / 2", "SİPARİŞ · 2 / 2"),
+      /* HTML */ `
+        <h2 class="cart-title">${t("Thank you, your order has been received.", "Teşekkürler, siparişiniz alındı.")}</h2>
+        <p>${t("Order number", "Sipariş numarası")}: <strong>#${result.id}</strong> · ${formatPrice(result.total, result.currency)}</p>
+        <div class="notice">${t("We will contact you shortly to arrange payment and delivery.", "Ödeme ve teslimat için en kısa sürede sizinle iletişime geçeceğiz.")}</div>
+        <a class="button dark" href="/collections/all">${t("Continue shopping", "Alışverişe Devam Et")}</a>
+      `,
+    );
+    if (pageKind === "cart") renderCartPage();
+  } catch (err) {
+    button.disabled = false;
+    if (err.status === 401) return checkout();
+    error.textContent =
+      err.status === 409 || err.status === 400
+        ? err.message
+        : t("Something went wrong. Please try again.", "Bir sorun oluştu. Lütfen tekrar deneyin.");
+    error.hidden = false;
+    // Stok değiştiyse sepet güncel stoka göre düzeltilir.
+    if (err.status === 409) refreshCatalog();
+  }
 }
 // 6. BİLGİ PENCERELERİ VE DİL: Görünen metinler burada düzenlenebilir.
 function openStory() {
@@ -507,6 +1229,8 @@ function applyLanguage() {
     .querySelectorAll("[data-en]")
     .forEach((element) => (element.innerHTML = t(element.dataset.en, element.dataset.tr)));
   const title = getElement("#page-title");
+  const type = PRODUCT_TYPES[activeType()];
+  if (title && type) title.textContent += " · " + t(type.en, type.tr);
   if (title) document.title = title.textContent + " — KİBELE";
   window.KibeleLocale?.translateTree?.(document, language);
   const search = getElement("#search");
@@ -544,8 +1268,44 @@ function toggleMenu(force) {
   nav.inert = !open;
   getElement(".campaign-menu").setAttribute("aria-expanded", String(open));
   getElement(".campaign-header").classList.toggle("menu-open", open);
+  document.documentElement.classList?.toggle("menu-lock", open);
+  if (!open) closeSubmenu(false);
+}
+function openSubmenu(name) {
+  const nav = getElement("#main-nav");
+  const sub = getElement("#sub-" + name);
+  if (!sub) return;
+  // Başka bir alt bölüm açıksa önce onu kapat; aynı satıra tekrar basılırsa alt bölüm kapanır.
+  const current = nav.querySelector?.(".nav-sub:not([hidden])");
+  if (current) {
+    closeSubmenu(false);
+    if (current === sub) return;
+  }
+  nav.classList.add("sub-open");
+  sub.hidden = false;
+  nav.querySelector(`[aria-controls="sub-${name}"]`)?.setAttribute("aria-expanded", "true");
+  nav.scrollTop = 0;
+  sub.querySelector("a")?.focus();
+}
+function closeSubmenu(focus = true) {
+  const nav = getElement("#main-nav");
+  const sub = nav.querySelector?.(".nav-sub:not([hidden])");
+  nav.classList.remove("sub-open");
+  if (!sub) return;
+  sub.hidden = true;
+  const opener = nav.querySelector(`[aria-controls="${sub.id}"]`);
+  opener?.setAttribute("aria-expanded", "false");
+  if (focus) opener?.focus();
 }
 getElement("#main-nav").addEventListener("click", (event) => {
+  // Alt bölümü olan satıra (Kolyeler, Küpeler, Bileklikler) basınca sayfaya gitmek yerine yan panel açılır.
+  const rowLink = event.target.closest(".nav-row > a");
+  if (rowLink) {
+    event.preventDefault();
+    const name = rowLink.parentElement?.querySelector(".nav-more")?.getAttribute("aria-controls");
+    if (name) openSubmenu(name.replace("sub-", ""));
+    return;
+  }
   if (event.target.closest("a")) toggleMenu(false);
 });
 document.addEventListener("keydown", (event) => {
@@ -588,6 +1348,7 @@ async function refreshCatalog() {
     const response = await fetch("/api/catalog", { cache: "no-store" });
     if (!response.ok) throw new Error("Catalog unavailable");
     const data = await response.json();
+    rates = data.rates || null;
     products = data.products.map((product) => ({
       ...product,
       image: absoluteAssetUrl(product.image),
@@ -625,6 +1386,129 @@ setInterval(() => {
 }, 60000);
 refreshCatalog();
 
+// FİLTRELE VE SIRALA PANELİ: Sağdan açılır; seçimler ürün listesine anında uygulanır.
+function renderFilterDrawer() {
+  const body = getElement("#filter-body");
+  if (!body) return;
+  const sortBy = getElement("#sort").value;
+  const sortList = getElement("#sort-list");
+  if (sortList)
+    sortList.innerHTML = SORT_OPTIONS.map(
+      (o) => /* HTML */ `
+        <button type="button" role="option" aria-selected="${o.key === sortBy}" class="sort-item ${o.key === sortBy ? "active" : ""}" onclick="setSort('${o.key}')">
+          <span>${escapeHtml(t(o.en, o.tr))}</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5" /></svg>
+        </button>`,
+    ).join("");
+  const chips = FILTER_GROUPS.flatMap((g) =>
+    g.options.filter((o) => chosenFilters[g.key].has(o.key)).map((o) => ({ group: g.key, key: o.key, label: t(o.en, o.tr) })),
+  );
+  const type = PRODUCT_TYPES[activeType()];
+  if (type) chips.unshift({ group: "type", key: activeType(), label: t(type.en, type.tr) });
+  const group = (key, title, sub, inner) => /* HTML */ `
+    <div class="filter-group ${openFilterGroups.has(key) ? "open" : ""}">
+      <button type="button" class="filter-group-head" aria-expanded="${openFilterGroups.has(key)}" onclick="toggleFilterGroup('${key}')">
+        <span><span class="filter-group-title">${title}</span>${sub ? `<span class="filter-group-sub">${sub}</span>` : ""}</span>
+        <span class="filter-plus" aria-hidden="true"></span>
+      </button>
+      <div class="filter-options-list">${inner}</div>
+    </div>`;
+  const option = (name, key, checked, label, count, type = "checkbox") => /* HTML */ `
+    <label class="filter-option">
+      <input type="${type}" name="f-${name}" ${checked ? "checked" : ""} onchange="${type === "radio" ? `setSort('${key}')` : `toggleFilter('${name}','${key}')`}" />
+      <span class="filter-dot" aria-hidden="true"></span>
+      <span>${escapeHtml(label)}</span>${count == null ? "" : `<span class="filter-count">[ ${count} ]</span>`}
+    </label>`;
+  let html = "";
+  html += /* HTML */ `
+    <div class="filter-applied">
+      <h3>${t("Applied filters", "Uygulanan Filtreler")}</h3>
+      ${
+        chips.length
+          ? `<div class="filter-chips">${chips
+              .map(
+                (c) => `<button type="button" class="filter-chip" onclick="removeFilter('${c.group}','${c.key}')" aria-label="${escapeHtml(t("Remove", "Kaldır") + " " + c.label)}">${escapeHtml(c.label)}<span aria-hidden="true">×</span></button>`,
+              )
+              .join("")}</div>`
+          : `<p class="filter-none">${t("No filters selected", "Hiçbir filtre seçilmedi")}</p>`
+      }
+    </div>`;
+  for (const g of FILTER_GROUPS) {
+    const pool = filterBase.filter((p) => passesGroups(p, g.key));
+    const rows = g.options
+      .map((o) => ({ o, n: pool.filter(o.test).length }))
+      .filter(({ o, n }) => n > 0 || chosenFilters[g.key].has(o.key));
+    if (!rows.length) continue;
+    html += group(g.key, t(g.en, g.tr), "", rows.map(({ o, n }) => option(g.key, o.key, chosenFilters[g.key].has(o.key), t(o.en, o.tr), n)).join(""));
+  }
+  body.innerHTML = html;
+  getElement("#filter-show").textContent = t(`Show ${filteredCount} products`, `[${filteredCount}] ürünü göster`);
+  const badge = getElement("#filter-badge");
+  if (badge) {
+    badge.hidden = !chips.length;
+    badge.textContent = chips.length;
+  }
+}
+function toggleFilterGroup(key) {
+  openFilterGroups.has(key) ? openFilterGroups.delete(key) : openFilterGroups.add(key);
+  renderFilterDrawer();
+}
+function toggleFilter(group, key) {
+  const set = chosenFilters[group];
+  set.has(key) ? set.delete(key) : set.add(key);
+  renderProducts();
+}
+function setSort(key) {
+  getElement("#sort").value = key;
+  renderProducts();
+  closeFilterDrawer();
+}
+function removeTypeFilter() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("type");
+  window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  applyLanguage();
+}
+function removeFilter(group, key) {
+  if (group === "type") removeTypeFilter();
+  else chosenFilters[group]?.delete(key);
+  renderProducts();
+}
+function clearAllFilters() {
+  Object.values(chosenFilters).forEach((set) => set.clear());
+  if (activeType()) removeTypeFilter();
+  renderProducts();
+}
+let openDrawerId = "";
+function openFilterDrawer(id = "filter-drawer") {
+  const drawer = getElement("#" + id);
+  if (!drawer) return;
+  closeFilterDrawer(false);
+  renderFilterDrawer();
+  openDrawerId = id;
+  drawer.hidden = false;
+  getElement("#filter-backdrop").hidden = false;
+  document.body.classList.add("filter-lock");
+  document.querySelector(`[aria-controls="${id}"]`)?.setAttribute("aria-expanded", "true");
+  requestAnimationFrame(() => drawer.classList.add("open"));
+  (drawer.querySelector(".sort-item.active") || drawer.querySelector(".filter-close"))?.focus();
+}
+function closeFilterDrawer(focus = true) {
+  const id = openDrawerId;
+  const drawer = id && getElement("#" + id);
+  if (!drawer || drawer.hidden) return;
+  openDrawerId = "";
+  drawer.classList.remove("open");
+  document.body.classList.remove("filter-lock");
+  const opener = document.querySelector(`[aria-controls="${id}"]`);
+  opener?.setAttribute("aria-expanded", "false");
+  drawer.hidden = true;
+  getElement("#filter-backdrop").hidden = true;
+  if (focus) opener?.focus();
+}
+document.addEventListener?.("keydown", (e) => {
+  if (e.key === "Escape") closeFilterDrawer();
+});
 // 9. SAYFA / URL DURUMU: Filtreler adres çubuğunda tutulur; geri tuşu doğal çalışır.
 function absoluteAssetUrl(url) {
   return typeof url === "string" && url.startsWith("assets/") ? "/" + url : url;
@@ -637,6 +1521,7 @@ function syncFiltersToUrl() {
     sort: getElement("#sort").value === "featured" ? "" : getElement("#sort").value,
     q: getElement("#search").value.trim(),
     favorites: favoritesOnly ? "1" : "",
+    ...Object.fromEntries(FILTER_GROUPS.map((g) => [g.key, [...chosenFilters[g.key]].join(",")])),
   };
   for (const [name, value] of Object.entries(values))
     value ? url.searchParams.set(name, value) : url.searchParams.delete(name);
@@ -657,10 +1542,13 @@ function initializePageFilters() {
         ? chosenMaterial
         : "All";
   material.disabled = defaultMaterial !== "All";
-  if (["low", "high"].includes(params.get("sort"))) getElement("#sort").value = params.get("sort");
+  if (["low", "high", "new"].includes(params.get("sort"))) getElement("#sort").value = params.get("sort");
+  for (const g of FILTER_GROUPS)
+    for (const key of (params.get(g.key) || "").split(","))
+      if (g.options.some((o) => o.key === key)) chosenFilters[g.key].add(key);
   getElement("#search").value = params.get("q") || "";
   favoritesOnly = params.get("favorites") === "1";
-  if (params.has("search") || params.has("q")) getElement("#search-bar").hidden = false;
+  // "Koleksiyonda ara / Temizle" çubuğu hiçbir sayfada gösterilmez; aranan kelime (?q=) ürünleri yine süzer.
   applyLanguage();
 }
 // 10. YENİ SAYFALAR: Tam ekran arama, istek listesi, alışveriş çantası, oturum açma.
@@ -674,7 +1562,7 @@ function searchProducts(q) {
   const terms = searchTerms(q).filter(Boolean);
   if (!terms.length) return [];
   return products.filter((p) => {
-    const hay = [p.name, p.category, p.material, p.detail, p.stone].join(" ").toLocaleLowerCase("tr");
+    const hay = [p.name, p.nameTr, p.category, p.material, p.detail, p.stone, p.stoneTr].join(" ").toLocaleLowerCase("tr");
     return terms.some((term) => hay.includes(term));
   });
 }
@@ -682,8 +1570,8 @@ function searchCard(p) {
   return /* HTML */ `
     <button class="search-card" onclick="pickSearchProduct(${p.id})">
       <img src="${escapeHtml(p.image)}" alt="" loading="lazy" />
-      <strong translate="no">${escapeHtml(p.name)}</strong>
-      <span>${escapeHtml(p.stone || p.material || "")}</span>
+      <strong translate="no">${escapeHtml(pName(p))}</strong>
+      <span>${escapeHtml(cardMeta(p))}</span>
     </button>
   `;
 }
@@ -696,10 +1584,13 @@ function renderSearchOverlay() {
   if (!overlay) return;
   const q = getElement("#site-search").value.trim();
   const found = q ? searchProducts(q) : [];
-  const picks = q ? found : products.filter((p) => p.tag).concat(products.filter((p) => !p.tag)).slice(0, 6);
+  // Arama kutusu boşken "Çok satanlar" gösterilmez; sağ sütun yalnızca yazınca sonuçlarla açılır.
+  const picks = found;
+  getElement("#search-heading")?.closest("div")?.toggleAttribute("hidden", !q);
+  getElement("#search-overlay")?.classList.toggle("has-query", !!q);
   const suggestions = [
     ["Rings", "Yüzükler", "rings"], ["Necklaces", "Kolyeler", "necklaces"], ["Earrings", "Küpeler", "earrings"],
-    ["Bracelets", "Bileklikler", "bracelets"], ["Charms", "Charm", "charms"], ["Cappadocia Collection", "Kapadokya Serisi", "cappadocia"],
+    ["Bracelets", "Bileklikler", "bracelets"], ["Zultanite", "Zultanite", "necklaces?type=zultanite"],
   ];
   getElement("#search-suggestions").innerHTML = suggestions
     .map(([en, tr, slug]) => `<li><a href="/collections/${slug}">${t(en, tr)}</a></li>`)
@@ -743,6 +1634,11 @@ function openSearchOverlay() {
     `;
     document.body.appendChild(overlay);
     overlay.addEventListener("keydown", (e) => e.key === "Escape" && closeSearchOverlay());
+    // Arama paneli ekranın altına kadar inmez; alttaki karartılmış alana tıklanınca kapanır.
+    const backdrop = document.createElement("div");
+    backdrop.id = "search-backdrop";
+    backdrop.addEventListener("click", closeSearchOverlay);
+    document.body.appendChild(backdrop);
   }
   getElement("#site-search").placeholder = t("Search", "Ara");
   getElement("#search-suggestions-title").textContent = t("Recommendations", "Öneriler");
@@ -770,16 +1666,18 @@ function renderFavoritesPage() {
     .map(
       (p) => /* HTML */ `
         <article>
-          <div class="product-image">
-            <a href="#product-${p.id}" onclick="event.preventDefault();openProduct(${p.id})">
-              <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" />
+          <div class="product-image ">
+            <a href="/products/${p.id}">
+              <img src="${escapeHtml(p.image)}" alt="${escapeHtml(pName(p))}" loading="lazy" />
+              ${hoverImage(p)}
             </a>
             <button class="favorite saved" aria-label="${t("Remove from favorites", "Favorilerden çıkar")}" onclick="toggleFavorite(${p.id})">♥</button>
           </div>
           <div class="product-info">
-            <span class="meta">${escapeHtml(p.stone || p.material)}</span>
-            <h3 translate="no">${escapeHtml(p.name)}</h3>
-            <div class="price-row"><span>${formatPrice(p.price)}</span></div>
+            <span class="meta">${escapeHtml(cardMeta(p))}</span>
+            <h3 translate="no">${escapeHtml(pName(p))}</h3>
+            <div class="price-row"><span>${productPrice(p)}</span></div>
+            ${cardAddButton(p)}
           </div>
         </article>
       `,
@@ -799,66 +1697,481 @@ function renderCartPage() {
     return;
   }
   reconcileCart();
+  const count = cart.reduce((n, x) => n + x.qty, 0);
   box.innerHTML = cart.length
-    ? cart
-        .map((x, i) => {
-          const p = products.find((p) => p.id === x.id);
-          return /* HTML */ `
-            <div class="cart-row">
-              <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" />
-              <div>
-                <h3 translate="no">${escapeHtml(p.name)}</h3>
-                <p>${escapeHtml(x.size)}</p>
-                <div class="qty">
-                  <button aria-label="−" onclick="changeQty(${i},-1)">−</button>
-                  <span>${x.qty}</span>
-                  <button aria-label="+" onclick="changeQty(${i},1)">+</button>
-                  <button aria-label="${t("Remove item", "Ürünü kaldır")}" onclick="removeFromCart(${i})">×</button>
-                </div>
-              </div>
-              <span>${formatPrice(p.price * x.qty)}</span>
-            </div>
-          `;
-        })
-        .join("") +
-      /* HTML */ `
-        <div class="cart-total"><span>${t("Subtotal", "Ara toplam")}</span><span>${formatPrice(total())}</span></div>
-        <p class="small">${t("Shipping and taxes are not calculated in this preview.", "Bu önizlemede kargo ve vergiler hesaplanmaz.")}</p>
-        <div class="notice">${t("Preview store. This flow does not collect payments or create orders.", "Deneme mağazası. Bu akış ödeme almaz veya sipariş oluşturmaz.")}</div>
-        <button class="button dark" onclick="checkout()">${t("Preview checkout ↗", "Teslimat adımını dene ↗")}</button>
-        <a class="button" href="/collections/all">${t("Continue shopping", "Alışverişe Devam Et")}</a>
+    ? /* HTML */ `
+        <div class="cart-layout">
+          <div class="cart-items">
+            <p class="cart-count">${count} ${t(count === 1 ? "item" : "items", "ürün")}</p>
+            ${cart
+              .map((x, i) => {
+                const p = products.find((p) => p.id === x.id);
+                return /* HTML */ `
+                  <div class="cart-row">
+                    <a class="cart-thumb" href="/products/${p.id}">
+                      <img src="${escapeHtml((x.color && realTonePhoto(p.images, x.color)) || p.image)}" alt="${escapeHtml(pName(p))}" ${x.color && x.color !== baseTone(p) && !realTonePhoto(p.images, x.color) ? `data-cart-tone="${escapeHtml(x.color)}" data-cart-base="${baseTone(p)}"` : ""} />
+                    </a>
+                    <div class="cart-info">
+                      <span class="meta">${escapeHtml(cardMeta(p))}</span>
+                      <h3 translate="no">${escapeHtml(pName(p))}</h3>
+                      ${x.size ? `<p>${t("Size", "Beden")}: ${escapeHtml(x.size)}</p>` : ""}
+                      ${x.color ? `<p>${t("Colour", "Renk")}: ${escapeHtml(toneLabel(x.color))}</p>` : ""}
+                      <div class="cart-actions">
+                        <div class="qty">
+                          <button aria-label="−" onclick="changeQty(${i},-1)">−</button>
+                          <span>${x.qty}</span>
+                          <button aria-label="+" onclick="changeQty(${i},1)">+</button>
+                        </div>
+                        <button class="cart-remove" aria-label="${t("Remove item", "Ürünü kaldır")}" onclick="removeFromCart(${i})">${t("Remove", "Kaldır")}</button>
+                      </div>
+                    </div>
+                    <span class="cart-price">${cartPrice(p, x.qty, x.color)}</span>
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+          <aside class="cart-summary">
+            <h2>${t("Order summary", "Sipariş Özeti")}</h2>
+            <div class="cart-line"><span>${t("Subtotal", "Ara toplam")}</span><span>${formatPrice(total(), cartCurrency())}</span></div>
+            <div class="cart-line"><span>${t("Shipping", "Kargo")}</span><span>${t("Calculated after order", "Siparişten sonra hesaplanır")}</span></div>
+            <div class="cart-total"><span>${t("Total", "Toplam")}</span><span>${formatPrice(total(), cartCurrency())}</span></div>
+            <button class="button dark" onclick="checkout()">${t("Continue to checkout", "Siparişe devam et")}</button>
+            <a class="button" href="/collections/all">${t("Continue shopping", "Alışverişe Devam Et")}</a>
+            <div class="notice">${t("Online payment is not available yet. After your order we will contact you to arrange payment and delivery.", "Online ödeme henüz yok. Siparişinizden sonra ödeme ve teslimat için sizinle iletişime geçeceğiz.")}</div>
+          </aside>
+        </div>
       `
     : /* HTML */ `
-        <div class="utility-center">
+        <div class="utility-card utility-center">
           <p><strong>${t("Your shopping bag is empty", "Alışveriş sepetiniz boş")}</strong></p>
           <a class="button" href="/collections/all">${t("Continue shopping", "Alışverişe Devam Et")}</a>
         </div>
       `;
   window.KibeleLocale?.translateTree?.(box, language);
+  box.querySelectorAll?.("img[data-cart-tone]").forEach((img) => applyTone(img, img.dataset.cartTone, img.dataset.cartBase));
 }
-let loginBound = false;
+let loginBound = false,
+  memberBound = false;
+// Üyelik API çağrısı: hata mesajını sunucudan alır, dil Türkçe değilse genel bir İngilizce mesaj gösterir.
+async function memberApi(path, method = "POST", body) {
+  const res = await fetch("/api/members/" + path, {
+    method,
+    headers: body ? { "Content-Type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+    credentials: "same-origin",
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const error = new Error(data.error || "Error");
+    error.status = res.status;
+    throw error;
+  }
+  return data;
+}
+const showError = (box, en, tr) => {
+  box.textContent = t(en, tr);
+  box.hidden = false;
+};
+// Şifre alanlarındaki göz simgesi: hemen önceki input'u gösterir/gizler.
+function bindPasswordToggles(root) {
+  root.querySelectorAll(".password-toggle").forEach((button) =>
+    button.addEventListener("click", () => {
+      const input = button.previousElementSibling;
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      button.setAttribute("aria-pressed", String(show));
+      button.setAttribute("aria-label", show ? t("Hide password", "Şifreyi gizle") : t("Show password", "Şifreyi göster"));
+    }),
+  );
+}
+// Üst menü: oturum açık üyeye "Oturum Aç" yerine "Hesabım | Çık" gösterir.
+function updateAccountLink() {
+  if (!/(?:^|;\s*)kibele_member=1/.test(document.cookie)) return;
+  document.querySelectorAll(".account-signout").forEach((el) => (el.hidden = false));
+  document.querySelectorAll(".nav-account-label").forEach((el) => {
+    el.dataset.en = "My account";
+    el.dataset.tr = "Hesabım";
+    el.textContent = t("My account", "Hesabım");
+  });
+  document.querySelectorAll('a[href="/login"]').forEach((link) => {
+    link.href = "/account";
+    if (link.classList.contains("account-link")) {
+      link.dataset.en = "My account";
+      link.dataset.tr = "Hesabım";
+      link.innerHTML = t("My account", "Hesabım");
+    }
+  });
+}
+// ÇIKIŞ: Oturumu kapatır, ana sayfada "Hesabınızdan çıkış yaptınız" bildirimi gösterilir.
+async function signOut() {
+  try {
+    await memberApi("logout");
+  } finally {
+    location.href = "/?signedout=1";
+  }
+}
+function showSignedOutNotice() {
+  const params = new URLSearchParams(window.location?.search || "");
+  if (params.get("signedout") !== "1") return;
+  params.delete("signedout");
+  history.replaceState(history.state, "", location.pathname + (params.size ? "?" + params : "") + location.hash);
+  const lastFocus = document.activeElement;
+  const dialog = document.createElement("div");
+  dialog.className = "notice-dialog";
+  dialog.innerHTML = /* HTML */ `
+    <div class="notice-dialog-panel" role="alertdialog" aria-modal="true" aria-labelledby="signed-out-text">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 11v6M12 7.5v.5" /></svg>
+      <p id="signed-out-text">${t("You have signed out of your account.", "Hesabınızdan çıkış yaptınız.")}</p>
+      <button class="button dark" type="button">${t("Ok", "Tamam")}</button>
+    </div>
+  `;
+  const close = () => {
+    dialog.remove();
+    document.body.classList.remove("modal-open");
+    document.removeEventListener("keydown", onKey);
+    lastFocus?.focus?.();
+  };
+  const onKey = (e) => e.key === "Escape" && close();
+  dialog.querySelector("button").addEventListener("click", close);
+  dialog.addEventListener("click", (e) => e.target === dialog && close());
+  document.addEventListener("keydown", onKey);
+  document.body.append(dialog);
+  document.body.classList.add("modal-open");
+  dialog.querySelector("button").focus();
+}
+let headerBound = false;
 function renderPageExtras() {
   renderCarousel();
+  updateAccountLink();
+  if (!headerBound) {
+    headerBound = true;
+    document.querySelectorAll(".signout-link").forEach((b) => b.addEventListener("click", signOut));
+    showSignedOutNotice();
+  }
+  if (pageKind === "reset-password") bindReset();
   if (pageKind === "favorites") renderFavoritesPage();
   if (pageKind === "cart") renderCartPage();
-  const login = pageKind === "login" ? getElement("#login-form") : null;
-  if (login && !loginBound) {
-    loginBound = true;
-    login.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const email = getElement("#login-email").value.trim();
-      const error = getElement("#login-error");
-      const notice = getElement("#login-notice");
-      const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-      error.hidden = valid;
-      error.textContent = t("Please enter a valid email address.", "Lütfen geçerli bir e-posta adresi girin.");
-      notice.hidden = !valid;
-      notice.textContent = t(
-        "Customer accounts are not active yet. This is a design preview: your email is not sent or saved.",
-        "Müşteri hesapları henüz aktif değil. Bu bir tasarım önizlemesidir: e-posta adresiniz gönderilmez veya kaydedilmez.",
-      );
+  if (pageKind === "product") renderProductPage();
+  if (pageKind === "login" && !loginBound) bindLogin();
+  if (pageKind === "member" && !memberBound) bindMemberAccount();
+}
+// Oturum açtıktan sonra dönülecek sayfa (ör. /login?next=/cart); yalnızca site içi adresler kabul edilir.
+function safeNext() {
+  const next = new URLSearchParams(window.location?.search || "").get("next") || "";
+  return /^\/(?!\/)[\w\-/]*$/.test(next) ? next : "";
+}
+// OTURUM AÇMA: "Oturum Aç" ve "Hesap Oluştur" sekmeleri; Google ile giriş ve şifremi unuttum.
+const EMAIL_OK = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+const passwordRules = (value) => ({
+  length: value.length >= 7,
+  upper: /[A-ZÇĞİÖŞÜ]/.test(value),
+  digit: /\d/.test(value),
+});
+function bindLogin() {
+  const signin = getElement("#signin-form");
+  if (!signin) return;
+  loginBound = true;
+  const register = getElement("#register-form");
+  const forgot = getElement("#forgot-form");
+  const tabs = { signin: getElement("#tab-signin"), register: getElement("#tab-register") };
+  const panels = { signin: getElement("#panel-signin"), register: getElement("#panel-register") };
+  const params = new URLSearchParams(location.search);
+  const goNext = () => (location.href = safeNext() || "/account");
+  bindPasswordToggles(document);
+
+  // Sekmeler: tıklama ve ok tuşlarıyla geçiş.
+  const showTab = (name, focus) => {
+    for (const key of Object.keys(tabs)) {
+      const active = key === name;
+      tabs[key].setAttribute("aria-selected", String(active));
+      tabs[key].tabIndex = active ? 0 : -1;
+      panels[key].hidden = !active;
+    }
+    if (name === "signin") showStep(signin);
+    if (focus) tabs[name].focus();
+  };
+  for (const [name, tab] of Object.entries(tabs)) {
+    tab.addEventListener("click", () => showTab(name));
+    tab.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") showTab(name === "signin" ? "register" : "signin", true);
     });
   }
+  // Oturum Aç sekmesi içindeki adımlar: şifre ile giriş, şifremi unuttum.
+  const showStep = (form) => {
+    for (const el of [signin, forgot]) el.hidden = el !== form;
+    form.querySelectorAll(".login-error").forEach((box) => (box.hidden = true));
+  };
+  const currentEmail = () =>
+    [getElement("#signin-email"), getElement("#forgot-email")]
+      .map((input) => input.value.trim())
+      .find(Boolean) || "";
+  const withBusy = async (button, work) => {
+    button.disabled = true;
+    try {
+      await work();
+    } finally {
+      button.disabled = false;
+    }
+  };
+  const genericError = (box) => showError(box, "Something went wrong. Please try again.", "Bir sorun oluştu. Lütfen tekrar deneyin.");
+
+  // Google: ayarlı değilse yayındaki sitede düğme gizlenir; yerelde tıklanınca açıklama gösterilir.
+  const googleError = getElement("#google-error");
+  const googleState = params.get("google");
+  if (googleState === "failed")
+    showError(googleError, "Google sign-in could not be completed. Please try again.", "Google ile giriş tamamlanamadı. Lütfen tekrar deneyin.");
+  if (googleState === "unavailable")
+    showError(googleError, "Google sign-in is not set up yet.", "Google ile giriş henüz ayarlanmadı.");
+  const next = safeNext();
+  document.querySelectorAll(".google-button").forEach((link) => {
+    if (next) link.href = "/api/members/google/start?next=" + encodeURIComponent(next);
+  });
+  memberApi("config", "GET")
+    .then((config) => {
+      if (!config.google && !["localhost", "127.0.0.1"].includes(location.hostname))
+        document.querySelectorAll(".google-button, .auth-divider").forEach((el) => (el.hidden = true));
+    })
+    .catch(() => {});
+
+  // 1) E-posta + şifre ile oturum açma.
+  signin.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const error = getElement("#signin-error");
+    error.hidden = true;
+    const email = getElement("#signin-email").value.trim();
+    const password = getElement("#signin-password").value;
+    if (!EMAIL_OK(email)) return showError(error, "Please enter a valid email address.", "Lütfen geçerli bir e-posta adresi girin.");
+    if (!password) return showError(error, "Please enter your password.", "Lütfen şifrenizi girin.");
+    withBusy(signin.querySelector("button[type=submit]"), async () => {
+      try {
+        await memberApi("login", "POST", { email, password, remember: getElement("#signin-remember").checked });
+        goNext();
+      } catch (err) {
+        if (err.status === 401) showError(error, "Incorrect email address or password.", "E-posta adresi veya şifre hatalı.");
+        else genericError(error);
+      }
+    });
+  });
+
+  // 3) Şifremi unuttum.
+  getElement("#forgot-link").addEventListener("click", () => {
+    getElement("#forgot-email").value = currentEmail();
+    getElement("#forgot-sent").hidden = true;
+    forgot.querySelector("button[type=submit]").hidden = false;
+    showStep(forgot);
+    getElement("#forgot-email").focus();
+  });
+  forgot.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const error = getElement("#forgot-error");
+    const sent = getElement("#forgot-sent");
+    const address = getElement("#forgot-email").value.trim();
+    error.hidden = true;
+    if (!EMAIL_OK(address)) return showError(error, "Please enter a valid email address.", "Lütfen geçerli bir e-posta adresi girin.");
+    const button = forgot.querySelector("button[type=submit]");
+    withBusy(button, async () => {
+      try {
+        await memberApi("password/forgot", "POST", { email: address, language });
+        sent.textContent = t(
+          "If an account exists for " + address + ", we have sent a link to reset your password. Please check your inbox.",
+          address + " adresine ait bir hesap varsa şifre yenileme bağlantısını gönderdik. Lütfen gelen kutunuzu kontrol edin.",
+        );
+        sent.hidden = false;
+        button.hidden = true;
+      } catch {
+        genericError(error);
+      }
+    });
+  });
+  document.querySelectorAll(".register-back").forEach((back) =>
+    back.addEventListener("click", () => {
+      getElement("#signin-email").value = currentEmail();
+      showStep(signin);
+      getElement("#signin-password").focus();
+    }),
+  );
+
+  // 4) Hesap oluştur: şifre kuralları yazarken işaretlenir.
+  const rules = getElement("#password-rules");
+  getElement("#register-password").addEventListener("input", (e) => {
+    const state = passwordRules(e.target.value);
+    rules.querySelectorAll("[data-rule]").forEach((li) => li.classList.toggle("ok", state[li.dataset.rule]));
+  });
+  register.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const email = getElement("#register-email").value.trim();
+    const password = getElement("#register-password").value;
+    const error = getElement("#register-error");
+    error.hidden = true;
+    if (!EMAIL_OK(email)) return showError(error, "Please enter a valid email address.", "Lütfen geçerli bir e-posta adresi girin.");
+    if (!Object.values(passwordRules(password)).every(Boolean))
+      return showError(
+        error,
+        "Your password must be at least 7 characters and contain an uppercase letter and a number.",
+        "Şifreniz en az 7 karakter olmalı, büyük harf ve rakam içermelidir.",
+      );
+    withBusy(register.querySelector("button[type=submit]"), async () => {
+      try {
+        const { emailSent } = await memberApi("register", "POST", {
+          email,
+          password,
+          newsletter: getElement("#register-newsletter").checked,
+          language,
+        });
+        // Üyelik oluştu: Hesabım sayfasında karşılama penceresi açılır.
+        location.href = "/account?welcome=1" + (emailSent ? "&mail=1" : "");
+      } catch (err) {
+        if (err.status === 409) {
+          showError(error, "An account with this email already exists. Please sign in.", "Bu e-posta adresiyle zaten bir hesap var. Lütfen oturum açın.");
+          getElement("#signin-email").value = email;
+        } else genericError(error);
+      }
+    });
+  });
+
+  // Alt bilgideki "Kayıt" bağlantısı (/login?tab=register) doğrudan Hesap Oluştur sekmesini açar.
+  if (params.get("tab") === "register") showTab("register");
+}
+// YENİ ŞİFRE: E-postadaki bağlantıdan gelen belirteçle şifre yenilenir, ardından Hesabım'a geçilir.
+let resetBound = false;
+function bindReset() {
+  const form = getElement("#reset-form");
+  if (!form || resetBound) return;
+  resetBound = true;
+  const token = new URLSearchParams(location.search).get("token") || "";
+  // Belirteç adres çubuğunda ve geçmişte kalmasın.
+  history.replaceState(null, "", "/reset-password");
+  const invalid = () => {
+    form.hidden = true;
+    getElement("#reset-invalid").hidden = false;
+  };
+  if (!/^[a-f0-9]{64}$/.test(token)) return invalid();
+  bindPasswordToggles(form);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const password = getElement("#reset-password").value;
+    const error = getElement("#reset-error");
+    error.hidden = true;
+    if (password.length < 7 || !/[A-ZÇĞİÖŞÜ]/.test(password) || !/\d/.test(password))
+      return showError(
+        error,
+        "Your password must be at least 7 characters and contain an uppercase letter and a number.",
+        "Şifreniz en az 7 karakter olmalı, büyük harf ve rakam içermelidir.",
+      );
+    const button = form.querySelector("button[type=submit]");
+    button.disabled = true;
+    try {
+      await memberApi("password/reset", "POST", { token, password });
+      location.href = "/account";
+    } catch (err) {
+      button.disabled = false;
+      if (err.status === 410) invalid();
+      else showError(error, "Something went wrong. Please try again.", "Bir sorun oluştu. Lütfen tekrar deneyin.");
+    }
+  });
+}
+// HESABIM: Profil kartı ve iki adımlı karşılama penceresi (Bilgileriniz → İlgi alanları).
+function bindMemberAccount() {
+  const overview = getElement("#member-overview");
+  const modal = getElement("#onboarding");
+  if (!overview || !modal) return;
+  memberBound = true;
+  let member = {};
+  try {
+    member = JSON.parse(overview.dataset.member || "{}");
+  } catch {}
+  const details = getElement("#onboarding-details");
+  const interests = getElement("#onboarding-interests");
+  const dot1 = getElement("#step-dot-1");
+  const dot2 = getElement("#step-dot-2");
+  let lastFocus = null;
+  const showStep = (step) => {
+    details.hidden = step !== 1;
+    interests.hidden = step !== 2;
+    dot1.classList.toggle("is-current", step === 1);
+    dot1.classList.toggle("is-done", step === 2);
+    dot2.classList.toggle("is-current", step === 2);
+    modal.querySelectorAll(".login-error").forEach((box) => (box.hidden = true));
+    (step === 1 ? getElement("#ob-first") : interests.querySelector("button")).focus();
+  };
+  const open = () => {
+    lastFocus = document.activeElement;
+    for (const radio of details.querySelectorAll('[name="title"]')) radio.checked = radio.value === member.title;
+    getElement("#ob-first").value = member.firstName || "";
+    getElement("#ob-last").value = member.lastName || "";
+    getElement("#ob-phone").value = member.phone || "";
+    getElement("#ob-birth").value = member.birthDate || "";
+    getElement("#ob-birth").max = new Date().toISOString().slice(0, 10);
+    for (const chip of interests.querySelectorAll("[data-interest]"))
+      chip.classList.toggle("is-selected", (member.interests || []).includes(chip.dataset.interest));
+    modal.hidden = false;
+    document.body.classList.add("modal-open");
+    showStep(1);
+  };
+  const close = () => {
+    modal.hidden = true;
+    document.body.classList.remove("modal-open");
+    lastFocus?.focus?.();
+  };
+  // Pencere bittiğinde Hesabım sayfası güncel profil oranıyla yeniden yüklenir.
+  const finish = () => location.replace("/account");
+  const params = new URLSearchParams(location.search);
+  if (params.get("welcome") === "1") {
+    if (params.get("mail") === "1") {
+      const note = getElement("#onboarding-note");
+      note.textContent = t(
+        "Welcome to the Club! We have sent a confirmation to " + member.email + ".",
+        "Club’a hoş geldiniz! Üyelik onayınızı " + member.email + " adresine gönderdik.",
+      );
+      note.hidden = false;
+    }
+    history.replaceState(null, "", "/account");
+    open();
+  }
+  getElement("#complete-profile")?.addEventListener("click", open);
+  getElement("#onboarding-close").addEventListener("click", close);
+  modal.addEventListener("click", (e) => e.target === modal && close());
+  document.addEventListener("keydown", (e) => e.key === "Escape" && !modal.hidden && close());
+  getElement("#profile-card-close")?.addEventListener("click", () => (getElement("#profile-card").hidden = true));
+  details.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(details));
+    const button = details.querySelector("button[type=submit]");
+    button.disabled = true;
+    try {
+      member = await memberApi("me", "PATCH", {
+        title: data.title || "",
+        firstName: data.firstName,
+        lastName: data.lastName,
+        phone: data.phone,
+        birthDate: data.birthDate,
+      });
+      showStep(2);
+    } catch (err) {
+      showError(getElement("#onboarding-error"), "Please check your details and try again.", err.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+  interests.querySelectorAll("[data-interest]").forEach((chip) =>
+    chip.addEventListener("click", async () => {
+      chip.classList.add("is-selected");
+      try {
+        await memberApi("me", "PATCH", {
+          interests: [...new Set([...(member.interests || []), chip.dataset.interest])],
+        });
+        finish();
+      } catch {
+        chip.classList.remove("is-selected");
+        showError(getElement("#interests-error"), "Something went wrong. Please try again.", "Bir sorun oluştu. Lütfen tekrar deneyin.");
+      }
+    }),
+  );
+  modal.querySelectorAll("[data-skip]").forEach((skip) =>
+    skip.addEventListener("click", () => (skip.dataset.skip === "details" ? showStep(2) : finish())),
+  );
+  getElement("#member-logout").addEventListener("click", signOut);
 }
 // 11. ANA SAYFA BÖLÜMLERİ: İlk inişte yavaş belirme ve "Saf Zarafet" kaydırmalı bölümü.
 // Belirme, sayfa her yüklendiğinde bir kez çalışır; yukarı-aşağı kaydırınca tekrarlanmaz.
@@ -878,55 +2191,315 @@ function initReveal() {
   );
   items.forEach((item) => observer.observe(item));
 }
-function renderCarousel() {
-  const track = getElement("#carousel-track");
-  if (!track || pageKind !== "home") return;
-  const picks = products.filter((p) => p.tag).concat(products.filter((p) => !p.tag)).slice(0, 10);
-  track.innerHTML = picks
-    .map(
-      (p) => /* HTML */ `
-        <article class="carousel-card">
-          <a href="#product-${p.id}" onclick="event.preventDefault();openProduct(${p.id})">
-            <span class="carousel-image"><img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" /></span>
-            <strong translate="no">${escapeHtml(p.name)}</strong>
-            <span class="meta">${escapeHtml(p.stone || p.material || "")}</span>
-            <span class="price">${formatPrice(p.price)}</span>
-          </a>
-        </article>
-      `,
-    )
-    .join("");
-  updateCarouselButtons();
+// "Kapadokya'dan ilham" bölümündeki fotoğraflar sırayla değişir. Süre milisaniyedir (2000 = 2 saniye).
+// Ana sayfadaki Zultanite kartı da aynı şekilde döner; süresi kartın data-interval değerindedir.
+const FEATURE_SLIDE_MS = 2000;
+function startFeatureSlides() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (const box of document.querySelectorAll(".feature-slides, .tile-slides")) {
+    const slides = [...box.querySelectorAll("img")];
+    if (slides.length < 2) continue;
+    let current = 0;
+    setInterval(() => {
+      const next = (current + 1) % slides.length;
+      // Sıradaki fotoğraf henüz inmediyse boş alan göstermemek için beklenir.
+      if (!slides[next].complete || !slides[next].naturalWidth) return;
+      // Yeni fotoğraf eskisinin üstünde yavaşça belirir; arada boşluk ya da kararma olmaz.
+      slides.forEach((img) => img != slides[current] && img.classList.remove("is-prev", "is-active"));
+      slides[current].classList.replace("is-active", "is-prev");
+      // Sıradaki fotoğraf görünmez halden başlar (geçiş anlık sıfırlanır), sonra yavaşça belirir.
+      const img = slides[next];
+      img.style.transition = "none";
+      void img.offsetWidth;
+      img.style.transition = "";
+      img.classList.add("is-active");
+      current = next;
+    }, Number(box.dataset.interval) || FEATURE_SLIDE_MS);
+  }
 }
-function updateCarouselButtons() {
+// Kayan ürün şeritleri: "Saf Zarafet" en yeni ürünler, "Değerini Taşı" erkek ürünleri.
+const carouselCard = (p) => /* HTML */ `
+  <article class="carousel-card" data-cat="${escapeHtml(p.category || "")}">
+    <a href="/products/${p.id}">
+      <span class="carousel-image "><img src="${escapeHtml(p.image)}" alt="${escapeHtml(pName(p))}" loading="lazy" onload="fitCarouselImage(this)" />${hoverImage(p)}</span>
+      <strong translate="no">${escapeHtml(pName(p))}</strong>
+      <span class="meta">${escapeHtml(cardMeta(p))}</span>
+      <span class="price">${productPrice(p)}</span>
+    </a>
+  </article>
+`;
+// ŞERİT UYUMU (Saf Zarafet / Son Gezinenler): kolye dışındaki ürünlerde takının fotoğraftaki gerçek sınırı
+// okunur ve takı kutunun ortasında, kutunun %66'sı kadar yer kaplayacak şekilde büyütülür/küçültülür.
+// Böylece küpe, yüzük ve bileklik yan yana aynı büyüklükte görünür. Fotoğraf dosyasına dokunulmaz; kolyeler
+// kendi kolye çizgisi kuralıyla (zincir üstte, kolye ucu %78'de) olduğu gibi kalır.
+const CAROUSEL_FILL = 0.66;
+function fitCarouselImage(img) {
+  try {
+    const card = img.closest(".carousel-card");
+    if (!card || !img.closest(".pure-carousel") || card.dataset.cat === "Necklaces") return;
+    const src = img.getAttribute("src") || "";
+    // Beyaz zeminli olmayan yüzük fotoğrafları kendi %70 kutu ayarıyla kalır.
+    if (src.includes("-ring-") && !src.includes("-white.")) return;
+    const N = 160,
+      canvas = document.createElement("canvas");
+    canvas.width = canvas.height = N;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    // Kutudaki görünümün aynısı (kare kutu, object-fit: cover).
+    const iw = img.naturalWidth,
+      ih = img.naturalHeight,
+      k = Math.max(N / iw, N / ih);
+    ctx.drawImage(img, (N - iw * k) / 2, (N - ih * k) / 2, iw * k, ih * k);
+    const d = ctx.getImageData(0, 0, N, N).data;
+    // Zemin rengi köşelerden okunur; ondan belirgin ayrılan pikseller takıdır.
+    const corner = [0, N - 1, N * (N - 1), N * N - 1].map((i) => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]);
+    const bg = [0, 1, 2].map((c) => corner.reduce((a, x) => a + x[c], 0) / 4);
+    let x0 = N, y0 = N, x1 = -1, y1 = -1;
+    for (let y = 0; y < N; y++)
+      for (let x = 0; x < N; x++) {
+        const i = (y * N + x) * 4;
+        if (Math.max(Math.abs(d[i] - bg[0]), Math.abs(d[i + 1] - bg[1]), Math.abs(d[i + 2] - bg[2])) > 28) {
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+      }
+    if (x1 < 0) return;
+    const w = (x1 - x0 + 1) / N,
+      h = (y1 - y0 + 1) / N,
+      s = Math.min(1.8, CAROUSEL_FILL / Math.max(w, h)),
+      cx = (x0 + x1 + 1) / 2 / N,
+      cy = (y0 + y1 + 1) / 2 / N;
+    img.style.setProperty("--fit-s", s.toFixed(3));
+    img.style.setProperty("--fit-x", (-(cx - 0.5) * s * 100).toFixed(2) + "%");
+    img.style.setProperty("--fit-y", (-(cy - 0.5) * s * 100).toFixed(2) + "%");
+    img.classList.add("is-fitted");
+  } catch {
+    /* okunamayan fotoğraf olduğu gibi kalır */
+  }
+}
+if (typeof window !== "undefined") window.fitCarouselImage = fitCarouselImage;
+// SAF ZARAFET seçkisi: önce 4 kolye, sonra 4 yüzük, sonra 4 küpe (her grupta en yeni, farklı modeller).
+// Son Gezinenler boşken bu ürünler tekrar edilmez.
+const ELEGANCE_GROUPS = [["Necklaces", 4], ["Rings", 4], ["Earrings", 4]];
+function elegancePicks() {
+  // Beyaz zeminli ürün fotoğrafı olmayanlar (karanlık atmosfer fotoğrafları) şeride alınmaz.
+  const lifestyle = new Set(["ring.jpg", "hero.jpg", "earrings.jpg", "necklace.jpg"]);
+  // Aynı modelin renk seçenekleri art arda gelmesin: her havuzda farklı modeller önce sıralanır.
+  const spread = (pool) => {
+    const groups = new Map();
+    for (const p of pool) {
+      const key = (p.nameTr || p.name).split("·")[0].trim();
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(p);
+    }
+    const lists = [...groups.values()],
+      out = [];
+    for (let i = 0; out.length < pool.length; i++) for (const g of lists) if (g[i]) out.push(g[i]);
+    return out;
+  };
+  const picks = ELEGANCE_GROUPS.flatMap(([c, n]) =>
+    spread(products.filter((p) => p.category === c && p.series !== "men" && !lifestyle.has(String(p.image).split("/").pop()))).slice(0, n),
+  );
+  return picks.length ? picks : products.slice(0, 12);
+}
+function renderCarousel() {
+  if (pageKind !== "home") return;
   const track = getElement("#carousel-track");
-  const prev = getElement(".carousel-btn.prev"),
-    next = getElement(".carousel-btn.next");
+  if (track) track.innerHTML = elegancePicks().map(carouselCard).join("");
+  renderRecentStrip();
+  const men = getElement("#men-carousel-track");
+  if (men) {
+    const picks = products.filter((p) => p.series === "men").slice(0, 12);
+    men.innerHTML = picks.length
+      ? picks.map(carouselCard).join("")
+      : `<p class="carousel-empty">${t("Our men's collection is coming soon.", "Erkek koleksiyonumuz çok yakında burada.")}</p>`;
+  }
+  updateCarouselButtons();
+  updateCarouselButtons("men-carousel-track");
+  updateCarouselButtons("category-slider-track");
+}
+function updateCarouselButtons(id = "carousel-track") {
+  const track = getElement("#" + id);
+  const shell = track?.closest?.(".carousel-shell");
+  const prev = shell?.querySelector(".carousel-btn.prev"),
+    next = shell?.querySelector(".carousel-btn.next");
   if (!track || !prev || !next) return;
   prev.hidden = track.scrollLeft <= 4;
   next.hidden = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
 }
-let carouselFrame = 0;
-function slideCarousel(direction) {
-  const track = getElement("#carousel-track");
+const carouselFrames = {};
+function slideCarousel(direction, id = "carousel-track") {
+  const track = getElement("#" + id);
   if (!track) return;
-  cancelAnimationFrame(carouselFrame);
+  cancelAnimationFrame(carouselFrames[id]);
+  // Kaydırma süresi (ms). Daha yavaş geçiş için büyütün.
+  const duration = 1600;
+  // Kart hizalama (scroll-snap) animasyon sırasında kapatılır; açık kalırsa kaydırma sıçrar.
+  track.style.scrollSnapType = "none";
   const start = track.scrollLeft,
-    distance = direction * track.clientWidth * 0.8,
     max = track.scrollWidth - track.clientWidth,
-    target = Math.max(0, Math.min(max, start + distance)),
-    duration = 900,
+    // data-step="full": her tıklamada tam bir kayış (ana sayfadaki üst görsel); diğerlerinde ekranın %80'i.
+    stride = track.dataset?.step === "full" ? track.clientWidth : track.clientWidth * 0.8,
+    target = Math.max(0, Math.min(max, Math.round((start + direction * stride) / stride) * stride)),
     began = performance.now();
-  const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  // Yumuşak başlayıp yumuşak duran eğri.
+  const ease = (x) => -(Math.cos(Math.PI * x) - 1) / 2;
   const step = (now) => {
     const progress = Math.min(1, (now - began) / duration);
     track.scrollLeft = start + (target - start) * ease(progress);
-    if (progress < 1) carouselFrame = requestAnimationFrame(step);
+    if (progress < 1) carouselFrames[id] = requestAnimationFrame(step);
+    else track.style.scrollSnapType = "";
   };
-  carouselFrame = requestAnimationFrame(step);
+  carouselFrames[id] = requestAnimationFrame(step);
 }
-getElement("#carousel-track")?.addEventListener("scroll", updateCarouselButtons, { passive: true });
+for (const id of ["carousel-track", "men-carousel-track", "recent-track", "category-slider-track"])
+  getElement("#" + id)?.addEventListener("scroll", () => updateCarouselButtons(id), { passive: true });
+// Üst kayan görselin noktaları: hangi kayıştaysa o nokta koyu olur; tıklanınca o kayışa gider.
+function goToSlide(id, index) {
+  const track = getElement("#" + id);
+  if (!track) return;
+  const current = Math.round(track.scrollLeft / track.clientWidth);
+  if (index !== current) slideCarousel(index - current, id);
+}
+getElement("#category-slider-track")?.addEventListener(
+  "scroll",
+  (e) => {
+    const track = e.currentTarget,
+      index = Math.round(track.scrollLeft / track.clientWidth);
+    document
+      .querySelectorAll?.("#category-slider-dots button")
+      .forEach((dot, i) => dot.classList.toggle("active", i === index));
+  },
+  { passive: true },
+);
 document.addEventListener("keydown", (e) => e.key === "Escape" && closeSearchOverlay());
+// 12. SON GEZİNENLER VE "SİZE ÖZEL" PENCERESİ
+// Ziyaretçinin baktığı ürünler yalnızca kendi tarayıcısında saklanır (en fazla 12).
+const RECENT_KEY = "kibele-recent";
+let recentIds = stored(RECENT_KEY, []);
+if (!Array.isArray(recentIds)) recentIds = [];
+const recentProducts = () => recentIds.map((id) => products.find((p) => p.id === id)).filter(Boolean);
+function rememberView(id) {
+  recentIds = [id, ...recentIds.filter((x) => x !== id)].slice(0, 12);
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(recentIds));
+  } catch {}
+  renderRecentStrip();
+  if (picksTab) showPicks(picksTab);
+}
+// Ana sayfadaki "Son Gezinenler" şeridi. Henüz ürüne bakılmadıysa yeni gelen ürünler gösterilir.
+function renderRecentStrip() {
+  const track = getElement("#recent-track"),
+    note = getElement("#recent-note");
+  if (!track || pageKind !== "home") return;
+  const list = recentProducts();
+  if (note) {
+    note.hidden = list.length > 0;
+    note.textContent = t(
+      "You haven't viewed any pieces yet. Here are our newest arrivals.",
+      "Henüz bir ürüne bakmadınız. Yeni gelen ürünlerimize göz atın.",
+    );
+  }
+  const shown = new Set(elegancePicks().map((p) => p.id));
+  const fresh = products.filter((p) => !shown.has(p.id)).slice(0, 10);
+  track.innerHTML = (list.length ? list : fresh.length ? fresh : products.slice(0, 10)).map(carouselCard).join("");
+  updateCarouselButtons("recent-track");
+}
+// Size Özel: baktığı ve beğendiği ürünlerin kategorilerinden, henüz bakmadığı ürünler.
+function forYouProducts() {
+  const seen = new Set(recentIds);
+  const liked = recentProducts().concat(products.filter((p) => favorites.includes(p.id)));
+  const categories = new Set(liked.map((p) => p.category));
+  const pool = products.filter((p) => !seen.has(p.id) && p.stock !== 0);
+  const matched = pool.filter((p) => categories.has(p.category));
+  return (matched.length ? matched : pool).slice(0, 8);
+}
+// Alternatifler: son bakılan ürünle aynı kategoride; aynı taş ya da kaplama önce gelir.
+function alternativeProducts() {
+  const last = recentProducts()[0];
+  if (!last) return [];
+  const score = (p) => (p.stone && p.stone === last.stone ? 2 : 0) + (p.plating === last.plating ? 1 : 0);
+  return products
+    .filter((p) => p.id !== last.id && p.category === last.category)
+    .sort((a, b) => score(b) - score(a))
+    .slice(0, 8);
+}
+let picksTab = "";
+function showPicks(tab) {
+  const grid = getElement("#picks-grid");
+  if (!grid) return;
+  picksTab = tab;
+  const list = tab === "recent" ? recentProducts() : tab === "alternatives" ? alternativeProducts() : forYouProducts();
+  const empty =
+    tab === "recent"
+      ? t("Pieces you look at will appear here.", "Baktığınız ürünler burada görünür.")
+      : t("Look at a piece and similar ones will appear here.", "Bir ürüne baktığınızda benzerleri burada görünür.");
+  grid.innerHTML = list.length
+    ? list
+        .map(
+          (p) => /* HTML */ `
+            <a class="picks-card" href="/products/${p.id}">
+              <span class="picks-image"><img src="${escapeHtml(p.image)}" alt="${escapeHtml(pName(p))}" loading="lazy" /></span>
+              <strong translate="no">${escapeHtml(pName(p))}</strong>
+              <span class="price">${productPrice(p)}</span>
+            </a>
+          `,
+        )
+        .join("")
+    : `<p class="picks-empty">${empty}</p>`;
+  grid.scrollTop = 0;
+  document.querySelectorAll?.(".picks-tabs [data-picks]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.picks === tab);
+    b.setAttribute("aria-selected", String(b.dataset.picks === tab));
+  });
+}
+function openPicks() {
+  const panel = getElement("#picks-panel");
+  if (!panel) return;
+  panel.hidden = false;
+  showPicks(picksTab || (recentIds.length ? "recent" : "foryou"));
+  requestAnimationFrame(() => panel.classList.add("is-open"));
+  panel.querySelector(".picks-close")?.focus();
+}
+function closePicks() {
+  const panel = getElement("#picks-panel");
+  if (!panel || panel.hidden) return;
+  panel.classList.remove("is-open");
+  panel.hidden = true;
+}
+document.addEventListener("keydown", (e) => e.key === "Escape" && closePicks());
+// ZULTANİT VİDEOSU: beyaz zeminli videoyu krem banda karıştırır. Video gizli oynar; her kare
+// banttaki krem renk üzerine "multiply" ile tuvale çizilir (beyaz → krem, taş aynen kalır). Tüm tarayıcılarda çalışır.
+function startBrandVideo() {
+  const box = getElement(".brand-video");
+  const video = typeof box?.querySelector === "function" ? box.querySelector("video") : null;
+  if (!video || typeof video.play !== "function") return;
+  const canvas = document.createElement("canvas");
+  canvas.setAttribute("aria-hidden", "true");
+  box.append(canvas);
+  const ctx = canvas.getContext("2d");
+  const cream = getComputedStyle(box.closest("section") || document.body).backgroundColor;
+  const draw = () => {
+    if (video.videoWidth) {
+      const w = Math.min(video.videoWidth, 1280);
+      const h = Math.round((w * video.videoHeight) / video.videoWidth);
+      if (canvas.width !== w) { canvas.width = w; canvas.height = h; }
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = cream;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = "multiply";
+      ctx.drawImage(video, 0, 0, w, h);
+      box.classList.add("is-canvas");
+    }
+    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(draw);
+    else requestAnimationFrame(draw);
+  };
+  video.play?.().catch(() => {});
+  draw();
+}
 initializePageFilters();
 renderPageExtras();
 initReveal();
+startFeatureSlides();
+startBrandVideo();

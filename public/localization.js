@@ -183,7 +183,7 @@
       AFRICA: "AFRİKA",
       "OTHER COUNTRIES / REGIONS": "DİĞER ÜLKELER / BÖLGELER",
       "Cappadocia Collection": "Kapadokya Serisi",
-      "Sign in": "Oturum Açma",
+      "Sign in": "Oturum Aç",
       "My account": "Hesabım",
       Menu: "Menü",
       "Discover all": "Tümünü keşfet",

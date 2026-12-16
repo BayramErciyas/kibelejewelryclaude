@@ -10,23 +10,35 @@
     <meta name="theme-color" content="#f7f4ee" />
     <title>KİBELE — Objects of lasting beauty</title>
     <link rel="preload" as="image" href="/assets/hero.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@300;400&display=swap"
+    />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body data-page-kind="home" data-default-category="All" data-default-material="All">
-    <a class="skip" href="#collection">Skip to collection</a>
+    <a class="skip" href="#categories">Skip to content</a>
     <!-- ÜST MENÜ: Açılışta büyük, kaydırıldığında kompakt. -->
     <header class="campaign-header">
       <div class="header-utility">
-        <a
-          href="/collections/cappadocia"
-          data-en="Cappadocia Collection"
-          data-tr="Kapadokya Serisi"
-        >
-          Cappadocia Collection
-        </a>
-        <a class="text-button account-link" href="/login" data-en="Sign in" data-tr="Oturum Açma">
-          Sign in
-        </a>
+        <!-- Oturum açıkken "Hesabım | Çık" görünür (public/app.js: updateAccountLink). -->
+        <div class="account-tools">
+          <a class="text-button account-link" href="/login" data-en="Sign in" data-tr="Oturum Aç">
+            Sign in
+          </a>
+          <span class="account-signout" aria-hidden="true" hidden>|</span>
+          <button
+            class="text-button signout-link account-signout"
+            type="button"
+            hidden
+            data-en="Sign out"
+            data-tr="Çık"
+          >
+            Sign out
+          </button>
+        </div>
       </div>
       <div class="header-main">
         <button
@@ -39,11 +51,37 @@
           <svg viewBox="0 0 24 24"><path d="M2 5h20M2 12h20M2 19h20" /></svg>
           <span data-en="Menu" data-tr="Menü">Menu</span>
         </button>
+        <!-- Telefon ve tablette dünya simgesi menü düğmesinin yanında durur (logoya binmesin diye). -->
+        <button
+          class="icon globe-left"
+          onclick="openRegionPanel()"
+          aria-label="Country / region and language"
+          aria-haspopup="dialog"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <ellipse cx="12" cy="12" rx="4" ry="9" />
+            <path d="M3 12h18M5 7h14M5 17h14" />
+          </svg>
+        </button>
         <a href="/" class="wordmark" aria-label="KİBELE home">
           KİBELE
           <span>JEWELRY ATELIER</span>
         </a>
         <div class="header-tools">
+          <!-- DÜNYA SİMGESİ: Tüm dilleri ve ülkeleri gösteren sağ paneli açar (public/region-panel.js). -->
+          <button
+            class="icon globe-header"
+            onclick="openRegionPanel()"
+            aria-label="Country / region and language"
+            aria-haspopup="dialog"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <ellipse cx="12" cy="12" rx="4" ry="9" />
+              <path d="M3 12h18M5 7h14M5 17h14" />
+            </svg>
+          </button>
           <button
             class="text-button"
             id="lang"
@@ -59,18 +97,6 @@
             </svg>
           </button>
           <button
-            class="icon bag fav"
-            aria-label="İstek listem / Wishlist"
-            onclick="showFavorites()"
-          >
-            <svg viewBox="0 0 24 24">
-              <path
-                d="M20.8 4.6c-2.4-2.2-6-1.6-8.8 1.6C9.2 3 5.6 2.4 3.2 4.6c-2.5 2.4-1.8 6 .4 8.3L12 21l8.4-8.1c2.2-2.3 2.9-5.9.4-8.3Z"
-              />
-            </svg>
-            <span id="fav-count">0</span>
-          </button>
-          <button
             class="icon bag"
             aria-label="Alışveriş çantası / Shopping bag"
             onclick="openCart()"
@@ -81,16 +107,82 @@
         </div>
       </div>
       <nav id="main-nav" aria-label="Main navigation" inert>
-        <a href="/collections/all" data-en="Discover all" data-tr="Tümünü keşfet">Discover all</a>
-        <a href="/collections/rings" data-en="Rings" data-tr="Yüzükler">Rings</a>
-        <a href="/collections/necklaces" data-en="Necklaces" data-tr="Kolyeler">Necklaces</a>
-        <a href="/collections/earrings" data-en="Earrings" data-tr="Küpeler">Earrings</a>
-        <a href="/collections/bracelets" data-en="Bracelets" data-tr="Bileklikler">Bracelets</a>
-        <a href="/collections/charms" data-en="Charms" data-tr="Charm">Charms</a>
-        <a href="/collections/gold" data-en="Gold jewelry" data-tr="Altın takılar">Gold jewelry</a>
-        <a href="/collections/silver" data-en="Silver jewelry" data-tr="Gümüş takılar">
-          Silver jewelry
-        </a>
+        <!-- TAM EKRAN MENÜ: Üstte kapatma (X), ortada bölümler, altta istek listesi / oturum / ülke-dil. -->
+        <div class="nav-head">
+          <button type="button" class="nav-close" aria-label="Menüyü kapat / Close menu" onclick="toggleMenu(false)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg>
+          </button>
+        </div>
+        <!-- ALT MENÜ: Oka basınca "Altın takılar" alt bölümleri açılır (#sub-gold). -->
+        <div class="nav-row">
+          <a href="/collections/gold" data-en="Gold jewelry" data-tr="Altın takılar">Gold jewelry</a>
+          <button
+            type="button"
+            class="nav-more"
+            aria-label="Gold sections"
+            aria-controls="sub-gold"
+            aria-expanded="false"
+            onclick="openSubmenu('gold')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+          </button>
+        </div>
+        <!-- ALT MENÜ: Oka basınca "Yüzükler" alt bölümleri açılır (#sub-rings). -->
+        <div class="nav-row">
+          <a href="/collections/rings" data-en="Rings" data-tr="Yüzükler">Rings</a>
+          <button
+            type="button"
+            class="nav-more"
+            aria-label="Ring sections"
+            aria-controls="sub-rings"
+            aria-expanded="false"
+            onclick="openSubmenu('rings')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+          </button>
+        </div>
+        <!-- ALT MENÜ: Oka basınca "Kolyeler" alt bölümleri açılır (#sub-necklaces). -->
+        <div class="nav-row">
+          <a href="/collections/necklaces" data-en="Necklaces" data-tr="Kolyeler">Necklaces</a>
+          <button
+            type="button"
+            class="nav-more"
+            aria-label="Necklace sections"
+            aria-controls="sub-necklaces"
+            aria-expanded="false"
+            onclick="openSubmenu('necklaces')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+          </button>
+        </div>
+        <!-- ALT MENÜ: Oka basınca "Küpeler" alt bölümleri açılır (#sub-earrings). -->
+        <div class="nav-row">
+          <a href="/collections/earrings" data-en="Earrings" data-tr="Küpeler">Earrings</a>
+          <button
+            type="button"
+            class="nav-more"
+            aria-label="Earring sections"
+            aria-controls="sub-earrings"
+            aria-expanded="false"
+            onclick="openSubmenu('earrings')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+          </button>
+        </div>
+        <!-- ALT MENÜ: Oka basınca "Bileklikler" alt bölümleri açılır (#sub-bracelets). -->
+        <div class="nav-row">
+          <a href="/collections/bracelets" data-en="Bracelets" data-tr="Bileklikler">Bracelets</a>
+          <button
+            type="button"
+            class="nav-more"
+            aria-label="Bracelet sections"
+            aria-controls="sub-bracelets"
+            aria-expanded="false"
+            onclick="openSubmenu('bracelets')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+          </button>
+        </div>
         <a href="/collections/gemstones" data-en="Gemstone jewelry" data-tr="Doğal taşlı takılar">
           Gemstone jewelry
         </a>
@@ -101,8 +193,123 @@
         >
           Cappadocia Collection
         </a>
-        <a href="/materials" data-en="The materials" data-tr="Materyaller">The materials</a>
-        <a href="/our-world" data-en="Our world" data-tr="Dünyamız">Our world</a>
+        <!-- ERKEK: Panelde Koleksiyon "Erkek" seçilen ürünler bu sayfada görünür; oka basınca Kolye / Yüzük / Bileklik alt bölümleri açılır (#sub-men). -->
+        <div class="nav-row">
+          <a href="/collections/men" data-en="Men" data-tr="Erkek">Men</a>
+          <button
+            type="button"
+            class="nav-more"
+            aria-label="Men sections"
+            aria-controls="sub-men"
+            aria-expanded="false"
+            onclick="openSubmenu('men')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+          </button>
+        </div>
+        <div class="nav-foot">
+          <a href="/favorites" class="nav-foot-link">
+            <span class="nav-foot-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6c-2.4-2.2-6-1.6-8.8 1.6C9.2 3 5.6 2.4 3.2 4.6c-2.5 2.4-1.8 6 .4 8.3L12 21l8.4-8.1c2.2-2.3 2.9-5.9.4-8.3Z" /></svg>
+              <span id="fav-count">0</span>
+            </span>
+            <span data-en="Wishlist" data-tr="İstek listesi">Wishlist</span>
+          </a>
+          <a href="/login" class="nav-foot-link">
+            <span class="nav-foot-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.2-4.2 4.3-6.3 8-6.3s6.8 2.1 8 6.3" /></svg></span>
+            <span class="nav-account-label" data-en="Sign in" data-tr="Oturum açma">Sign in</span>
+          </a>
+          <div class="nav-region">
+            <button type="button" class="nav-foot-link" onclick="toggleMenu(false);openRegionPanel()">
+              <span class="nav-foot-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9" /><path d="M3 12h18M5 7h14M5 17h14" /></svg></span>
+              <span data-en="Türkiye" data-tr="Türkiye">Türkiye</span>
+            </button>
+            <div class="nav-lang">
+              <button type="button" data-lang="en" onclick="setLanguage('en')">EN</button>
+              <span aria-hidden="true">|</span>
+              <button type="button" data-lang="tr" onclick="setLanguage('tr')">TR</button>
+            </div>
+          </div>
+        </div>
+        <div class="nav-sub" id="sub-gold" hidden>
+          <button type="button" class="nav-back" onclick="closeSubmenu()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+            <span data-en="Back" data-tr="Geri">Back</span>
+          </button>
+          <p class="nav-sub-title" data-en="Gold jewelry" data-tr="Altın takılar">Gold jewelry</p>
+          <a href="/collections/gold" data-en="All gold jewelry" data-tr="Tüm altın takılar">All gold jewelry</a>
+          <a href="/collections/gold-rings" data-en="Rings" data-tr="Yüzük">Rings</a>
+          <a href="/collections/gold-bracelets" data-en="Bracelets" data-tr="Bileklik">Bracelets</a>
+          <a href="/collections/gold-earrings" data-en="Earrings" data-tr="Küpe">Earrings</a>
+          <a href="/collections/gold-necklaces" data-en="Necklaces" data-tr="Kolye">Necklaces</a>
+        </div>
+        <div class="nav-sub" id="sub-rings" hidden>
+          <button type="button" class="nav-back" onclick="closeSubmenu()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+            <span data-en="Back" data-tr="Geri">Back</span>
+          </button>
+          <p class="nav-sub-title" data-en="Rings" data-tr="Yüzükler">Rings</p>
+          <a href="/collections/rings" data-en="All rings" data-tr="Tüm yüzükler">All rings</a>
+          <a href="/collections/gold-rings" data-en="Gold rings" data-tr="Altın yüzükler">Gold rings</a>
+          <a href="/collections/rings?type=zultanite">Zultanite</a>
+          <a href="/collections/rings?type=moissanite" data-en="Moissanite" data-tr="Mozanite">Moissanite</a>
+          <a href="/collections/rings?type=nazar" data-en="Evil eye" data-tr="Nazar">Evil eye</a>
+          <a href="/collections/rings?type=citrine" data-en="Citrine" data-tr="Sitrin">Citrine</a>
+          <a href="/collections/rings?type=aquamarine" data-en="Aquamarine" data-tr="Akuamarin">Aquamarine</a>
+          <a href="/collections/rings?type=tourmaline" data-en="Tourmaline" data-tr="Turmalin">Tourmaline</a>
+        </div>
+        <div class="nav-sub" id="sub-necklaces" hidden>
+          <button type="button" class="nav-back" onclick="closeSubmenu()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+            <span data-en="Back" data-tr="Geri">Back</span>
+          </button>
+          <p class="nav-sub-title" data-en="Necklaces" data-tr="Kolyeler">Necklaces</p>
+          <a href="/collections/necklaces" data-en="All necklaces" data-tr="Tüm kolyeler">All necklaces</a>
+          <a href="/collections/necklaces?type=zultanite">Zultanite</a>
+          <a href="/collections/necklaces?type=balloon" data-en="Balloon" data-tr="Balon">Balloon</a>
+          <a href="/collections/necklaces?type=turquoise" data-en="Turquoise" data-tr="Turkuaz">Turquoise</a>
+          <a href="/collections/necklaces?type=moissanite" data-en="Moissanite" data-tr="Mozanite">Moissanite</a>
+          <a href="/collections/necklaces?type=citrine" data-en="Citrine" data-tr="Sitrin">Citrine</a>
+          <a href="/collections/necklaces?type=paraiba" data-en="Paraíba tourmaline" data-tr="Turmalin Paraiba">Paraíba tourmaline</a>
+          <a href="/collections/necklaces?type=nazar" data-en="Evil eye" data-tr="Nazar">Evil eye</a>
+        </div>
+        <div class="nav-sub" id="sub-earrings" hidden>
+          <button type="button" class="nav-back" onclick="closeSubmenu()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+            <span data-en="Back" data-tr="Geri">Back</span>
+          </button>
+          <p class="nav-sub-title" data-en="Earrings" data-tr="Küpeler">Earrings</p>
+          <a href="/collections/earrings" data-en="All earrings" data-tr="Tüm küpeler">All earrings</a>
+          <a href="/collections/earrings?type=zultanite">Zultanite</a>
+          <a href="/collections/earrings?type=balloon" data-en="Balloon" data-tr="Balon">Balloon</a>
+          <a href="/collections/earrings?type=turquoise" data-en="Turquoise" data-tr="Turkuaz">Turquoise</a>
+          <a href="/collections/earrings?type=moissanite" data-en="Moissanite" data-tr="Mozanite">Moissanite</a>
+          <a href="/collections/earrings?type=citrine" data-en="Citrine" data-tr="Sitrin">Citrine</a>
+          <a href="/collections/earrings?type=paraiba" data-en="Paraíba tourmaline" data-tr="Turmalin Paraiba">Paraíba tourmaline</a>
+        </div>
+        <div class="nav-sub" id="sub-bracelets" hidden>
+          <button type="button" class="nav-back" onclick="closeSubmenu()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+            <span data-en="Back" data-tr="Geri">Back</span>
+          </button>
+          <p class="nav-sub-title" data-en="Bracelets" data-tr="Bileklikler">Bracelets</p>
+          <a href="/collections/bracelets" data-en="All bracelets" data-tr="Tüm bileklikler">All bracelets</a>
+          <a href="/collections/bracelets?type=nazar" data-en="Evil eye" data-tr="Nazar">Evil eye</a>
+          <a href="/collections/bracelets?type=zultanite">Zultanite</a>
+          <a href="/collections/bracelets?type=rainbow">Rainbow</a>
+          <a href="/collections/bracelets?type=aquamarine" data-en="Aquamarine" data-tr="Akuamarin">Aquamarine</a>
+        </div>
+        <div class="nav-sub" id="sub-men" hidden>
+          <button type="button" class="nav-back" onclick="closeSubmenu()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+            <span data-en="Back" data-tr="Geri">Back</span>
+          </button>
+          <p class="nav-sub-title" data-en="Men" data-tr="Erkek">Men</p>
+          <a href="/collections/men" data-en="All men's jewelry" data-tr="Tüm erkek takıları">All men's jewelry</a>
+          <a href="/collections/men-necklaces" data-en="Necklaces" data-tr="Kolye">Necklaces</a>
+          <a href="/collections/men-rings" data-en="Rings" data-tr="Yüzük">Rings</a>
+          <a href="/collections/men-bracelets" data-en="Bracelets" data-tr="Bileklik">Bracelets</a>
+        </div>
       </nav>
     </header>
     <main>
@@ -134,14 +341,6 @@
             >
               Shop now ↗
             </a>
-            <a
-              class="button ghost"
-              href="/our-world"
-              data-en="Discover more"
-              data-tr="Daha fazlasını keşfedin"
-            >
-              Discover more
-            </a>
           </div>
         </div>
         <div class="hero-image">
@@ -153,149 +352,28 @@
             fetchpriority="high"
           />
         </div>
-        <a class="scroll-cue" href="#collection">
-          <span data-en="SCROLL TO DISCOVER" data-tr="KEŞFETMEK İÇİN KAYDIR">
-            SCROLL TO DISCOVER
-          </span>
-          <span aria-hidden="true">↓</span>
-        </a>
       </section>
-      <!-- KATEGORİYE GÖRE ALIŞVERİŞ: Aşağı ilk inişte yavaşça belirir, üzerine gelince hafifçe yakınlaşır. -->
-      <section class="shop-categories" id="categories">
-        <h2 class="reveal" data-en="Shop by category" data-tr="Kategoriye göre alışveriş yapın">
-          Cappadocia Series
+      <!-- MARKA TANITIM BANDI: Açılış fotoğrafının hemen altındaki krem şerit; başlık ve metin buradan değiştirilebilir. -->
+      <section class="brand-intro">
+        <h2
+          class="reveal"
+          data-en="From Turkey, the birthplace of Zultanite, to the world."
+          data-tr="Zultanit’in doğduğu topraklar Türkiye’den dünyaya."
+        >
+          From Turkey, the birthplace of Zultanite, to the world.
         </h2>
-        <div class="category-grid">
-          <a class="category-tile reveal" href="/collections/necklaces" style="--i: 0">
-            <span class="category-image">
-              <img
-                src="/assets/necklace.jpg"
-                alt="Necklaces"
-                loading="lazy"
-                style="object-position: center 40%"
-              />
-            </span>
-            <span class="category-label" data-en="Necklaces" data-tr="Kolyeler">Necklaces</span>
-          </a>
-          <a class="category-tile reveal" href="/collections/rings" style="--i: 1">
-            <span class="category-image">
-              <img
-                src="/assets/ring.jpg"
-                alt="Rings"
-                loading="lazy"
-                style="object-position: center"
-              />
-            </span>
-            <span class="category-label" data-en="Rings" data-tr="Yüzükler">Rings</span>
-          </a>
-          <a class="category-tile reveal" href="/collections/bracelets" style="--i: 2">
-            <span class="category-image">
-              <img
-                src="/assets/bracelet.jpg"
-                alt="Bracelets"
-                loading="lazy"
-                style="object-position: center"
-              />
-            </span>
-            <span class="category-label" data-en="Bracelets" data-tr="Bileklikler">Bracelets</span>
-          </a>
-          <a class="category-tile reveal" href="/collections/earrings" style="--i: 3">
-            <span class="category-image">
-              <img
-                src="/assets/earrings.jpg"
-                alt="Earrings"
-                loading="lazy"
-                style="object-position: center"
-              />
-            </span>
-            <span class="category-label" data-en="Earrings" data-tr="Küpeler">Earrings</span>
-          </a>
-          <a class="category-tile reveal" href="/collections/charms" style="--i: 0">
-            <span class="category-image">
-              <img
-                src="/assets/story.jpg"
-                alt="Charms"
-                loading="lazy"
-                style="object-position: center 30%"
-              />
-            </span>
-            <span class="category-label" data-en="Charms" data-tr="Charm">Charms</span>
-          </a>
-          <a class="category-tile reveal" href="/collections/cappadocia" style="--i: 1">
-            <span class="category-image">
-              <img
-                src="/assets/hero.jpg"
-                alt="Cappadocia Collection"
-                loading="lazy"
-                style="object-position: center 25%"
-              />
-            </span>
-            <span class="category-label" data-en="Cappadocia Collection" data-tr="Kapadokya Serisi">
-              Cappadocia Collection
-            </span>
-          </a>
-          <a class="category-tile reveal" href="/collections/silver" style="--i: 2">
-            <span class="category-image">
-              <img
-                src="/assets/bracelet.jpg"
-                alt="Silver jewelry"
-                loading="lazy"
-                style="object-position: 70% 40%"
-              />
-            </span>
-            <span class="category-label" data-en="Silver jewelry" data-tr="Gümüş takılar">
-              Silver jewelry
-            </span>
-          </a>
-          <a class="category-tile reveal" href="/collections/gemstones" style="--i: 3">
-            <span class="category-image">
-              <img
-                src="/assets/ring.jpg"
-                alt="Gemstone jewelry"
-                loading="lazy"
-                style="object-position: 30% 60%"
-              />
-            </span>
-            <span class="category-label" data-en="Gemstone jewelry" data-tr="Doğal taşlı takılar">
-              Gemstone jewelry
-            </span>
-          </a>
-        </div>
-      </section>
-      <!-- ÖZEL SERİ: Solda metin, sağda tam boy fotoğraf. -->
-      <section class="feature-split">
-        <div class="feature-copy reveal">
-          <span
-            class="eyebrow"
-            data-en="CARRY THE LIGHT OF CAPPADOCIA"
-            data-tr="KAPADOKYA’NIN IŞIĞINI TAŞIYIN"
-          >
-            CARRY THE LIGHT OF CAPPADOCIA
-          </span>
-          <h2 data-en="The Cappadocia Collection" data-tr="Kapadokya Serisi">
-            The Cappadocia Collection
-          </h2>
-          <p
-            data-en="Warm tones, soft light and ancient symbols. Every piece in this collection is inspired by the colors, symbols and landscapes of Cappadocia."
-            data-tr="Sıcak tonlar, yumuşak ışık ve kadim semboller. Bu koleksiyondaki her parça Kapadokya’nın renklerinden, sembollerinden ve manzaralarından ilham alır."
-          >
-            Warm tones, soft light and ancient symbols. Every piece in this collection is inspired
-            by the colors, symbols and landscapes of Cappadocia.
-          </p>
-          <a class="text-link" href="/our-world" data-en="Read more" data-tr="Devamını oku">
-            Read more
-          </a>
-          <a
-            class="text-link"
-            href="/collections/cappadocia"
-            data-en="Shop the Cappadocia Collection"
-            data-tr="Kapadokya Serisini keşfedin"
-          >
-            Shop the Cappadocia Collection
-          </a>
-        </div>
-        <div class="feature-image reveal">
-          <img src="/assets/earrings.jpg" alt="Cappadocia Collection earrings" loading="lazy" />
+        <p
+          class="reveal"
+          style="--i: 1"
+          data-en="Inspired by the fairy chimneys, warm stone and timeless light of Cappadocia, KİBELE turns the stories of Anatolia into sculptural jewelry made to be worn every day."
+          data-tr="Kapadokya’nın peri bacalarından, sıcak taşından ve zamansız ışığından ilham alan KİBELE, Anadolu’nun hikâyelerini her gün takılacak heykelsi mücevherlere dönüştürüyor."
+        >
+          Inspired by the fairy chimneys, warm stone and timeless light of Cappadocia, KİBELE turns
+          the stories of Anatolia into sculptural jewelry made to be worn every day.
+        </p>
+        <!-- ZULTANİT VİDEOSU: metnin altındaki sessiz, kendiliğinden dönen video. Değiştirmek için public/assets/zultanite.mp4 dosyasını yenileyin. -->
+        <div class="brand-video reveal" style="--i: 2">
+          <video src="/assets/zultanite.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Zultanite"></video>
         </div>
       </section>
       <!-- SAF ZARAFET: Ürünler arasında yavaş geçişli kaydırmalı bölüm. Kartlar public/app.js ile dolar. -->
@@ -316,124 +394,96 @@
           </button>
         </div>
       </section>
-      <!-- ÜRÜN KOLEKSİYONU: Kartları public/app.js sunucu verisinden oluşturur. -->
-      <!-- PRODUCT_LIST -->
-      <!-- MARKA HİKÂYESİ -->
-      <section class="editorial" id="story">
-        <div class="editorial-image">
-          <img
-            src="/assets/story.jpg"
-            alt="Layered delicate jewelry photographed in natural light"
-            loading="lazy"
-            width="1000"
-            height="1200"
-          />
-        </div>
-        <div class="editorial-copy">
-          <span class="eyebrow" data-en="A WORLD OF KİBELE" data-tr="KİBELE DÜNYASI">
-            A WORLD OF KİBELE
+      <!-- KATEGORİYE GÖRE ALIŞVERİŞ: 1) üç uzun kart, 2) iki büyük kare (Bileklikler, Küpeler), 3) üçlü kare sıra.
+           Başlık fotoğrafın üstündedir; data-tone="dark" koyu fotoğraflarda yazıyı beyaz yapar.
+           data-fit="contain": beyaz zeminli ürün fotoğrafı başlığın altına sığdırılır.
+           data-caption="bottom" başlığı alta, data-caption="side" sola alır (takı sağda),
+           data-caption="left" başlığı tam boy fotoğrafın sol kenarına koyar.
+           Fotoğrafın görünen kısmı object-position ile ayarlanır. -->
+      <!-- ÖZEL SERİ: Solda metin, sağda sırayla değişen fotoğraflar. -->
+      <section class="feature-split">
+        <div class="feature-copy reveal">
+          <span
+            class="eyebrow"
+            data-en="CARRY THE LIGHT OF CAPPADOCIA"
+            data-tr="KAPADOKYA’NIN IŞIĞINI TAŞIYIN"
+          >
+            CARRY THE LIGHT OF CAPPADOCIA
           </span>
-          <h2 data-en="For the moments.<br>For the years." data-tr="Anlar için.<br>Yıllar için.">
-            For the moments.
-            <br />
-            For the years.
+          <h2 data-en="Inspired by Cappadocia" data-tr="Kapadokya’dan ilham">
+            Inspired by Cappadocia
           </h2>
           <p
-            data-en="We imagine jewelry as a personal language. A curve that catches the light. A stone that draws you in. Pieces chosen for the way they make you feel, today and every day after."
-            data-tr="Takıyı kişisel bir dil olarak hayal ediyoruz. Işığı yakalayan bir kıvrım. Seni içine çeken bir taş. Bugün ve sonraki her gün sana hissettirdikleri için seçtiğin parçalar."
+            data-en="Warm tones, soft light and ancient symbols. Every piece in this collection is inspired by the colors, symbols and landscapes of Cappadocia."
+            data-tr="Sıcak tonlar, yumuşak ışık ve kadim semboller. Bu koleksiyondaki her parça Kapadokya’nın renklerinden, sembollerinden ve manzaralarından ilham alır."
           >
-            We imagine jewelry as a personal language. A curve that catches the light. A stone that
-            draws you in. Pieces chosen for the way they make you feel, today and every day after.
+            Warm tones, soft light and ancient symbols. Every piece in this collection is inspired
+            by the colors, symbols and landscapes of Cappadocia.
           </p>
+        </div>
+        <!-- Fotoğraflar 2 saniyede bir değişir (public/app.js: startFeatureSlides). Yeni fotoğraf için bir <img> satırı ekleyin. -->
+        <div class="feature-image feature-slides reveal">
+          <img class="is-active" src="/assets/horse-necklace-black.jpg" alt="KİBELE gold-tone horse necklace with black stones" loading="lazy" />
+          <img src="/assets/horse-necklace-ombre.jpg" alt="KİBELE rose-tone horse necklace with black to white stones" loading="lazy" />
+          <img src="/assets/horse-necklace-multicolor.jpg" alt="KİBELE silver-tone horse necklace with multicolored stones" loading="lazy" />
+        </div>
+      </section>
+      <!-- DEĞERİNİ TAŞI (Kapadokya’dan ilham ile Bileklikler/Küpeler arasında): Erkek ürünleri (panelde Koleksiyon "Erkek") Saf Zarafet gibi kayarak gösterilir. -->
+      <section class="pure-carousel men-carousel" aria-labelledby="men-carousel-title">
+        <h2 id="men-carousel-title" data-en="Carry your worth" data-tr="Değerini Taşı">Carry your worth</h2>
+        <div class="carousel-shell">
           <button
-            class="link-button"
-            onclick="openStory()"
-            data-en="Discover our perspective ↗"
-            data-tr="Bakış açımızı keşfet ↗"
+            class="carousel-btn prev"
+            aria-label="Önceki / Previous"
+            onclick="slideCarousel(-1, 'men-carousel-track')"
+            hidden
           >
-            Discover our perspective ↗
+            <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg>
+          </button>
+          <div class="carousel-track" id="men-carousel-track" tabindex="0"></div>
+          <button
+            class="carousel-btn next"
+            aria-label="Sonraki / Next"
+            onclick="slideCarousel(1, 'men-carousel-track')"
+          >
+            <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
           </button>
         </div>
+        <a class="text-link men-carousel-link" href="/collections/men" data-en="Shop men" data-tr="Erkek koleksiyonunu keşfet">Shop men</a>
       </section>
-      <!-- MATERYAL KOLEKSİYONLARI -->
-      <section class="materials" id="materials">
-        <div class="section-heading">
-          <div>
-            <span class="eyebrow" data-en="NATURE. REFINED." data-tr="DOĞA. ZARAFETLE.">
-              NATURE. REFINED.
+      <section class="shop-categories shop-categories-rest" id="categories" aria-label="Categories">
+        <div class="category-row category-duo">
+          <a class="category-tile tile-big reveal" data-tone="light" data-fit="contain" href="/collections/bracelets" style="--i: 0">
+            <span class="category-image">
+              <img src="/assets/category-bracelets.jpg" alt="Bracelets" loading="lazy" style="object-position: center 60%" />
             </span>
-            <h2 data-en="Find your element" data-tr="Seni yansıtanı bul">Find your element</h2>
-          </div>
-          <p
-            data-en="Different expressions.<br>The same attention to detail."
-            data-tr="Farklı ifadeler.<br>Aynı detay tutkusu."
-          >
-            Different expressions.
-            <br />
-            The same attention to detail.
-          </p>
-        </div>
-        <div class="material-grid">
-          <a href="/collections/gold">
-            <img src="/assets/hero.jpg" alt="Sculptural gold jewelry" loading="lazy" />
-            <div>
-              <span>01 / GOLD</span>
-              <h3 data-en="A warmer kind of light" data-tr="Işığın sıcak hâli">
-                A warmer kind of light
-              </h3>
-              <span>↗</span>
-            </div>
+            <span class="category-caption">
+              <span class="caption-title" data-en="Bracelets" data-tr="Bileklikler">Bracelets</span>
+            </span>
           </a>
-          <a href="/collections/silver">
-            <img src="/assets/bracelet.jpg" alt="Fine bracelet detail" loading="lazy" />
-            <div>
-              <span>02 / SILVER</span>
-              <h3 data-en="Simply, timeless" data-tr="Zamansız sadelik">Simply, timeless</h3>
-              <span>↗</span>
-            </div>
-          </a>
-          <a href="/collections/gemstones">
-            <img src="/assets/ring.jpg" alt="Faceted gemstone ring" loading="lazy" />
-            <div>
-              <span>03 / GEMSTONES</span>
-              <h3 data-en="Color with character" data-tr="Karakteri olan renkler">
-                Color with character
-              </h3>
-              <span>↗</span>
-            </div>
+          <a class="category-tile tile-big reveal" data-tone="dark" data-caption="bottom" href="/collections/earrings" style="--i: 1">
+            <span class="category-image">
+              <img src="/assets/category-earrings-model.jpg" alt="Earrings" loading="lazy" style="object-position: center 38%" />
+            </span>
+            <span class="category-caption">
+              <span class="caption-title" data-en="Earrings" data-tr="Küpeler">Earrings</span>
+            </span>
           </a>
         </div>
       </section>
-      <section class="service">
-        <div>
-          <span>◇</span>
-          <h3 data-en="Thoughtful details" data-tr="Özenli detaylar">Thoughtful details</h3>
-          <p
-            data-en="Materials and sizing, clearly explained."
-            data-tr="Materyal ve ölçü bilgileri bir arada."
-          >
-            Materials and sizing, clearly explained.
-          </p>
-        </div>
-        <div>
-          <span>↗</span>
-          <h3 data-en="Made for discovery" data-tr="Keşfetmek için">Made for discovery</h3>
-          <p
-            data-en="Explore at your pace, on any screen."
-            data-tr="Her ekranda, kendi hızında keşfet."
-          >
-            Explore at your pace, on any screen.
-          </p>
-        </div>
-        <div>
-          <span>♡</span>
-          <h3 data-en="Keep what you love" data-tr="Sevdiklerini sakla">Keep what you love</h3>
-          <p
-            data-en="Save favorites for another moment."
-            data-tr="Favorilerini bir sonraki ana sakla."
-          >
-            Save favorites for another moment.
-          </p>
+      <!-- SON GEZİNENLER: Saf Zarafet ile aynı kayan şerit (yerleri değiştirildi: Saf Zarafet kategorilerin arasında, Son Gezinenler alttaki özel seriden sonra). Ziyaretçinin baktığı ürünler (tarayıcısında saklanır);
+           henüz ürüne bakmamışsa yeni gelen ürünler gösterilir. -->
+      <section class="pure-carousel recent-carousel" id="recent-strip" aria-labelledby="recent-title">
+        <h2 id="recent-title" data-en="Recently viewed" data-tr="Son Gezinenler">Recently viewed</h2>
+        <p class="recent-note" id="recent-note" hidden></p>
+        <div class="carousel-shell">
+          <button class="carousel-btn prev" aria-label="Önceki / Previous" onclick="slideCarousel(-1, 'recent-track')" hidden>
+            <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg>
+          </button>
+          <div class="carousel-track" id="recent-track" tabindex="0"></div>
+          <button class="carousel-btn next" aria-label="Sonraki / Next" onclick="slideCarousel(1, 'recent-track')">
+            <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+          </button>
         </div>
       </section>
     </main>
@@ -484,7 +534,7 @@
         <div>
           <span class="eyebrow" data-en="MEMBERSHIP" data-tr="ÜYELİK">MEMBERSHIP</span>
           <a href="/login" data-en="Sign in" data-tr="Oturum açma">Sign in</a>
-          <a href="/login" data-en="Register" data-tr="Kayıt">Register</a>
+          <a href="/login?tab=register" data-en="Register" data-tr="Kayıt">Register</a>
           <a href="/favorites" data-en="My wishlist" data-tr="İstek listem">My wishlist</a>
           <a href="/account" data-en="My account" data-tr="Hesabım">My account</a>
         </div>
@@ -492,13 +542,6 @@
           <span class="eyebrow" data-en="ABOUT US" data-tr="HAKKIMIZDA">ABOUT US</span>
           <a href="/our-world" data-en="About KİBELE" data-tr="KİBELE Hakkında">About KİBELE</a>
           <a href="/materials" data-en="The materials" data-tr="Materyaller">The materials</a>
-          <a
-            href="/collections/cappadocia"
-            data-en="Cappadocia Collection"
-            data-tr="Kapadokya Serisi"
-          >
-            Cappadocia Collection
-          </a>
         </div>
         <div>
           <span class="eyebrow" data-en="LEGAL" data-tr="YASAL KOŞULLAR">LEGAL</span>
@@ -520,21 +563,9 @@
           </button>
         </div>
       </div>
-      <!-- DİL SATIRI: Dünya simgesi sağ paneli açar. -->
+      <!-- DİL SATIRI: Tüm diller için dünya simgesi üst menüde, TR / EN'in solunda. -->
       <div class="footer-region">
         <div class="footer-locale-control">
-          <button
-            class="globe-button"
-            onclick="openRegionPanel()"
-            aria-label="Country / region and language"
-            aria-haspopup="dialog"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <ellipse cx="12" cy="12" rx="4" ry="9" />
-              <path d="M3 12h18M5 7h14M5 17h14" />
-            </svg>
-          </button>
           <div id="footer-language-options">
             <button onclick="setLanguage('en')">English</button>
             <span aria-hidden="true">-</span>
@@ -586,6 +617,25 @@
       </div>
       <div id="modal-content"></div>
     </dialog>
+    <!-- SİZE ÖZEL: Sol kenardaki dikey sekme; tıklanınca Son Gezilenler / Size Özel / Alternatifler penceresi açılır (public/app.js: openPicks). -->
+    <button class="picks-tab" type="button" onclick="openPicks()" aria-haspopup="dialog" aria-controls="picks-panel">
+      <span data-en="For you" data-tr="Size Özel">For you</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9l4-6Zm-4 6h20M9 3l3 6 3-6M12 21 9 9m3 12 3-12" /></svg>
+    </button>
+    <section class="picks-panel" id="picks-panel" role="dialog" aria-modal="false" aria-labelledby="picks-title" hidden>
+      <div class="picks-head">
+        <h2 id="picks-title" data-en="Chosen with care for you" data-tr="Sizin İçin Özenle Seçtiklerimiz">Chosen with care for you</h2>
+        <button class="picks-close" type="button" onclick="closePicks()" aria-label="Kapat / Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
+        </button>
+      </div>
+      <div class="picks-grid" id="picks-grid"></div>
+      <div class="picks-tabs" role="tablist">
+        <button type="button" role="tab" data-picks="recent" onclick="showPicks('recent')" data-en="Recently viewed" data-tr="Son Gezilenler">Recently viewed</button>
+        <button type="button" role="tab" data-picks="foryou" onclick="showPicks('foryou')" data-en="For you" data-tr="Size Özel">For you</button>
+        <button type="button" role="tab" data-picks="alternatives" onclick="showPicks('alternatives')" data-en="Alternatives" data-tr="Alternatifler">Alternatives</button>
+      </div>
+    </section>
     <div id="toast" role="status" aria-live="polite"></div>
     <!-- REGION_PANEL -->
     <script src="/localization.js"></script>

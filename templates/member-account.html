@@ -1,0 +1,102 @@
+<!-- HESABIM (Club üyesi): Profil tamamlama kartı, üye kartı ve iki adımlı karşılama penceresi.
+     {{...}} alanlarını sunucu doldurur (app/account/route.ts). -->
+<section class="member-overview" id="member-overview" data-member="{{MEMBER_JSON}}">
+  <div class="profile-card" id="profile-card" {{PROFILE_CARD_HIDDEN}}>
+    <button class="profile-card-close" id="profile-card-close" type="button" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg>
+    </button>
+    <h2 data-en="Profile incomplete" data-tr="Profil tamamlanmadı">Profile incomplete</h2>
+    <div class="profile-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{PROGRESS}}">
+      <span style="width: {{PROGRESS}}%"></span>
+    </div>
+    <p class="profile-ready" data-en="Almost ready!" data-tr="Neredeyse hazırsınız!">Almost ready!</p>
+    <p
+      data-en="Complete your profile to be the first to receive event invitations in your region, birthday surprises and news about the pieces you love!"
+      data-tr="Bölgenize özel etkinlik davetleri, doğum günü sürprizleri ve ilginizi çeken parçalarla ilgili haberlere herkesten önce erişmek için profilinizi tamamlayın!"
+    >
+      Complete your profile to be the first to receive event invitations in your region, birthday surprises and news about the pieces you love!
+    </p>
+    <button class="button dark" id="complete-profile" type="button" data-en="Complete profile" data-tr="Profili tamamla">
+      Complete profile
+    </button>
+  </div>
+  <div class="member-card">
+    <span class="eyebrow" data-en="KİBELE CLUB MEMBER" data-tr="KİBELE CLUB ÜYESİ">KİBELE CLUB MEMBER</span>
+    <h2 data-en="{{GREETING_EN}}" data-tr="{{GREETING_TR}}">{{GREETING_EN}}</h2>
+    <p class="account-email" translate="no">{{EMAIL}}</p>
+    <div class="member-actions">
+      <a class="button" href="/collections/all" data-en="Discover the collection" data-tr="Koleksiyonu keşfedin">Discover the collection</a>
+      <button class="link-button" id="member-logout" type="button" data-en="Sign out" data-tr="Oturumu kapat">Sign out</button>
+    </div>
+  </div>
+</section>
+
+<div class="onboarding" id="onboarding" role="dialog" aria-modal="true" aria-labelledby="onboarding-title" hidden>
+  <div class="onboarding-panel">
+    <button class="onboarding-close" id="onboarding-close" type="button" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg>
+    </button>
+    <ol class="onboarding-steps" aria-label="Steps">
+      <li class="is-current" id="step-dot-1"><span>1</span></li>
+      <li id="step-dot-2"><span>2</span></li>
+    </ol>
+    <p class="onboarding-note" id="onboarding-note" hidden></p>
+
+    <!-- 1. ADIM: Bilgileriniz -->
+    <form class="onboarding-step" id="onboarding-details" novalidate>
+      <h2 id="onboarding-title" data-en="Your details" data-tr="Bilgileriniz">Your details</h2>
+      <p
+        class="onboarding-lead"
+        data-en="Tell us how you would like to be addressed and how to reach you, so we can invite you to events in your region. Share your birthday with us and we may have a surprise for you on your special day!"
+        data-tr="Bölgenizde düzenlenen etkinlikler için davet gönderebilmemiz için size nasıl hitap etmemizi istediğinizi ve size nasıl ulaşabileceğimizi belirtin. Doğum gününüzü bizimle paylaşırsanız, özel gününüzde bir sürprizle karşılaşabilirsiniz!"
+      >
+        Tell us how you would like to be addressed and how to reach you, so we can invite you to events in your region. Share your birthday with us and we may have a surprise for you on your special day!
+      </p>
+      <div class="onboarding-fields">
+        <fieldset class="title-field">
+          <legend data-en="Title" data-tr="Ünvan">Title</legend>
+          <label><input type="radio" name="title" value="Ms" /> <span data-en="Ms" data-tr="Bayan">Ms</span></label>
+          <label><input type="radio" name="title" value="Mr" /> <span data-en="Mr" data-tr="Bay">Mr</span></label>
+        </fieldset>
+        <div class="float-field">
+          <label for="ob-first" data-en="First name" data-tr="Ad">First name</label>
+          <input id="ob-first" name="firstName" autocomplete="given-name" maxlength="80" placeholder=" " />
+        </div>
+        <div class="float-field">
+          <label for="ob-last" data-en="Last name" data-tr="Soyadı">Last name</label>
+          <input id="ob-last" name="lastName" autocomplete="family-name" maxlength="80" placeholder=" " />
+        </div>
+        <div class="float-field">
+          <label for="ob-phone" data-en="Phone" data-tr="Telefon">Phone</label>
+          <input id="ob-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" placeholder=" " />
+        </div>
+        <div class="float-field date-field">
+          <label for="ob-birth" data-en="Date of birth" data-tr="Doğum tarihi">Date of birth</label>
+          <input id="ob-birth" name="birthDate" type="date" autocomplete="bday" placeholder=" " />
+        </div>
+        <p class="login-error" id="onboarding-error" role="alert" hidden></p>
+        <button class="button dark login-submit" type="submit" data-en="Next" data-tr="İleri">Next</button>
+        <button class="link-button onboarding-skip" type="button" data-skip="details" data-en="Skip" data-tr="Atla">Skip</button>
+      </div>
+    </form>
+
+    <!-- 2. ADIM: İlgi alanları. Bir seçenek seçildiğinde kaydedilir ve Hesabım sayfasına geçilir. -->
+    <div class="onboarding-step" id="onboarding-interests" hidden>
+      <h2 data-en="Help us personalise your experience" data-tr="Size özel hale getirmemize yardım edin">
+        Help us personalise your experience
+      </h2>
+      <p class="onboarding-lead" data-en="Which pieces interest you most?" data-tr="En çok ilginizi çeken ürünler hangileri?">
+        Which pieces interest you most?
+      </p>
+      <div class="interest-chips">
+        <button type="button" data-interest="Rings" data-en="Rings" data-tr="Yüzükler">Rings</button>
+        <button type="button" data-interest="Necklaces" data-en="Necklaces" data-tr="Kolyeler">Necklaces</button>
+        <button type="button" data-interest="Earrings" data-en="Earrings" data-tr="Küpeler">Earrings</button>
+        <button type="button" data-interest="Bracelets" data-en="Bracelets" data-tr="Bileklikler">Bracelets</button>
+        <button type="button" data-interest="Zultanite" data-en="Zultanite" data-tr="Zultanit">Zultanite</button>
+      </div>
+      <p class="login-error" id="interests-error" role="alert" hidden></p>
+      <button class="link-button onboarding-skip" type="button" data-skip="interests" data-en="Skip" data-tr="Atla">Skip</button>
+    </div>
+  </div>
+</div>

@@ -18,6 +18,11 @@
         ▦
         <span>Ürünler</span>
       </button>
+      <button class="nav-item" data-view="orders" onclick="switchView('orders')">
+        ☰
+        <span>Siparişler</span>
+        <em id="new-order-count" class="nav-count" hidden></em>
+      </button>
       <button class="nav-item" data-view="appearance" onclick="switchView('appearance')">
         ◧
         <span>Vitrin görseli</span>
@@ -68,11 +73,8 @@
               <strong id="stat-empty">—</strong>
             </div>
             <div>
-              <span>Para birimi</span>
-              <strong>
-                EUR
-                <small>€</small>
-              </strong>
+              <span>Güncel kur</span>
+              <strong id="stat-rate">—</strong>
             </div>
           </div>
           <div class="catalog-panel">
@@ -97,8 +99,7 @@
                 <thead>
                   <tr>
                     <th>ÜRÜN</th>
-                    <th>KATEGORİ</th>
-                    <th>FİYAT</th>
+                    <th>FİYAT · ₺ (€ VE $ KURLA HESAPLANIR)</th>
                     <th>STOK</th>
                     <th>DURUM</th>
                     <th></th>
@@ -106,14 +107,14 @@
                 </thead>
                 <tbody id="product-list">
                   <tr>
-                    <td colspan="6" class="empty">Koleksiyonunuz yükleniyor…</td>
+                    <td colspan="5" class="empty">Koleksiyonunuz yükleniyor…</td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </div>
           <p class="footnote">
-            Gizlediğiniz ürünler vitrinde gösterilmez. Stoku 0 olan ürünler sepete eklenemez.
+            ₺ fiyatı ve stoku doğrudan listede değiştirip satırdaki "Kaydet" ile kaydedebilirsiniz. € ve $ fiyatları güncel kurla otomatik hesaplanır; Site Türkçeyken ₺, İngilizceyken $, diğer dillerde o dilin para birimi (Almanca/Fransızca vb. €, Japonca ¥…) gösterilir. Gizlediğiniz ürünler vitrinde gösterilmez; stoku 0 olan ürünler sepete eklenemez.
           </p>
         </section>
         <section id="editor-view" hidden>
@@ -127,77 +128,16 @@
               Kaydet ve yayınla
             </button>
           </div>
-          <form id="product-form" onsubmit="event.preventDefault();saveProduct()">
+          <!-- ÜRÜN DÜZENLEME: 1) Fotoğraflar 2) Ürün bilgileri (Türkçe / English sekmeleri) 3) Kategori ve koleksiyon.
+               Sağ sütun (sabit): fiyat (₺ ve €), stok, yayın durumu ve kaydet. -->
+          <form id="product-form" onsubmit="event.preventDefault();saveProduct()" novalidate>
             <div class="editor-grid">
               <div>
                 <section class="card">
-                  <h2>Ürün bilgileri</h2>
-                  <label>
-                    Ürün adı
-                    <span>*</span>
-                    <input
-                      name="name"
-                      maxlength="120"
-                      required
-                      placeholder="Örn. Zultanite Gümüş Yüzük"
-                    />
-                  </label>
-                  <label>
-                    Açıklama
-                    <textarea
-                      name="description"
-                      maxlength="5000"
-                      rows="6"
-                      placeholder="Taş, işçilik, ölçü ve bakım bilgileri…"
-                    ></textarea>
-                  </label>
-                  <div class="form-row">
-                    <label>
-                      Kategori
-                      <select name="category">
-                        <option value="Rings">Yüzük</option>
-                        <option value="Necklaces">Kolye</option>
-                        <option value="Earrings">Küpe</option>
-                        <option value="Bracelets">Bileklik</option>
-                        <option value="Charms">Charm</option>
-                      </select>
-                    </label>
-                    <label>
-                      Materyal
-                      <select name="material">
-                        <option value="Silver">Gümüş</option>
-                        <option value="Gold">Altın</option>
-                        <option value="Gemstone">Doğal taş</option>
-                      </select>
-                    </label>
-                  </div>
-                  <label>
-                    Taş
-                    <input
-                      name="stone"
-                      maxlength="100"
-                      placeholder="Örn. Zultanite, Aquamarine, Sitrin"
-                    />
-                  </label>
-                  <label>
-                    Koleksiyon
-                    <select name="series">
-                      <option value="">Genel koleksiyon</option>
-                      <option value="cappadocia">Kapadokya Serisi</option>
-                      <option value="balloon">Kapadokya · Balon</option>
-                      <option value="turkish-eye">Kapadokya · Nazar</option>
-                    </select>
-                  </label>
-                  <label>
-                    Ürün etiketi
-                    <input name="tag" maxlength="60" placeholder="Örn. YENİ KOLEKSİYON" />
-                  </label>
-                </section>
-                <section class="card">
                   <div class="card-title">
                     <div>
-                      <h2>Ürün fotoğrafları</h2>
-                      <p>İlk fotoğraf vitrinde kapak olarak gösterilir.</p>
+                      <h2><span class="step">1</span>Fotoğraflar</h2>
+                      <p>İlk fotoğraf kapaktır; ikinci fotoğraf vitrinde üzerine gelince görünür.</p>
                     </div>
                     <span id="photo-count">0 / 8</span>
                   </div>
@@ -216,70 +156,219 @@
                   </label>
                   <p id="upload-state" class="help" role="status"></p>
                 </section>
+                <section class="card">
+                  <div class="card-title">
+                    <div>
+                      <h2><span class="step">2</span>Ürün bilgileri</h2>
+                      <p>İngilizce boş bırakılırsa Türkçe bilgiler kullanılır.</p>
+                    </div>
+                  </div>
+                  <div class="lang-tabs" role="tablist" aria-label="Dil">
+                    <button type="button" role="tab" id="tab-tr" aria-selected="true" aria-controls="pane-tr" onclick="showLangTab('tr')">
+                      Türkçe
+                    </button>
+                    <button type="button" role="tab" id="tab-en" aria-selected="false" aria-controls="pane-en" onclick="showLangTab('en')">
+                      English
+                    </button>
+                  </div>
+                  <div id="pane-tr" role="tabpanel" aria-labelledby="tab-tr">
+                    <label>
+                      Ürün adı
+                      <span>*</span>
+                      <input name="nameTr" maxlength="120" placeholder="Örn. Kapadokya balon kolye" />
+                    </label>
+                    <label>
+                      Açıklama
+                      <textarea
+                        name="descriptionTr"
+                        maxlength="5000"
+                        rows="5"
+                        placeholder="Taş, işçilik, ölçü ve bakım bilgileri…"
+                      ></textarea>
+                    </label>
+                    <label>
+                      Taş
+                      <input name="stoneTr" maxlength="100" placeholder="Örn. Turkuaz, Zultanit" />
+                    </label>
+                  </div>
+                  <div id="pane-en" role="tabpanel" aria-labelledby="tab-en" hidden>
+                    <label>
+                      Product name
+                      <input name="name" maxlength="120" placeholder="e.g. Cappadocia balloon necklace" />
+                    </label>
+                    <label>
+                      Description
+                      <textarea
+                        name="description"
+                        maxlength="5000"
+                        rows="5"
+                        placeholder="Stones, craftsmanship, size and care…"
+                      ></textarea>
+                    </label>
+                    <label>
+                      Stone
+                      <input name="stone" maxlength="100" placeholder="e.g. Turquoise, Zultanite" />
+                    </label>
+                  </div>
+                </section>
+                <section class="card">
+                  <h2><span class="step">3</span>Kategori ve koleksiyon</h2>
+                  <div class="form-row">
+                    <label>
+                      Kategori
+                      <span>*</span>
+                      <select name="category">
+                        <option value="" disabled selected>Kategori seçin</option>
+                        <option value="Rings">Yüzük</option>
+                        <option value="Necklaces">Kolye</option>
+                        <option value="Earrings">Küpe</option>
+                        <option value="Bracelets">Bileklik</option>
+                      </select>
+                    </label>
+                    <label>
+                      Materyal
+                      <span>*</span>
+                      <select name="material">
+                        <option value="" disabled selected>Materyal seçin</option>
+                        <option value="Silver">925 ayar gümüş</option>
+                        <option value="Gold">Altın (gerçek altın)</option>
+                        <option value="Gemstone">Doğal taş</option>
+                      </select>
+                    </label>
+                    <label>
+                      Kaplama
+                      <select name="plating">
+                        <option value="">Kaplama yok</option>
+                        <option value="gold">Altın kaplama</option>
+                        <option value="rose">Rose kaplama</option>
+                        <option value="rhodium">Rodyum kaplama</option>
+                      </select>
+                    </label>
+                    <label>
+                      Ürün ağırlığı (gram)
+                      <input name="weight" maxlength="30" inputmode="decimal" placeholder="Örn. 4,2" />
+                    </label>
+                    <label>
+                      Koleksiyon
+                      <select name="series">
+                        <option value="">Genel koleksiyon</option>
+                        <option value="cappadocia">Kapadokya Serisi</option>
+                        <option value="balloon">Kapadokya · Balon</option>
+                        <option value="turkish-eye">Kapadokya · Nazar</option>
+                        <option value="men">Erkek</option>
+                      </select>
+                    </label>
+                    <label>
+                      Ürün etiketi
+                      <input name="tag" maxlength="60" placeholder="İsteğe bağlı" />
+                    </label>
+                  </div>
+                </section>
               </div>
-              <div>
+              <aside class="editor-side">
                 <section class="card">
                   <h2>Fiyat ve stok</h2>
-                  <label>
-                    Satış fiyatı · EUR (€)
-                    <span>*</span>
-                    <input
-                      name="price"
-                      type="number"
-                      min="0.01"
-                      max="1000000"
-                      step="0.01"
-                      required
-                      placeholder="0.00"
-                    />
-                  </label>
-                  <label>
-                    Stok adedi
-                    <span>*</span>
-                    <input
-                      name="stock"
-                      type="number"
-                      min="0"
-                      max="1000000"
-                      step="1"
-                      required
-                      value="1"
-                    />
-                  </label>
-                  <p class="help">
-                    Vitrin ve sepet fiyatları bu tutardan güncellenir. Bu sürümde para birimi
-                    EUR'dur.
-                  </p>
-                </section>
-                <section class="card">
-                  <h2>Görünürlük</h2>
-                  <label class="toggle-row">
+                  <div class="money-field">
+                    <label for="price-try">Satış fiyatı <span>*</span></label>
+                    <div class="money-input">
+                      <span aria-hidden="true">₺</span>
+                      <input id="price-try" name="priceTry" type="number" min="1" max="100000000" step="0.01" inputmode="decimal" placeholder="0" oninput="updateConverted()" />
+                    </div>
+                    <!-- € ve $ fiyatları güncel kurla otomatik hesaplanır; elle girilmez. -->
+                    <input name="price" type="hidden" />
+                    <div class="converted" id="converted-prices" aria-live="polite">
+                      <div><span>Avrupa dilleri (€)</span><strong id="converted-eur">—</strong></div>
+                      <div><span>İngilizce ($)</span><strong id="converted-usd">—</strong></div>
+                    </div>
+                    <p class="rate-note" id="rate-note"></p>
+                  </div>
+                  <div class="money-field">
+                    <label for="stock-input">Stok adedi</label>
+                    <div class="stepper">
+                      <button type="button" aria-label="Stok azalt" onclick="stepStock(-1)">−</button>
+                      <input id="stock-input" name="stock" type="number" min="0" max="1000000" step="1" value="1" inputmode="numeric" />
+                      <button type="button" aria-label="Stok artır" onclick="stepStock(1)">+</button>
+                    </div>
+                  </div>
+                  <label class="switch-row">
                     <input name="active" type="checkbox" checked />
-                    <span>Mağazada yayınla</span>
+                    <span class="switch" aria-hidden="true"></span>
+                    <span class="switch-text">Mağazada yayınla</span>
                   </label>
-                  <p class="help">
-                    Kapalı olduğunda ürün taslak olarak saklanır ve müşterilere gösterilmez.
-                  </p>
                 </section>
                 <section class="save-card">
+                  <p id="form-error" class="form-error" role="alert" hidden></p>
                   <button class="primary" type="submit" id="save-bottom">Kaydet ve yayınla</button>
-                  <button class="quiet" type="button" onclick="switchView('products')">
-                    Vazgeç
-                  </button>
+                  <button class="quiet" type="button" onclick="switchView('products')">Vazgeç</button>
                   <p id="save-state" role="status"></p>
+                  <button
+                    id="delete-product"
+                    class="danger-link"
+                    type="button"
+                    onclick="askDelete(editingId)"
+                    hidden
+                  >
+                    Ürünü kalıcı olarak sil
+                  </button>
                 </section>
-                <button
-                  id="delete-product"
-                  class="danger-link"
-                  type="button"
-                  onclick="askDelete(editingId)"
-                  hidden
-                >
-                  Ürünü kalıcı olarak sil
-                </button>
-              </div>
+              </aside>
             </div>
           </form>
+        </section>
+        <!-- SİPARİŞLER: Sitedeki siparişler ve panelden girilen site dışı satışlar (lib/order-service.js). -->
+        <section id="orders-view" hidden>
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">SATIŞLARINIZ</span>
+              <h1>Siparişler</h1>
+              <p>Sitedeki siparişler ve panelden kaydettiğiniz satışlar. Her satış stoktan otomatik düşülür.</p>
+            </div>
+            <button class="quiet" onclick="loadOrders()">↻ Yenile</button>
+          </div>
+          <div class="stats orders-stats">
+            <div>
+              <span>Yeni sipariş</span>
+              <strong id="stat-new-orders">—</strong>
+            </div>
+            <div>
+              <span>Hazırlanacak</span>
+              <strong id="stat-open-orders">—</strong>
+            </div>
+            <div>
+              <span>Satılan adet</span>
+              <strong id="stat-sold">—</strong>
+            </div>
+            <div>
+              <span>Toplam satış</span>
+              <strong id="stat-revenue">—</strong>
+            </div>
+          </div>
+          <div class="catalog-panel">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>NO</th>
+                    <th>TARİH</th>
+                    <th>MÜŞTERİ</th>
+                    <th>ÜRÜNLER</th>
+                    <th>TUTAR</th>
+                    <th>KANAL</th>
+                    <th>DURUM</th>
+                  </tr>
+                </thead>
+                <tbody id="order-list">
+                  <tr>
+                    <td colspan="7" class="empty">Siparişler yükleniyor…</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p class="footnote">
+            Online ödeme henüz bağlı değil; ödemeyi müşteriyle iletişime geçerek alırsınız. Bir siparişi
+            "İptal" yaptığınızda ürünleri stoğa geri eklenir. İptal geri alınamaz.
+          </p>
         </section>
         <section id="appearance-view" hidden>
           <div class="page-heading">
@@ -325,6 +414,32 @@
         </button>
         <button class="danger" id="confirm-delete">Ürünü sil</button>
       </div>
+    </dialog>
+    <!-- SATIŞ KAYDET: Mağaza, Instagram vb. site dışı satışlar; stoktan düşülür. -->
+    <dialog id="sale-dialog" aria-labelledby="sale-title">
+      <form id="sale-form" onsubmit="event.preventDefault();saveSale()">
+        <h2 id="sale-title">Satış kaydet</h2>
+        <p id="sale-product" class="sale-product"></p>
+        <label>
+          Adet
+          <input name="qty" type="number" min="1" max="1000" step="1" value="1" required />
+        </label>
+        <label>
+          Satış fiyatı (adet başına, ₺)
+          <input name="unitPriceTry" type="number" min="0" step="0.01" inputmode="decimal" />
+        </label>
+        <label>
+          Müşteri veya not (isteğe bağlı)
+          <input name="customerName" maxlength="120" placeholder="Örn. Mağaza satışı, Instagram – Ayşe" />
+        </label>
+        <p id="sale-state" class="sale-state" role="status"></p>
+        <div>
+          <button class="secondary" type="button" onclick="document.querySelector('#sale-dialog').close()">
+            Vazgeç
+          </button>
+          <button class="primary" type="submit" id="sale-save">Satışı kaydet</button>
+        </div>
+      </form>
     </dialog>
     <div id="admin-toast" role="status" aria-live="polite"></div>
     <script src="/admin.js"></script>

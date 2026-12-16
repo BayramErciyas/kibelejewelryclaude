@@ -1,36 +1,73 @@
 <!-- ORTAK ÜRÜN LİSTESİ: Ana sayfa ve kategori sayfalarında birlikte kullanılır. -->
 <section id="collection" class="collection">
-  <div class="section-heading">
-    <div>
-      <span class="eyebrow" data-en="CURATED TO KEEP" data-tr="SENİN İÇİN SEÇİLDİ">
-        CURATED TO KEEP
-      </span>
-      <h2 data-en="The signature edit" data-tr="İmza koleksiyonu">The signature edit</h2>
-    </div>
+  <!-- Başlık kaldırıldı; yalnızca ürün sayısı sağda görünür. -->
+  <div class="section-heading count-only">
     <span id="result-count" class="small"></span>
   </div>
   <div class="filters">
     <div class="tabs" id="tabs"></div>
+    <!-- FİLTRELE / SIRALA: Butonlara basınca sağdan panel açılır (#filter-drawer, #sort-drawer). Gizli seçimler sayfa ayarı ve adres için tutulur. -->
     <div class="filter-options">
-      <select id="metal" aria-label="Filter by material" onchange="renderProducts()">
-        <option value="All">All materials</option>
-        <option value="Gold">Gold</option>
-        <option value="Silver">Silver</option>
-        <option value="Gemstone">Gemstone</option>
-      </select>
-      <select id="sort" aria-label="Sort products" onchange="renderProducts()">
-        <option value="featured">Featured</option>
-        <option value="low">Price: low to high</option>
-        <option value="high">Price: high to low</option>
-      </select>
+      <button type="button" class="filter-open" onclick="openFilterDrawer()" aria-controls="filter-drawer" aria-expanded="false">
+        <span data-en="Filter" data-tr="Filtrele">Filter</span>
+        <span class="filter-badge" id="filter-badge" hidden></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
+      </button>
+      <button type="button" class="filter-open sort-open" onclick="openFilterDrawer('sort-drawer')" aria-controls="sort-drawer" aria-expanded="false">
+        <span data-en="Sort" data-tr="Sırala">Sort</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M8 19l-3-3M8 19l3-3M16 19V5M16 5l-3 3M16 5l3 3" /></svg>
+      </button>
+      <div hidden>
+        <select id="metal" aria-label="Filter by material" onchange="renderProducts()">
+          <option value="All">All materials</option>
+          <option value="Gold">Gold</option>
+          <option value="Silver">Silver</option>
+          <option value="Gemstone">Gemstone</option>
+        </select>
+        <select id="sort" aria-label="Sort products" onchange="renderProducts()">
+          <option value="featured">Featured</option>
+          <option value="new">Newest</option>
+          <option value="low">Price: low to high</option>
+          <option value="high">Price: high to low</option>
+        </select>
+      </div>
     </div>
   </div>
+  <div class="filter-backdrop" id="filter-backdrop" hidden onclick="closeFilterDrawer()"></div>
+  <aside class="filter-drawer" id="filter-drawer" role="dialog" aria-modal="true" aria-labelledby="filter-title" hidden>
+    <div class="filter-head">
+      <h2 id="filter-title" data-en="Filter" data-tr="Filtrele">Filter</h2>
+      <button type="button" class="filter-close" onclick="closeFilterDrawer()" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg>
+      </button>
+    </div>
+    <div class="filter-body" id="filter-body"></div>
+    <div class="filter-foot">
+      <button type="button" class="filter-clear" onclick="clearAllFilters()" data-en="Clear all" data-tr="Tümünü sil">Clear all</button>
+      <button type="button" class="filter-show" id="filter-show" onclick="closeFilterDrawer()"></button>
+    </div>
+  </aside>
+  <!-- SIRALA: Ayrı panel; seçilen satır koyu ve tik işaretli, seçince panel kapanır. -->
+  <aside class="filter-drawer sort-drawer" id="sort-drawer" role="dialog" aria-modal="true" aria-labelledby="sort-title" hidden>
+    <div class="filter-head sort-head">
+      <h2 id="sort-title" data-en="Sort" data-tr="Sırala">Sort</h2>
+      <button type="button" class="filter-close" onclick="closeFilterDrawer()" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg>
+      </button>
+    </div>
+    <div class="sort-list" id="sort-list" role="listbox" aria-labelledby="sort-title"></div>
+  </aside>
   <div id="search-bar" hidden>
     <label for="search">Search the collection</label>
     <input id="search" placeholder="Try rings, gold or pearl…" oninput="renderProducts()" />
     <button onclick="clearSearch()">Clear</button>
   </div>
   <div class="product-grid" id="products"></div>
+  <!-- DAHA FAZLASI: İlk 28 ürün görünür; butona her basışta 28 ürün daha eklenir. -->
+  <div class="load-more" id="load-more" hidden>
+    <span class="load-more-count" id="load-more-count"></span>
+    <button type="button" class="load-more-button" onclick="showMoreProducts()" data-en="Show more" data-tr="Daha Fazlasını Göster">Show more</button>
+  </div>
   <div class="collection-bottom">
     <span
       class="small"

@@ -24,7 +24,7 @@ Node.js 22.13+ gerektirir. Paketleri kurup proje betiklerini kullanın. Sites or
 
 İlk katalog örnek ürünlerden oluşur. İlk ürün düzenlemesinde örnek kayıtlar veritabanına aktarılır. Gerçek ürünlerinizi ekleyip örnekleri silebilirsiniz. Tüm ürünler silindiğinde örnekler yeniden oluşturulmaz.
 
-Fiyatlar EUR cinsindendir. Stok, ürün düzeyinde tutulur; ölçüye göre varyant stoğu bu sürümde yoktur. Fotoğraflar yüklenirken tarayıcıda 2000 piksele kadar küçültülür; JPG, PNG ve WebP kaynak dosyaları desteklenir (dosya başına 5 MB, ürün başına 8 fotoğraf). Panel, kayıttan sonra aynı tarayıcıdaki vitrin sekmelerine yenileme sinyali gönderir. Diğer açık vitrinler yeniden odaklanınca veya en geç 60 saniyelik kontrolle güncellenir.
+Ana fiyat ₺'dir; € ve $ fiyatları güncel kurla (frankfurter.dev) hesaplanır ve vitrin diline göre gösterilir (Türkçe ₺, İngilizce $, diğer diller yerel para birimi). Site Türkçeyken paneldeki Türkçe ad/açıklama/taş gösterilir. Stok, ürün düzeyinde tutulur; ölçüye göre varyant stoğu bu sürümde yoktur. Fotoğraflar yüklenirken tarayıcıda 2000 piksele kadar küçültülür; JPG, PNG ve WebP kaynak dosyaları desteklenir (dosya başına 5 MB, ürün başına 8 fotoğraf). Panel, kayıttan sonra aynı tarayıcıdaki vitrin sekmelerine yenileme sinyali gönderir. Diğer açık vitrinler yeniden odaklanınca veya en geç 60 saniyelik kontrolle güncellenir.
 
 ## Sayfa gezinmesi
 

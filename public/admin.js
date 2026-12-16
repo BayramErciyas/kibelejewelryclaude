@@ -12,6 +12,7 @@ const getElement = (s) => document.querySelector(s),
       (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
     );
 let products = [],
+  rates = null,
   settings = {},
   editingId = null,
   photos = [],
@@ -23,7 +24,6 @@ const categories = {
   Necklaces: "Kolye",
   Earrings: "Küpe",
   Bracelets: "Bileklik",
-  Charms: "Charm",
 };
 const formatPrice = (n) =>
   new Intl.NumberFormat("tr-TR", { style: "currency", currency: "EUR" }).format(n);
@@ -69,12 +69,37 @@ function stateError(error) {
     `;
   } else notify(error.message);
 }
+// DÖVİZ: rates = 1 ₺'nin € ve $ karşılığı (sunucudan, 6 saatte bir yenilenir). € ve $ tam sayıya yuvarlanır.
+const money = (n, currency) =>
+  new Intl.NumberFormat("tr-TR", { style: "currency", currency, maximumFractionDigits: currency === "TRY" ? 2 : 0 }).format(n);
+const convert = (tl, currency) => (tl > 0 && rates?.[currency] ? Math.max(1, Math.round(tl * rates[currency])) : null);
+function rateText() {
+  if (!rates) return "Kur alınamadı; € fiyatı son kayıtlı haliyle kalır.";
+  const fmt = (n) => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(n);
+  const date = rates.date ? new Date(rates.date + "T00:00:00").toLocaleDateString("tr-TR") : "";
+  return `1 € = ${fmt(1 / rates.EUR)} ₺ · 1 $ = ${fmt(1 / rates.USD)} ₺${date ? " · " + date : ""}`;
+}
+function renderRate() {
+  const stat = getElement("#stat-rate");
+  if (stat) stat.innerHTML = rates ? `<small>1 € = </small>${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(1 / rates.EUR)} ₺` : "—";
+}
+// Düzenleme ekranı: ₺ yazıldıkça € ve $ karşılıkları güncellenir.
+function updateConverted() {
+  const tl = Number(getElement("#price-try").value);
+  const eur = convert(tl, "EUR"),
+    usd = convert(tl, "USD");
+  getElement("#converted-eur").textContent = eur ? money(eur, "EUR") : "—";
+  getElement("#converted-usd").textContent = usd ? money(usd, "USD") : "—";
+  getElement("#rate-note").textContent = rateText();
+}
 // 2. ÜRÜN TABLOSU: Yükleme, arama ve durum filtreleri.
 async function loadCatalog() {
   try {
     const data = await requestApi("/api/admin/catalog");
     products = data.products;
     settings = data.settings;
+    rates = data.rates || null;
+    renderRate();
     getElement("#example-notice").hidden = data.initialized;
     getElement("#auth-state").hidden = true;
     getElement("#app-content").hidden = false;
@@ -91,7 +116,11 @@ function renderList() {
     filter = getElement("#status-filter").value;
   const list = products.filter(
     (p) =>
-      (!q || [p.name, p.stone, p.description].join(" ").toLocaleLowerCase("tr").includes(q)) &&
+      (!q ||
+        [p.name, p.nameTr, p.stone, p.stoneTr, p.description]
+          .join(" ")
+          .toLocaleLowerCase("tr")
+          .includes(q)) &&
       (filter === "all" ||
         (filter === "active" && p.active) ||
         (filter === "draft" && !p.active) ||
@@ -104,32 +133,43 @@ function renderList() {
     ? list
         .map(
           (p) => /* HTML */ `
-            <tr>
+            <tr data-id="${p.id}">
               <td>
                 <div class="product-cell">
                   <img src="${escapeHtml(p.image)}" alt="" />
                   <div>
-                    <strong>${escapeHtml(p.name)}</strong>
-                    <small>${escapeHtml(p.stone || p.material)} · #${p.id}</small>
+                    <input class="quick-name" data-field="nameTr" maxlength="120" value="${escapeHtml(p.nameTr || p.name)}" aria-label="Ürün adı (#${p.id})" oninput="markRow(this)" />
+                    <small>${categories[p.category] || escapeHtml(p.category)} · #${p.id}</small>
                   </div>
                 </div>
               </td>
-              <td>${categories[p.category] || escapeHtml(p.category)}</td>
-              <td>${formatPrice(p.price)}</td>
-              <td class="${p.stock === 0 ? "stock-empty" : ""}">${p.stock}</td>
               <td>
-                <span class="badge ${p.active ? "" : "draft"}">
-                  ${p.active ? "Yayında" : "Taslak"}
-                </span>
+                <div class="quick-prices">
+                  <label class="quick-money" title="Satış fiyatı (₺)">
+                    <span>₺</span>
+                    <input type="number" min="1" step="0.01" inputmode="decimal" data-field="priceTry" value="${p.priceTry || ""}" placeholder="—" aria-label="₺ fiyatı: ${escapeHtml(p.nameTr || p.name)}" oninput="markRow(this); updateRowConverted(this)" />
+                  </label>
+                  <span class="row-converted" data-converted>${rowConvertedText(p.priceTry, p.price)}</span>
+                </div>
               </td>
               <td>
+                <input class="quick-stock ${p.stock === 0 ? "stock-empty" : ""}" type="number" min="0" step="1" inputmode="numeric" data-field="stock" value="${p.stock}" aria-label="Stok: ${escapeHtml(p.nameTr || p.name)}" oninput="markRow(this)" />
+              </td>
+              <td>
+                <button class="badge badge-toggle ${p.active ? "" : "draft"}" type="button" data-active="${p.active}" title="Yayında / Taslak arasında geçiş için tıklayın" onclick="toggleRowActive(this)">
+                  ${p.active ? "Yayında" : "Taslak"}
+                </button>
+              </td>
+              <td class="row-actions">
+                <button class="quick-save" type="button" onclick="quickSave(${p.id}, this)">Kaydet</button>
+                <button class="sale-button" type="button" onclick="openSale(${p.id})" ${p.stock === 0 ? "disabled" : ""}>Satış</button>
                 <button class="edit-button" onclick="editProduct(${p.id})">Düzenle ↗</button>
               </td>
             </tr>
           `,
         )
         .join("")
-    : '<tr><td class="empty" colspan="6">Bu seçime uygun ürün yok. Yeni bir ürün ekleyebilirsiniz.</td></tr>';
+    : '<tr><td class="empty" colspan="5">Bu seçime uygun ürün yok. Yeni bir ürün ekleyebilirsiniz.</td></tr>';
 }
 // 3. PANEL GEÇİŞLERİ VE ÜRÜN FORMU
 function switchView(view, force = false) {
@@ -144,15 +184,28 @@ function switchView(view, force = false) {
   )
     return;
   dirty = false;
-  ["products", "editor", "appearance"].forEach(
+  ["products", "editor", "orders", "appearance"].forEach(
     (x) => (getElement("#" + x + "-view").hidden = x !== view),
   );
   document
     .querySelectorAll(".nav-item")
     .forEach((e) => e.classList.toggle("active", e.dataset.view === view));
   getElement("#breadcrumb").textContent =
-    view === "products" ? "Ürünler" : view === "editor" ? "Ürün düzenle" : "Vitrin görseli";
+    { products: "Ürünler", editor: "Ürün düzenle", orders: "Siparişler", appearance: "Vitrin görseli" }[view];
+  if (view === "orders") loadOrders();
   window.scrollTo({ top: 0, behavior: "instant" });
+}
+// Ürün bilgileri sekmeleri: Türkçe / English
+function showLangTab(lang) {
+  for (const code of ["tr", "en"]) {
+    getElement("#tab-" + code).setAttribute("aria-selected", String(code === lang));
+    getElement("#pane-" + code).hidden = code !== lang;
+  }
+}
+function stepStock(n) {
+  const input = getElement("#stock-input");
+  input.value = Math.max(0, (Number(input.value) || 0) + n);
+  dirty = true;
 }
 function editProduct(id = null) {
   if (dirty && !window.confirm("Kaydedilmemiş değişikliklerden çıkılsın mı?")) return;
@@ -171,9 +224,19 @@ function editProduct(id = null) {
     "tag",
     "price",
     "stock",
+    "nameTr",
+    "descriptionTr",
+    "stoneTr",
+    "plating",
+    "weight",
   ])
     if (p) form[name].value = p[name] ?? "";
+  if (p) form.priceTry.value = p.priceTry ? p.priceTry : "";
+  form.price.value = p ? p.price : "";
+  updateConverted();
   form.active.checked = p ? p.active : true;
+  showLangTab("tr");
+  getElement("#form-error").hidden = true;
   getElement("#editor-title").textContent = p ? "Ürünü düzenle" : "Yeni ürün";
   getElement("#delete-product").hidden = !p;
   getElement("#save-state").textContent = "";
@@ -301,20 +364,46 @@ async function saveProduct() {
     notify("Fotoğraf yüklemesinin bitmesini bekleyin.");
     return;
   }
-  if (!photos.length) {
-    notify("En az bir ürün fotoğrafı ekleyin.");
-    return;
-  }
   const f = getElement("#product-form").elements;
+  const formError = getElement("#form-error");
+  // Eksik bilgi: hatayı kaydet düğmesinin üstünde gösterir ve ilgili alana götürür.
+  const fail = (message, field, tab) => {
+    formError.textContent = message;
+    formError.hidden = false;
+    if (tab) showLangTab(tab);
+    field?.focus();
+  };
+  formError.hidden = true;
+  if (!photos.length) return fail("En az bir ürün fotoğrafı ekleyin.", getElement("#product-photos"));
+  if (!f.nameTr.value.trim() && !f.name.value.trim())
+    return fail("Ürün adını yazın.", f.nameTr, "tr");
+  // Kategori ve materyal yeni üründe boş gelir; seçilmeden kaydedilmez (yanlış sayfada görünmesin).
+  if (!f.category.value) return fail("Kategori seçin (Yüzük, Kolye, Küpe…). Ürün bu kategorinin sayfasında görünür.", f.category);
+  if (!f.material.value) return fail("Materyal seçin (Altın, Gümüş, Doğal taş).", f.material);
+  if (f.material.value === "Gold" && f.plating.value)
+    return fail("Gerçek altın ürün kaplamalı seçilemez. Altın kaplama gümüş için materyali \"925 ayar gümüş\", kaplamayı \"Altın kaplama\" seçin.", f.material);
+  if (!(Number(f.priceTry.value) > 0)) return fail("₺ satış fiyatını yazın.", f.priceTry);
+  // € fiyatı sunucuda güncel kurla hesaplanır; kur alınamazsa mevcut € fiyatı (yoksa tahmini) gönderilir.
+  const eurPrice = convert(Number(f.priceTry.value), "EUR") || Number(f.price.value);
+  if (!eurPrice) return fail("Döviz kuru şu anda alınamadı. Lütfen biraz sonra tekrar deneyin.", f.priceTry);
+  if (!Number.isInteger(Number(f.stock.value)) || Number(f.stock.value) < 0)
+    return fail("Stok 0 veya daha büyük bir tam sayı olmalı.", f.stock);
+  // İngilizce boş bırakılan alanlar Türkçe bilgilerle doldurulur.
   const payload = {
-    name: f.name.value,
-    description: f.description.value,
+    name: f.name.value.trim() || f.nameTr.value.trim(),
+    description: f.description.value.trim() || f.descriptionTr.value.trim(),
     category: f.category.value,
     material: f.material.value,
-    stone: f.stone.value,
+    stone: f.stone.value.trim() || f.stoneTr.value.trim(),
     series: f.series.value,
     tag: f.tag.value,
-    price: Number(f.price.value),
+    price: eurPrice,
+    priceTry: Number(f.priceTry.value),
+    nameTr: f.nameTr.value,
+    descriptionTr: f.descriptionTr.value,
+    stoneTr: f.stoneTr.value,
+    plating: f.plating.value,
+    weight: f.weight.value.trim(),
     stock: Number(f.stock.value),
     active: f.active.checked,
     images: photos,
@@ -329,6 +418,7 @@ async function saveProduct() {
     });
     products = result.products;
     settings = result.settings;
+    rates = result.rates || rates;
     getElement("#example-notice").hidden = true;
     dirty = false;
     broadcast();
@@ -340,6 +430,210 @@ async function saveProduct() {
     stateError(e);
   } finally {
     setBusy(false);
+  }
+}
+// Satırdaki "Yayında / Taslak" rozeti tıklanınca durum değişir; "Kaydet" ile kaydedilir.
+function toggleRowActive(button) {
+  const active = button.dataset.active !== "true";
+  button.dataset.active = String(active);
+  button.textContent = active ? "Yayında" : "Taslak";
+  button.classList.toggle("draft", !active);
+  markRow(button);
+}
+// LİSTEDEN HIZLI DÜZENLEME: ₺ ve stok satırda değiştirilir, "Kaydet" ile kaydedilir; € ve $ anında hesaplanır.
+function rowConvertedText(tl, fallbackEur) {
+  const eur = convert(tl, "EUR"),
+    usd = convert(tl, "USD");
+  if (eur && usd) return `${money(eur, "EUR")} · ${money(usd, "USD")}`;
+  return fallbackEur ? money(fallbackEur, "EUR") : "—";
+}
+function updateRowConverted(input) {
+  input.closest("tr").querySelector("[data-converted]").textContent = rowConvertedText(Number(input.value));
+}
+function markRow(input) {
+  input.closest("tr").classList.add("row-dirty");
+}
+async function quickSave(id, button) {
+  const p = products.find((p) => p.id === id);
+  const row = button.closest("tr");
+  if (!p || !row) return;
+  const value = (field) => row.querySelector(`[data-field="${field}"]`).value;
+  const priceTry = Number(value("priceTry")),
+    stock = Number(value("stock")),
+    nameTr = value("nameTr").trim(),
+    active = row.querySelector("[data-active]").dataset.active === "true";
+  if (!nameTr) return notify("Ürün adı boş olamaz.");
+  if (!(priceTry > 0)) return notify("₺ fiyatı 0'dan büyük olmalı.");
+  // € fiyatını sunucu güncel kurla hesaplar; kur alınamazsa mevcut € fiyatı korunur.
+  const price = convert(priceTry, "EUR") || p.price;
+  if (!Number.isInteger(stock) || stock < 0) return notify("Stok 0 veya daha büyük bir tam sayı olmalı.");
+  button.disabled = true;
+  button.textContent = "Kaydediliyor…";
+  try {
+    const result = await requestApi("/api/admin/products/" + id, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: p.name,
+        description: p.description || "",
+        category: p.category,
+        material: p.material,
+        stone: p.stone || "",
+        series: p.series || "",
+        tag: p.tag || "",
+        nameTr,
+        descriptionTr: p.descriptionTr || "",
+        stoneTr: p.stoneTr || "",
+        plating: p.plating || "",
+        weight: p.weight || "",
+        active,
+        images: p.images,
+        price,
+        priceTry,
+        stock,
+      }),
+    });
+    products = result.products;
+    settings = result.settings;
+    rates = result.rates || rates;
+    getElement("#example-notice").hidden = true;
+    broadcast();
+    renderList();
+    notify("Kaydedildi: " + nameTr);
+  } catch (e) {
+    button.disabled = false;
+    button.textContent = "Kaydet";
+    stateError(e);
+  }
+}
+// 7. SİPARİŞLER VE SATIŞ KAYDI (lib/order-service.js): Her satış stoktan düşer, iptal stoku geri ekler.
+let orders = [];
+const ORDER_STATUS = { new: "Yeni", confirmed: "Onaylandı", shipped: "Kargoda", cancelled: "İptal" };
+const dateTime = (iso) =>
+  new Date(iso).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+async function loadOrders() {
+  try {
+    orders = (await requestApi("/api/admin/orders")).orders;
+    renderOrders();
+  } catch (e) {
+    stateError(e);
+  }
+}
+function renderOrders() {
+  const live = orders.filter((o) => o.status !== "cancelled");
+  const fresh = orders.filter((o) => o.status === "new" && o.channel === "web").length;
+  getElement("#stat-new-orders").textContent = fresh;
+  getElement("#stat-open-orders").textContent = live.filter((o) => o.channel === "web" && o.status !== "shipped").length;
+  getElement("#stat-sold").textContent = live.reduce((a, o) => a + o.items.reduce((b, i) => b + i.qty, 0), 0);
+  getElement("#stat-revenue").textContent = money(live.reduce((a, o) => a + o.totalTry, 0), "TRY");
+  const badge = getElement("#new-order-count");
+  badge.hidden = !fresh;
+  badge.textContent = fresh;
+  getElement("#order-list").innerHTML = orders.length
+    ? orders
+        .map(
+          (o) => /* HTML */ `
+            <tr class="${o.status === "cancelled" ? "order-cancelled" : ""}">
+              <td>#${o.id}</td>
+              <td>${dateTime(o.createdAt)}</td>
+              <td class="order-customer">
+                <strong>${escapeHtml(o.customerName || "—")}</strong>
+                ${o.channel === "web"
+                  ? `<small>${escapeHtml(o.email)} · ${escapeHtml(o.phone)}</small>
+                     <small>${escapeHtml([o.address, o.postalCode, o.city, o.country].filter(Boolean).join(", "))}</small>`
+                  : ""}
+                ${o.note ? `<small>Not: ${escapeHtml(o.note)}</small>` : ""}
+              </td>
+              <td class="order-items">
+                ${o.items.map((i) => `<div>${i.qty} × ${escapeHtml(i.name)}${i.size ? ` <small>(${escapeHtml(i.size)})</small>` : ""}</div>`).join("")}
+              </td>
+              <td>
+                ${money(o.totalTry, "TRY")}
+                ${o.currency !== "TRY" ? `<small class="price-try">${money(o.total, o.currency)} olarak sipariş edildi</small>` : ""}
+              </td>
+              <td><span class="channel ${o.channel}">${o.channel === "web" ? "Site" : "Site dışı"}</span></td>
+              <td>
+                ${o.status === "cancelled"
+                  ? '<span class="badge draft">İptal</span>'
+                  : `<select class="order-status" aria-label="Sipariş #${o.id} durumu" onchange="setOrderStatus(${o.id}, this)">
+                      ${Object.entries(ORDER_STATUS)
+                        .map(([v, label]) => `<option value="${v}" ${v === o.status ? "selected" : ""}>${label}</option>`)
+                        .join("")}
+                    </select>`}
+              </td>
+            </tr>
+          `,
+        )
+        .join("")
+    : '<tr><td class="empty" colspan="7">Henüz sipariş veya satış yok.</td></tr>';
+}
+async function setOrderStatus(id, select) {
+  const order = orders.find((o) => o.id === id);
+  if (select.value === "cancelled" && !window.confirm(`#${id} iptal edilsin mi? Ürünleri stoğa geri eklenir ve bu işlem geri alınamaz.`)) {
+    select.value = order.status;
+    return;
+  }
+  select.disabled = true;
+  try {
+    orders = (
+      await requestApi("/api/admin/orders/" + id, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: select.value }),
+      })
+    ).orders;
+    renderOrders();
+    if (select.value === "cancelled") await loadCatalog();
+    notify(`#${id}: ${ORDER_STATUS[select.value]}`);
+  } catch (e) {
+    select.value = order.status;
+    select.disabled = false;
+    stateError(e);
+  }
+}
+let saleProductId = null;
+function openSale(id) {
+  const p = products.find((p) => p.id === id);
+  if (!p) return;
+  saleProductId = id;
+  const form = getElement("#sale-form");
+  form.reset();
+  form.qty.max = p.stock;
+  form.unitPriceTry.value = p.priceTry || "";
+  getElement("#sale-product").textContent = `${p.nameTr || p.name} · Stok: ${p.stock}`;
+  getElement("#sale-state").textContent = "";
+  getElement("#sale-dialog").showModal();
+  form.qty.focus();
+}
+async function saveSale() {
+  const form = getElement("#sale-form");
+  const p = products.find((p) => p.id === saleProductId);
+  const qty = Number(form.qty.value);
+  if (!Number.isInteger(qty) || qty < 1) return (getElement("#sale-state").textContent = "Geçerli bir adet girin.");
+  if (p && qty > p.stock) return (getElement("#sale-state").textContent = `Stokta yalnızca ${p.stock} adet var.`);
+  getElement("#sale-save").disabled = true;
+  try {
+    orders = (
+      await requestApi("/api/admin/sales", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productId: saleProductId,
+          qty,
+          unitPriceTry: form.unitPriceTry.value === "" ? undefined : Number(form.unitPriceTry.value),
+          customerName: form.customerName.value,
+        }),
+      })
+    ).orders;
+    getElement("#sale-dialog").close();
+    await loadCatalog();
+    broadcast();
+    notify(`Satış kaydedildi: ${qty} × ${p?.nameTr || p?.name || ""}. Stok güncellendi.`);
+  } catch (e) {
+    getElement("#sale-state").textContent = e.message;
+    if (e.status === 401 || e.status === 403) stateError(e);
+  } finally {
+    getElement("#sale-save").disabled = false;
   }
 }
 function askDelete(id) {
@@ -413,4 +707,5 @@ function restoreHero() {
   dirty = true;
   getElement("#hero-state").textContent = "Değişikliği kaydederek örnek görsele dönebilirsiniz.";
 }
-loadCatalog();
+// Açılışta ürünler ve (menüdeki yeni sipariş sayısı için) siparişler yüklenir.
+loadCatalog().then((ok) => ok && loadOrders());
