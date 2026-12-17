@@ -20,6 +20,9 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 155px;
+  /* Telefon tarayıcıları yazıları kendiliğinden büyütüp üst üste bindirmesin (iOS Safari, Android Chrome). */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 body {
   margin: 0;
@@ -1487,8 +1490,9 @@ body:has(dialog[open]) header {
     height: calc(84px - 20px * var(--header-progress));
     padding: 0;
   }
+  /* Logo ekran genişliğine göre küçülür: soldaki menü/dünya ve sağdaki TR / EN, arama, sepet simgelerine binmez. */
   .campaign-header .wordmark {
-    font-size: 43px;
+    font-size: clamp(18px, calc((100vw - 262px) / 3.7), 40px);
     letter-spacing: 3px;
     transform: translateY(calc(-2px * var(--header-progress)))
       scale(calc(1 - 0.27 * var(--header-progress)));
@@ -1509,8 +1513,14 @@ body:has(dialog[open]) header {
     right: 9px;
     gap: 2px;
   }
+  /* TR / EN telefonda da görünür: arama simgesinin solunda küçük yazı. */
   .campaign-header .header-tools .text-button {
-    display: none;
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 4px;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
   }
   .campaign-header .header-tools .fav {
     display: none;
@@ -3669,7 +3679,7 @@ footer.site-footer {
 /* Çok dar telefonlarda logo biraz küçülür; iki yandaki simgelere yer açılır. */
 @media (max-width: 380px) {
   .campaign-header .wordmark {
-    font-size: 34px;
+    font-size: clamp(18px, calc((100vw - 262px) / 3.7), 40px);
     letter-spacing: 2px;
   }
 }
