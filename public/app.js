@@ -40,9 +40,12 @@ function t(source, turkishFallback) {
     (language === "tr" && turkishFallback ? turkishFallback : source)
   );
 }
+// FİYATLARI GİZLE: true iken vitrinde (kart, ürün sayfası, sepet, sipariş) hiçbir fiyat yazısı görünmez,
+// fiyat filtresi ve fiyat sıralaması da gizlenir. Fiyatlar veritabanında ve panelde aynen durur; göstermek için false yapın.
+const HIDE_PRICES = true;
 const getElement = (s) => document.querySelector(s),
   formatPrice = (n, currency = "EUR") =>
-    new Intl.NumberFormat(window.KibeleLocale?.languages[language]?.locale || t("en-IE", "tr-TR"), {
+    HIDE_PRICES ? "" : new Intl.NumberFormat(window.KibeleLocale?.languages[language]?.locale || t("en-IE", "tr-TR"), {
       style: "currency",
       currency,
       maximumFractionDigits: 2,
@@ -98,7 +101,7 @@ const FILTER_GROUPS = [
     { key: "gold", en: "Gold", tr: "Altın", test: (p) => p.material === "Gold" && !p.plating },
     { key: "gemstone", en: "Gemstone", tr: "Doğal taş", test: (p) => p.material === "Gemstone" },
   ] },
-  { key: "price", en: "Price", tr: "Fiyat", options: [
+  { key: "price", en: "Price", tr: "Fiyat", hidden: HIDE_PRICES, options: [
     { key: "0-2500", en: "0 - 2500", tr: "0 - 2500", test: (p) => tryPrice(p) < 2500 },
     { key: "2500-4500", en: "2500 - 4500", tr: "2500 - 4500", test: (p) => tryPrice(p) >= 2500 && tryPrice(p) < 4500 },
     { key: "4500-11500", en: "4500 - 11500", tr: "4500 - 11500", test: (p) => tryPrice(p) >= 4500 && tryPrice(p) < 11500 },
@@ -130,7 +133,7 @@ const SORT_OPTIONS = [
   { key: "new", en: "New products", tr: "Yeni Ürünler" },
   { key: "low", en: "Price: low to high", tr: "Fiyat: düşükten yükseğe" },
   { key: "high", en: "Price: high to low", tr: "Fiyat: yüksekten düşüğe" },
-];
+].filter((o) => !HIDE_PRICES || !["low", "high"].includes(o.key));
 // KÜPE SIRASI: "Önerilen ürünler" sıralamasında küpeler büyükten küçüğe (fotoğraflardan tahmin edilen boy).
 // Yeni küpe eklenince id'sini uygun yere yazın; listede olmayan küpeler en başta görünür.
 const EARRING_SIZE_ORDER = [
@@ -1434,6 +1437,7 @@ function renderFilterDrawer() {
       }
     </div>`;
   for (const g of FILTER_GROUPS) {
+    if (g.hidden) continue;
     const pool = filterBase.filter((p) => passesGroups(p, g.key));
     const rows = g.options
       .map((o) => ({ o, n: pool.filter(o.test).length }))
@@ -1542,7 +1546,8 @@ function initializePageFilters() {
         ? chosenMaterial
         : "All";
   material.disabled = defaultMaterial !== "All";
-  if (["low", "high", "new"].includes(params.get("sort"))) getElement("#sort").value = params.get("sort");
+  if (HIDE_PRICES) getElement("#sort")?.querySelectorAll('option[value="low"],option[value="high"]').forEach((o) => o.remove());
+  if ((HIDE_PRICES ? ["new"] : ["low", "high", "new"]).includes(params.get("sort"))) getElement("#sort").value = params.get("sort");
   for (const g of FILTER_GROUPS)
     for (const key of (params.get(g.key) || "").split(","))
       if (g.options.some((o) => o.key === key)) chosenFilters[g.key].add(key);

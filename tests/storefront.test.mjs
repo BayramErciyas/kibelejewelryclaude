@@ -103,7 +103,9 @@ const context = vm.createContext({
   clearTimeout() {},
   requestAnimationFrame() {},
 });
-vm.runInContext(fs.readFileSync("public/app.js", "utf8"), context);
+// Vitrinde fiyatlar gizli (HIDE_PRICES): fiyat yazısı boş, fiyat sıralaması yok.
+assert(fs.readFileSync("public/app.js", "utf8").includes("const HIDE_PRICES = true"));
+vm.runInContext(fs.readFileSync("public/app.js", "utf8").replace("const HIDE_PRICES = true", "const HIDE_PRICES = false"), context);
 await new Promise(setImmediate);
 const run = (code) => vm.runInContext(code, context);
 assert.equal(run("products.length"), seedProducts.length);

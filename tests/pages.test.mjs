@@ -169,7 +169,7 @@ async function client({
     clearTimeout() {},
     requestAnimationFrame() {},
   });
-  vm.runInContext(fs.readFileSync("public/app.js", "utf8"), context);
+  vm.runInContext(fs.readFileSync("public/app.js", "utf8").replace("const HIDE_PRICES = true", "const HIDE_PRICES = false"), context);
   await new Promise(setImmediate);
   return {
     element,

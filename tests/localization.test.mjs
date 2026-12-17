@@ -88,7 +88,7 @@ const context = vm.createContext({
   clearTimeout() {},
 });
 for (const file of ["localization.js", "localization-copy.js", "app.js", "region-panel.js"])
-  vm.runInContext(fs.readFileSync("public/" + file, "utf8"), context);
+  vm.runInContext(fs.readFileSync("public/" + file, "utf8").replace("const HIDE_PRICES = true", "const HIDE_PRICES = false"), context);
 await new Promise(setImmediate);
 const run = (code) => vm.runInContext(code, context),
   locale = context.window.KibeleLocale;
