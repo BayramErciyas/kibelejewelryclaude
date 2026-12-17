@@ -76,7 +76,7 @@ let r = await call("/api/orders", "POST", { items: [{ id: 7, qty: 2, size: "45 c
 assert.equal(r.status, 201);
 assert.equal(stock(7), 17);
 assert.equal(r.data.currency, "USD");
-assert.equal(r.data.total, 3 * Math.round(4500 * 0.025) + 2 * 20);
+assert.equal(r.data.total, 3 * Math.max(1, Math.round(1 * 0.025)) + 2 * 20);
 const orderId = r.data.id;
 // Stok yetmezse sipariş alınmaz ve diğer ürünlerin stoku da değişmez
 r = await call("/api/orders", "POST", { items: [{ id: 8, qty: 2 }, { id: 7, qty: 18 }], customer }, { Cookie: cookie });

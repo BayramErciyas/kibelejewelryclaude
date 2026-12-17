@@ -52,6 +52,8 @@ function element(selector) {
 const catalog = seedProducts.map((product) => ({
   ...product,
   price: product.id === 1 ? 125.55 : product.price,
+  // Testler katalog fiyatından bağımsız: 1 numaralı ürün sabit ₺8.990.
+  priceTry: product.id === 1 ? 8990 : product.priceTry,
   description: product.detail,
   images: [product.image],
   stock: 2,
