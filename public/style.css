@@ -3875,9 +3875,33 @@ footer.site-footer {
   box-shadow: 0 2px 12px rgb(0 0 0 / 0.14);
 }
 @media (max-width: 600px) {
+  /* Telefonda dikey sekme içeriğin üstüne biniyordu: sol altta yalnızca elmas simgeli küçük yuvarlak düğme. */
   .picks-tab {
-    padding: 12px 7px;
-    font-size: 12px;
+    top: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    left: 14px;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    justify-content: center;
+    writing-mode: horizontal-tb;
+    transform: none;
+    border: 1px solid #e7e1d8;
+    border-radius: 50%;
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.14);
+  }
+  .picks-tab span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .picks-tab svg {
+    width: 22px;
+    height: 22px;
+    transform: none;
   }
   .picks-panel {
     left: 10px;
