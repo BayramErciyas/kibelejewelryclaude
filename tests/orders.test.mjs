@@ -47,7 +47,6 @@ const env = {
 globalThis.fetch = async () =>
   new Response(JSON.stringify({ date: "2026-12-01", rates: { EUR: 0.02, USD: 0.025, JPY: 3.1, PLN: 0.08, CZK: 0.44, HUF: 6.6, RON: 0.1, SEK: 0.2, KRW: 26, THB: 0.66, CNY: 0.13, HKD: 0.15 } }));
 const base = "https://shop.test";
-const admin = { "oai-authenticated-user-id": "owner", "oai-authenticated-user-email": "byrmerc@gmail.com" };
 const req = (handler, path, method = "GET", body, headers = {}) =>
   handler(
     new Request(base + path, {
@@ -61,6 +60,9 @@ const call = async (...args) => {
   const res = await req(handleOrders, ...args);
   return { status: res.status, data: await res.json() };
 };
+// Yönetici: sahibin e-postasıyla oturum açmış üye.
+const adminReg = await req(handleMembers, "/api/members/register", "POST", { email: "byrmerc@gmail.com", password: "Kibele2026" });
+const admin = { Cookie: adminReg.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") };
 const stock = (id) => sqlite.prepare("SELECT stock FROM products WHERE id = ?").get(id).stock;
 // Üye oturumu
 const reg = await req(handleMembers, "/api/members/register", "POST", { email: "ayse@example.com", password: "Kibele2026" });

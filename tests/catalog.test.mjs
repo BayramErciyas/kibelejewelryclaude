@@ -2,6 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import assert from "node:assert/strict";
 import { handleCatalog } from "../lib/catalog-service.js";
+import { handleMembers } from "../lib/member-service.js";
 import { seedProducts } from "../lib/seed.js";
 // Kur servisi testte taklit edilir: 1 ₺ = 0,02 € = 0,025 $ (diğer para birimleri de döner).
 let fxCalls = 0;
@@ -67,10 +68,20 @@ const env = {
     },
   },
 };
-const auth = {
-  "oai-authenticated-user-id": "owner-stable-id",
-  "oai-authenticated-user-email": "byrmerc@gmail.com",
-};
+// Yönetici: sitenin üyelik girişiyle oturum açmış, e-postası yönetici listesindeki üye.
+async function memberCookie(email) {
+  const res = await handleMembers(
+    new Request("https://shop.test/api/members/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password: "Kibele2026" }),
+    }),
+    env,
+  );
+  assert.equal(res.status, 201);
+  return res.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+}
+const auth = { Cookie: await memberCookie("byrmerc@gmail.com") };
 async function call(path, method = "GET", body, headers = auth) {
   const options = { method, headers: { ...headers } };
   if (body !== undefined) {
@@ -83,13 +94,28 @@ async function call(path, method = "GET", body, headers = auth) {
 assert.equal((await call("/api/admin/catalog", "GET", undefined, {})).status, 401);
 assert.equal(
   (
-    await call("/api/admin/catalog", "GET", undefined, {
-      "oai-authenticated-user-id": "visitor",
-      "oai-authenticated-user-email": "other@test.com",
-    })
+    await call("/api/admin/catalog", "GET", undefined, { Cookie: await memberCookie("other@test.com") })
   ).status,
   403,
 );
+// Yayında ChatGPT başlıkları taklit edilemez: sahibin e-postasıyla gönderilse de oturum sayılmaz.
+assert.equal(
+  (
+    await call("/api/admin/catalog", "GET", undefined, {
+      "oai-authenticated-user-id": "owner-stable-id",
+      "oai-authenticated-user-email": "byrmerc@gmail.com",
+    })
+  ).status,
+  401,
+);
+// ADMIN_EMAILS ile ek yönetici tanımlanabilir.
+{
+  const extra = { Cookie: await memberCookie("helper@test.com") };
+  assert.equal((await call("/api/admin/catalog", "GET", undefined, extra)).status, 403);
+  env.ADMIN_EMAILS = "helper@test.com";
+  assert.equal((await call("/api/admin/catalog", "GET", undefined, extra)).status, 200);
+  delete env.ADMIN_EMAILS;
+}
 // Yerel deneme girişi yalnızca localhost'ta yönetici sayılır.
 {
   const localReq = (host) =>
@@ -100,7 +126,7 @@ assert.equal(
       env,
     );
   assert.equal((await localReq("localhost:5173")).status, 200);
-  assert.equal((await localReq("kibele.example.com")).status, 403);
+  assert.equal((await localReq("kibele.example.com")).status, 401);
 }
 let result = await call("/api/catalog", "GET", undefined, {});
 assert.equal(result.data.products.length, seedProducts.length);
@@ -115,15 +141,6 @@ await call("/api/catalog", "GET", undefined, {});
 assert.equal(fxCalls, callsAfterFirst, "Kur 6 saat önbellekte tutulur");
 result = await call("/api/admin/catalog");
 assert.equal(result.status, 200);
-assert.equal(
-  (
-    await call("/api/admin/catalog", "GET", undefined, {
-      "oai-authenticated-user-id": "owner-stable-id",
-    })
-  ).status,
-  200,
-  "Membership persists by stable ID",
-);
 const product = {
   name: "Gerçek ürün testi",
   description: "925 gümüş · açıklama",

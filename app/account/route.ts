@@ -33,16 +33,13 @@ export async function GET(request: Request) {
     );
     for (const [key, value] of Object.entries(tokens))
       content = content.replaceAll(`{{${key}}}`, escapeHtml(value));
+    // Mağaza yöneticisiyse Hesabım sayfasında "Ürünleri yönet" bağlantısı görünür.
+    if (await canManageCatalog(request, env))
+      content =
+        '<p class="admin-link"><a class="button dark" href="/admin" data-en="Manage products" data-tr="Ürünleri yönet">Ürünleri yönet</a></p>' +
+        content;
     return new Response(storefrontPages.memberAccount(content).html, { headers });
   }
-  // 2. Mağaza yöneticisi (ChatGPT girişi).
-  const userId = request.headers.get("oai-authenticated-user-id");
-  const email = request.headers.get("oai-authenticated-user-email");
-  if (userId && email) {
-    const admin = await canManageCatalog(request, env);
-    const content = `<h2 data-en="Welcome back" data-tr="Tekrar hoş geldiniz">Welcome back</h2><p data-en="You are signed in." data-tr="Oturumunuz açık.">You are signed in.</p><p class="account-email" translate="no">${escapeHtml(email)}</p>${admin ? '<a class="button dark" href="/admin" data-en="Manage products" data-tr="Ürünleri yönet">Manage products</a>' : ""}<a class="link-button" href="/signout-with-chatgpt?return_to=%2F" target="_top" data-en="Sign out" data-tr="Oturumu kapat">Sign out</a>`;
-    return new Response(storefrontPages.account(content).html, { headers });
-  }
-  // 3. Oturum yok: Oturum açma sayfasına.
+  // 2. Oturum yok: Oturum açma sayfasına.
   return Response.redirect(new URL("/login", request.url), 302);
 }

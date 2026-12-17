@@ -62,8 +62,8 @@ function stateError(error) {
     getElement("#auth-state").innerHTML = /* HTML */ `
       <h2>${error.status === 401 ? "Hesabınızla giriş yapın" : "Bu hesap yetkili değil"}</h2>
       <p>${escapeHtml(error.message)}</p>
-      <a class="primary" href="/signin-with-chatgpt?return_to=%2Fadmin" target="_top">
-        ChatGPT hesabımla giriş yap
+      <a class="primary" href="/login?next=/admin">
+        ${error.status === 401 ? "Oturum aç" : "Başka hesapla oturum aç"}
       </a>
       <a class="secondary" href="/">Mağazaya dön</a>
     `;
