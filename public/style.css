@@ -6090,9 +6090,9 @@ footer.site-footer {
 }
 /* Beyaz arka planlı yüzük kopyalarında kenar yumuşatma gereksiz: kenara yakın duran yüzüklerin gümüşünü
    beyaza eritip "parlama" gibi gösteriyordu. Fotoğraf olduğu gibi görünür. */
-.product-image img[src*="-ring-"][src*="-white.png"],
-.pure-carousel .carousel-image img[src*="-ring-"][src*="-white.png"],
-.carousel-image.has-hover img[src*="-ring-"][src*="-white.png"] {
+.product-image img[src*="-ring-"][src*="-white."],
+.pure-carousel .carousel-image img[src*="-ring-"][src*="-white."],
+.carousel-image.has-hover img[src*="-ring-"][src*="-white."] {
   -webkit-mask-image: none;
   mask-image: none;
 }

@@ -116,7 +116,7 @@ run("filterCategory('Rings')");
 assert(element("#result-count").textContent.startsWith(String(seedProducts.filter((p) => p.category === "Rings").length)));
 run("resetFilters(); filterMetal('Silver')");
 assert(element("#result-count").textContent.startsWith(String(seedProducts.filter((p) => p.material === "Silver").length)));
-run("resetFilters(); getElement('#search').value = 'LUMIÈRE'; renderProducts()");
+run("resetFilters(); getElement('#search').value = 'SOLSTICE'; renderProducts()");
 assert(element("#result-count").textContent.startsWith("1"));
 run("resetFilters(); toggleFavorite(1)");
 assert.equal(run("favorites.length"), 1);

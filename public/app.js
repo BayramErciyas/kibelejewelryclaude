@@ -980,6 +980,8 @@ document.addEventListener(
     const apply = (color) => {
       img.closest(".product-image, .carousel-image")?.style.setProperty(img.classList.contains("hover-image") ? "--ring-bg-2" : "--ring-bg", color);
     };
+    // Beyaz zeminli yüzük fotoğraflarında kart zemini her zaman saf beyaz.
+    if (img.src.includes("-white.")) return apply("#fff");
     if (ringBgCache[img.src]) return apply(ringBgCache[img.src]);
     try {
       const size = 32;

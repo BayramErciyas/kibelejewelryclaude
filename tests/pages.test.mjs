@@ -185,7 +185,7 @@ async function client({
 const rings = await client({
   category: "Rings",
   path: "/collections/rings",
-  query: "?material=Gemstone&sort=high&q=lumi%C3%A8re",
+  query: "?material=Silver&sort=high&q=citrine%20emerald",
 });
 assert.equal(rings.run("category"), "Rings");
 assert.equal(
@@ -195,7 +195,7 @@ assert.equal(
 );
 assert(rings.element("#result-count").textContent.startsWith("1"));
 assert.equal(rings.element("#sort").value, "high");
-assert.equal(rings.url.searchParams.get("q"), "lumière");
+assert.equal(rings.url.searchParams.get("q"), "citrine emerald");
 assert.equal(rings.run("products[0].image"), "/assets/hero.jpg");
 assert.equal(rings.element("root").style["--header-progress"], "0");
 rings.run("window.scrollY = 90; updateCampaignHeader()");

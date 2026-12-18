@@ -732,3 +732,6 @@ Ana sayfa dışındaki ürün sayfalarında kartlar karedir ve fotoğraflar kend
 
 ## Kadın yüzüğü ölçüleri (2026-12-18)
 Kadın yüzüklerinde ölçü seçimi 9'dan 18'e kadar sıralı (public/app.js → WOMEN_RING_SIZES). Erkek yüzükleri (series "men") EU 50–58 olarak kaldı. Ölçü rehberi metni buna göre güncellendi.
+
+## Yüzük arka planı her zaman beyaz (2026-12-18)
+Arka planı gri gelen yüzük fotoğrafları scripts/ring-white-bg.py ile beyazlatılır (yalnızca zemin; yüzük pikselleri değişmez), çıktı `<ad>-ring-<görünüm>-white.png`. Dosya adında "-white." olan yüzüklerde kart zemini saf beyaz, kenar yumuşatma kapalı (style.css + app.js). Örnek ürün 'Lumière tektaş yüzük' (no. 2) kaldırıldı.
