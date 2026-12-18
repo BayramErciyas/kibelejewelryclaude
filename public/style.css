@@ -6387,3 +6387,95 @@ body.search-open #search-backdrop {
 #search-bar {
   display: none !important;
 }
+
+/* TABLET (761–900px) KOLEKSİYON SAYFALARI: menü düğmesi ürün kutularının çizgisine kaydığı için
+   dünya simgesi de onunla birlikte kayar; "Menü" yazısının üstüne binmez. */
+@media (min-width: 761px) and (max-width: 900px) {
+  html[data-wide-layout] .globe-left {
+    left: calc(9.94vw - 8px + 104px);
+  }
+}
+
+/* YAN ÇEVRİLMİŞ TELEFON (yatay, ekran yüksekliği 500px'den az): üst menü ince olur, açılış fotoğrafındaki
+   yazı ve düğme ekrana sığar; ürünler ilk bakışta görünür. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .header-utility {
+    height: calc(22px * (1 - var(--header-progress)));
+    font-size: 10px;
+  }
+  .header-utility .text-button {
+    font-size: 10px;
+  }
+  .campaign-header .header-main {
+    height: calc(58px - 10px * var(--header-progress));
+  }
+  .campaign-header .wordmark {
+    font-size: 36px;
+    letter-spacing: 3px;
+    transform: translateY(calc(-2px * var(--header-progress)))
+      scale(calc(1 - 0.2 * var(--header-progress)));
+  }
+  .campaign-menu svg {
+    width: 24px;
+    height: 24px;
+  }
+  .campaign-header .header-tools svg {
+    width: 21px;
+    height: 21px;
+  }
+  .hero {
+    height: 100svh;
+    min-height: 0;
+  }
+  .hero-copy {
+    bottom: 9%;
+  }
+  .hero h1 {
+    font-size: 30px;
+  }
+  html {
+    scroll-padding-top: 90px;
+  }
+}
+
+/* YAN ÇEVRİLMİŞ TELEFON: sayfa başı üst menünün hemen altından başlar; ürün sayfasında fotoğraf solda,
+   ürün adı / ölçü / sepete ekle sağda durur (alt alta dizilip ekranı doldurmaz). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .inner-page {
+    padding-top: 84px;
+  }
+  .product-page-main {
+    padding: 0 24px 40px;
+  }
+  .pdp-crumbs {
+    margin: 4px 0 14px;
+  }
+  .pdp {
+    grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px 24px;
+  }
+  .pdp-thumbs {
+    order: 0;
+    flex-direction: column;
+    overflow: visible;
+  }
+  .pdp-thumbs button {
+    flex: none;
+  }
+  .pdp-main {
+    order: 0;
+    max-height: calc(100svh - 110px);
+  }
+  .pdp-main img {
+    max-height: calc(100svh - 110px);
+    object-fit: contain;
+  }
+  .pdp-info {
+    order: 0;
+    grid-column: auto;
+    padding-top: 0;
+  }
+  .pdp-details {
+    grid-column: 1 / -1;
+  }
+}
