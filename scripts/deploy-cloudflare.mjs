@@ -14,6 +14,8 @@ const PRODUCTION = {
   d1Name: "kibele-db",
   d1Id: "224a63b5-f5ec-491b-9bd2-e915cad8b57f",
   r2Bucket: process.env.R2_BUCKET ?? "kibele-media",
+  // Alan adları: Cloudflare'de bölge (zone) aktif olunca siteye bağlanır. NO_DOMAIN=1 ile atlanır.
+  domains: process.env.NO_DOMAIN ? [] : (process.env.DOMAINS || "kibelejewelry.com,www.kibelejewelry.com").split(","),
 };
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -39,6 +41,7 @@ config.d1_databases = [
 ];
 config.r2_buckets = PRODUCTION.r2Bucket ? [{ binding: "BUCKET", bucket_name: PRODUCTION.r2Bucket }] : [];
 config.workers_dev = true;
+config.routes = PRODUCTION.domains.map((pattern) => ({ pattern, custom_domain: true }));
 fs.writeFileSync(configPath, JSON.stringify(config));
 console.log(`Ayarlar yazıldı: worker=${config.name}, d1=${PRODUCTION.d1Name}, r2=${PRODUCTION.r2Bucket || "(yok)"}`);
 

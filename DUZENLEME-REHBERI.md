@@ -729,3 +729,6 @@ Ana sayfa dışındaki ürün sayfalarında kartlar karedir ve fotoğraflar kend
 - **Telefonda "Size Özel":** 600 px altı ekranlarda sol kenardaki dikey sekme içeriğin üstüne bindiği için sol altta yalnızca elmas simgeli 46 px yuvarlak düğmeye dönüşür (`public/style.css`, `.picks-tab` mobil kuralı).
 - **Telefon üst menüsü:** TR / EN artık telefonda da görünür (arama simgesinin solunda). Logo boyutu telefonda ekran genişliğine göre ayarlanır (`clamp(18px, calc((100vw - 262px) / 3.7), 40px)`), soldaki menü/dünya ve sağdaki TR / EN, arama, sepet simgelerine binmez; 320–430 px arasında ölçülerek doğrulandı. `html` kuralına `text-size-adjust: 100%` eklendi: telefon tarayıcıları yazıları kendiliğinden büyütüp üst üste bindirmez.
 - **Cloudflare yayını:** Site artık kendi Cloudflare hesabınızda (Worker `kibele`, veritabanı D1 `kibele-db`, Batı Avrupa). Yayınlamak için: `node scripts/deploy-cloudflare.mjs` (derler, veritabanı geçişlerini uygular, yayınlar; önce bir kez `npx wrangler login`). Fotoğraf deposu (R2) açılana kadar `R2_BUCKET="" node scripts/deploy-cloudflare.mjs` kullanılır. Geçici adres: https://kibele.kibelejewelry.workers.dev
+
+## Kadın yüzüğü ölçüleri (2026-12-18)
+Kadın yüzüklerinde ölçü seçimi 9'dan 18'e kadar sıralı (public/app.js → WOMEN_RING_SIZES). Erkek yüzükleri (series "men") EU 50–58 olarak kaldı. Ölçü rehberi metni buna göre güncellendi.

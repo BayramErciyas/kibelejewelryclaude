@@ -438,9 +438,13 @@ function quickAdd(id) {
   );
 }
 // Ürüne göre ölçü seçenekleri (yüzük, kolye zinciri ya da tek ölçü).
+// Kadın yüzükleri: 9'dan 18'e kadar sıralı ölçü; erkek yüzükleri AB ölçüsünde kalır.
+const WOMEN_RING_SIZES = Array.from({ length: 10 }, (_, i) => String(9 + i));
 const sizesFor = (p) =>
   p.category === "Rings"
-    ? ["EU 50", "EU 52", "EU 54", "EU 56", "EU 58"]
+    ? p.series === "men"
+      ? ["EU 50", "EU 52", "EU 54", "EU 56", "EU 58"]
+      : WOMEN_RING_SIZES
     : p.category === "Necklaces"
       ? ["40 cm", "45 cm", "50 cm"]
       : ["One size"];
@@ -1198,8 +1202,8 @@ function info(type) {
     sizing: [
       ["Find your fit", "Ölçünüzü bulun"],
       [
-        "Ring sizes in this demo use EU circumference: 50, 52, 54, 56 and 58 mm. Have a jeweler measure your finger for a reliable fit. Necklace options show chain lengths in centimeters.",
-        "Bu önizlemede yüzük ölçüleri AB çevre ölçüsüdür: 50, 52, 54, 56 ve 58 mm. Güvenilir bir ölçü için parmağınızı bir kuyumcuya ölçtürün. Kolye seçeneklerinde zincir uzunluğu santimetre olarak verilir.",
+        "Women's rings come in sizes 9 to 18; men's rings use EU circumference: 50, 52, 54, 56 and 58 mm. Have a jeweler measure your finger for a reliable fit. Necklace options show chain lengths in centimeters.",
+        "Kadın yüzükleri 9'dan 18'e kadar ölçülerde sunulur; erkek yüzüklerinde AB çevre ölçüsü kullanılır: 50, 52, 54, 56 ve 58 mm. Güvenilir bir ölçü için parmağınızı bir kuyumcuya ölçtürün. Kolye seçeneklerinde zincir uzunluğu santimetre olarak verilir.",
       ],
     ],
     shipping: [
