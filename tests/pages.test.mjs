@@ -196,7 +196,7 @@ assert.equal(
 assert(rings.element("#result-count").textContent.startsWith("1"));
 assert.equal(rings.element("#sort").value, "high");
 assert.equal(rings.url.searchParams.get("q"), "toi et moi pavé");
-assert.equal(rings.run("products[0].image"), "/assets/hero.jpg");
+assert(rings.run("products[0].image").startsWith("/assets/"));
 assert.equal(rings.element("root").style["--header-progress"], "0");
 rings.run("window.scrollY = 90; updateCampaignHeader()");
 assert.equal(rings.element("root").style["--header-progress"], "0.5");

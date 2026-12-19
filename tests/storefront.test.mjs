@@ -51,9 +51,9 @@ function element(selector) {
 }
 const catalog = seedProducts.map((product) => ({
   ...product,
-  price: product.id === 1 ? 125.55 : product.price,
+  price: product.id === 63 ? 125.55 : product.price,
   // Testler katalog fiyatından bağımsız: 1 numaralı ürün sabit ₺8.990.
-  priceTry: product.id === 1 ? 8990 : product.priceTry,
+  priceTry: product.id === 63 ? 8990 : product.priceTry,
   description: product.detail,
   images: [product.image],
   stock: 2,
@@ -116,9 +116,9 @@ run("filterCategory('Rings')");
 assert(element("#result-count").textContent.startsWith(String(seedProducts.filter((p) => p.category === "Rings").length)));
 run("resetFilters(); filterMetal('Silver')");
 assert(element("#result-count").textContent.startsWith(String(seedProducts.filter((p) => p.material === "Silver").length)));
-run("resetFilters(); getElement('#search').value = 'SOLSTICE'; renderProducts()");
+run("resetFilters(); getElement('#search').value = 'kelebek açık'; renderProducts()");
 assert(element("#result-count").textContent.startsWith("1"));
-run("resetFilters(); toggleFavorite(1)");
+run("resetFilters(); toggleFavorite(63)");
 assert.equal(run("favorites.length"), 1);
 // Favoriler ve sepet artık ayrı sayfalardır; yönlendirme hatasız çalışmalı.
 run("showFavorites(); openCart()");
@@ -126,26 +126,26 @@ run("showFavorites(); openCart()");
 assert(run("searchProducts('yüzük').length") > 0);
 assert.equal(run("searchProducts('').length"), 0);
 // Sepet sayfası: dolu ve boş durumlar.
-run("cart = [{ id: 1, size: 'One size', qty: 1 }]");
+run("cart = [{ id: 63, size: 'One size', qty: 1 }]");
 run("renderCartPage()");
 assert(element("#cart-page").innerHTML.includes("cart-row"));
 run("cart = []; renderCartPage()");
 assert(element("#cart-page").innerHTML.includes("Alışverişe Devam Et"));
 // Türkçe açılışta ondalık ayırıcı virgüldür.
 assert(run("formatPrice(125.55)").includes("125,55"));
-run("quickAdd(1)");
+run("quickAdd(63)");
 assert(element("#modal-content").innerHTML.includes("gallery-thumbs"));
 element("#size").value = "One size";
-run("addToCart(1); changeQty(0, 1); changeQty(0, 1)");
+run("addToCart(63); changeQty(0, 1); changeQty(0, 1)");
 assert.equal(run("cart[0].qty"), 2);
 // Para birimi dile göre: Türkçe ₺, İngilizce $, Almanca €, Japonca ¥; ₺ dışındakiler kurla hesaplanır.
 assert.equal(run("cartCurrency()"), "TRY");
 assert.equal(run("total()"), 17980);
-assert(run("productPrice(products.find((p) => p.id === 1))").includes("₺"));
+assert(run("productPrice(products.find((p) => p.id === 63))").includes("₺"));
 run("language = 'en'");
 assert.equal(run("cartCurrency()"), "USD");
 assert.equal(run("total()"), 2 * Math.round(8990 * 0.025));
-assert(run("productPrice(products.find((p) => p.id === 1))").includes("$"));
+assert(run("productPrice(products.find((p) => p.id === 63))").includes("$"));
 assert.equal(run("pName(products.find((p) => p.id === 7))"), "Cappadocia balloon necklace");
 run("language = 'de'");
 assert.equal(run("cartCurrency()"), "EUR");
@@ -160,7 +160,7 @@ run("rates = null; language = 'en'");
 assert.equal(run("cartCurrency()"), "EUR");
 assert.equal(run("total()"), 251.1);
 run("language = 'tr'");
-run("products[0].stock = 0; reconcileCart()");
+run("products.find((p) => p.id === 63).stock = 0; reconcileCart()");
 assert.equal(run("cart.length"), 0);
 assert.equal(run("escapeHtml('<script>')"), "&lt;script&gt;");
 run("window.scrollY = 180; updateCampaignHeader()");
