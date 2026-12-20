@@ -18,7 +18,7 @@ const PRODUCTION = {
   // ZİYARETÇİ ÖLÇÜMÜ: Google Analytics 4 ölçüm kimliği (G-XXXXXXX) ve Microsoft Clarity proje kimliği.
   // Boşsa çerez çubuğu görünmez ve hiçbir ölçüm scripti yüklenmez. Komut satırından da verilebilir:
   //   GA_MEASUREMENT_ID=G-XXXX CLARITY_PROJECT_ID=abcd node scripts/deploy-cloudflare.mjs
-  gaMeasurementId: process.env.GA_MEASUREMENT_ID ?? "",
+  gaMeasurementId: process.env.GA_MEASUREMENT_ID ?? "G-QP95ELFQZP",
   clarityProjectId: process.env.CLARITY_PROJECT_ID ?? "",
   domains: process.env.NO_DOMAIN ? [] : (process.env.DOMAINS || "kibelejewelry.com,www.kibelejewelry.com").split(","),
 };
