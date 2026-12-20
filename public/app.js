@@ -1224,6 +1224,26 @@ function info(type) {
         "Bu bir tasarım önizlemesidir ve ürün göndermez. Gerçek mağaza açılmadan önce teslimat bölgeleri, süreleri, vergiler ile iade koşulları belirlenip yayınlanmalıdır.",
       ],
     ],
+    // GİZLİLİK POLİTİKASI: Çerezler ve ziyaretçi ölçümü bölümü (GA4 + Clarity, yalnızca onayla; bkz. ZİYARETÇİ ÖLÇÜMÜ).
+    privacy: [
+      ["Privacy policy", "Gizlilik politikası"],
+      [
+        "<strong>Cookies and visitor analytics</strong></p><p style=\"line-height:2\">" +
+          "To improve our site we use the analytics tools Google Analytics 4 (Google LLC) and Microsoft Clarity (Microsoft Corporation) <strong>only if you give your consent</strong>. " +
+          "These tools collect information about the pages you visit, clicks and scrolling, your device and browser, your approximate location, and shopping steps such as adding to bag and placing an order. " +
+          "Clarity masks what you type into form fields. This data may be processed on servers outside Türkiye.</p><p style=\"line-height:2\">" +
+          "If you do not consent, these tools are never loaded and the site works as usual. Your bag, favorites and language choice are stored only in your own browser; when you sign in, a necessary session cookie keeps you signed in. " +
+          "You can change your choice at any time with the button below or the \"Cookie consent\" link in the footer.</p><p style=\"line-height:2\">" +
+          "To exercise your rights under the Turkish Personal Data Protection Law (KVKK), such as requesting information, correction or deletion, please contact us.",
+        "<strong>Çerezler ve ziyaretçi ölçümü</strong></p><p style=\"line-height:2\">" +
+          "Sitemizi geliştirmek için Google Analytics 4 (Google LLC) ve Microsoft Clarity (Microsoft Corporation) analiz araçlarını <strong>yalnızca onay vermeniz halinde</strong> kullanırız. " +
+          "Bu araçlar ziyaret ettiğiniz sayfalar, tıklama ve kaydırma hareketleri, cihaz ve tarayıcı bilgileri, yaklaşık konumunuz ile sepete ekleme ve sipariş verme gibi alışveriş adımları hakkında bilgi toplar. " +
+          "Clarity, form alanlarına yazdıklarınızı gizleyerek kaydeder. Bu veriler yurt dışındaki sunucularda işlenebilir.</p><p style=\"line-height:2\">" +
+          "Onay vermezseniz bu araçlar hiç yüklenmez ve site her zamanki gibi çalışır. Sepetiniz, favorileriniz ve dil seçiminiz yalnızca kendi tarayıcınızda saklanır; oturum açtığınızda oturumunuzu sürdürmek için zorunlu bir oturum çerezi kullanılır. " +
+          "Tercihinizi istediğiniz zaman aşağıdaki butondan veya alt bilgideki \"Çerez Onayı\" bağlantısından değiştirebilirsiniz.</p><p style=\"line-height:2\">" +
+          "6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamındaki bilgi talep etme, düzeltme ve silme gibi haklarınızı kullanmak için bizimle iletişime geçebilirsiniz.",
+      ],
+    ],
     legal: [
       ["Legal terms", "Yasal koşullar"],
       [
@@ -1238,6 +1258,7 @@ function info(type) {
     /* HTML */ `
       <h2 class="cart-title">${t(title[0], title[1])}</h2>
       <p style="line-height:2">${t(body[0], body[1])}</p>
+      ${type === "privacy" && (analyticsConfig().ga || analyticsConfig().clarity) ? `<button class="button dark" type="button" onclick="closeModal();openCookiePrefs()">${t("Change cookie preferences", "Çerez tercihlerini değiştir")}</button>` : ""}
     `,
   );
 }
@@ -2593,7 +2614,7 @@ function openCookiePrefs() {
   const bar = getElement("#cookie-bar");
   const { ga, clarity } = analyticsConfig();
   if (bar && (ga || clarity)) bar.hidden = false;
-  else info("legal");
+  else info("privacy");
 }
 function initCookieConsent() {
   try {
