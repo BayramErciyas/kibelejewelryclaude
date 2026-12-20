@@ -708,4 +708,11 @@ function restoreHero() {
   getElement("#hero-state").textContent = "Değişikliği kaydederek örnek görsele dönebilirsiniz.";
 }
 // Açılışta ürünler ve (menüdeki yeni sipariş sayısı için) siparişler yüklenir.
-loadCatalog().then((ok) => ok && loadOrders());
+loadCatalog().then((ok) => {
+  if (!ok) return;
+  // YÖNETİCİ HARİÇ TUTMA: Bu tarayıcıda vitrin ziyaretleri GA4/Clarity istatistiklerine girmez (public/app.js).
+  try {
+    localStorage.setItem("kibele-no-track", "1");
+  } catch {}
+  loadOrders();
+});

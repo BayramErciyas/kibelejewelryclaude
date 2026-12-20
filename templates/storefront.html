@@ -548,7 +548,7 @@
           <button onclick="info('legal')" data-en="Privacy policy" data-tr="Gizlilik politikası">
             Privacy policy
           </button>
-          <button onclick="info('legal')" data-en="Cookie consent" data-tr="Çerez Onayı">
+          <button onclick="openCookiePrefs()" data-en="Cookie consent" data-tr="Çerez Onayı">
             Cookie consent
           </button>
           <button
@@ -634,6 +634,22 @@
       </div>
     </section>
     <div id="toast" role="status" aria-live="polite"></div>
+    <!-- ÇEREZ TERCİHLERİ: GA4 ve Clarity yalnızca "Kabul Et" sonrası yüklenir (public/app.js: ZİYARETÇİ ÖLÇÜMÜ).
+         Ölçüm kimlikleri tanımlı değilse çubuk hiç görünmez. Seçim localStorage "kibele-cookie-consent" içinde saklanır. -->
+    <div class="cookie-bar" id="cookie-bar" role="region" aria-label="Çerez Tercihleri" hidden>
+      <p>
+        <strong data-en="Cookie preferences" data-tr="Çerez Tercihleri">Cookie preferences</strong>
+        <span
+          data-en="With your permission we use analytics cookies (Google Analytics, Microsoft Clarity) to improve our site. They are not loaded unless you accept."
+          data-tr="İzninizle sitemizi geliştirmek için analiz çerezleri (Google Analytics, Microsoft Clarity) kullanıyoruz. Kabul etmediğiniz sürece yüklenmezler."
+        >With your permission we use analytics cookies (Google Analytics, Microsoft Clarity) to improve our site. They are not loaded unless you accept.</span>
+      </p>
+      <div class="cookie-actions">
+        <button class="button" type="button" onclick="setCookieConsent(false)" data-en="Reject" data-tr="Reddet">Reject</button>
+        <button class="button dark" type="button" onclick="setCookieConsent(true)" data-en="Accept" data-tr="Kabul Et">Accept</button>
+      </div>
+    </div>
+    <!-- ANALYTICS_CONFIG -->
     <!-- REGION_PANEL -->
     <script src="/localization.js"></script>
     <script src="/localization-copy.js"></script>

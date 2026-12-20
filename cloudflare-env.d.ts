@@ -6,5 +6,7 @@ declare namespace Cloudflare {
     MAIL_FROM?: string;
     GOOGLE_CLIENT_ID?: string;
     GOOGLE_CLIENT_SECRET?: string;
+    GA_MEASUREMENT_ID?: string;
+    CLARITY_PROJECT_ID?: string;
   }
 }

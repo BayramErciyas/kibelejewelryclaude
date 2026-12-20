@@ -6479,3 +6479,72 @@ body.search-open #search-backdrop {
     grid-column: 1 / -1;
   }
 }
+
+/* ÇEREZ TERCİHLERİ: Alt kenarda sade bildirim çubuğu (templates/storefront.html #cookie-bar).
+   "Kabul Et" denmeden GA4 ve Clarity yüklenmez (public/app.js: ZİYARETÇİ ÖLÇÜMÜ). */
+.cookie-bar {
+  position: fixed;
+  left: 24px;
+  right: 24px;
+  bottom: 24px;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 20px 24px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 40px rgba(48, 43, 38, 0.12);
+}
+.cookie-bar[hidden] {
+  display: none;
+}
+.cookie-bar p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.8;
+  color: #665e53;
+}
+.cookie-bar strong {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 400;
+  font-size: 11px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.cookie-actions {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+.cookie-actions .button {
+  min-height: 42px;
+  padding: 12px 22px;
+  background: var(--paper);
+}
+.cookie-actions .button.dark {
+  background: var(--ink);
+}
+@media (max-width: 700px) {
+  .cookie-bar {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 16px;
+  }
+  .cookie-actions .button {
+    flex: 1;
+  }
+}
+.cookie-actions .button.dark:hover {
+  background: #54483a;
+}

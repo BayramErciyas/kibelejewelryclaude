@@ -15,6 +15,11 @@ const PRODUCTION = {
   d1Id: "224a63b5-f5ec-491b-9bd2-e915cad8b57f",
   r2Bucket: process.env.R2_BUCKET ?? "kibele-media",
   // Alan adları: Cloudflare'de bölge (zone) aktif olunca siteye bağlanır. NO_DOMAIN=1 ile atlanır.
+  // ZİYARETÇİ ÖLÇÜMÜ: Google Analytics 4 ölçüm kimliği (G-XXXXXXX) ve Microsoft Clarity proje kimliği.
+  // Boşsa çerez çubuğu görünmez ve hiçbir ölçüm scripti yüklenmez. Komut satırından da verilebilir:
+  //   GA_MEASUREMENT_ID=G-XXXX CLARITY_PROJECT_ID=abcd node scripts/deploy-cloudflare.mjs
+  gaMeasurementId: process.env.GA_MEASUREMENT_ID ?? "",
+  clarityProjectId: process.env.CLARITY_PROJECT_ID ?? "",
   domains: process.env.NO_DOMAIN ? [] : (process.env.DOMAINS || "kibelejewelry.com,www.kibelejewelry.com").split(","),
 };
 
@@ -40,10 +45,16 @@ config.d1_databases = [
   },
 ];
 config.r2_buckets = PRODUCTION.r2Bucket ? [{ binding: "BUCKET", bucket_name: PRODUCTION.r2Bucket }] : [];
+config.vars = {
+  ...config.vars,
+  GA_MEASUREMENT_ID: PRODUCTION.gaMeasurementId,
+  CLARITY_PROJECT_ID: PRODUCTION.clarityProjectId,
+};
+config.keep_vars = true; // panelden eklenmiş başka değişkenler silinmesin
 config.workers_dev = true;
 config.routes = PRODUCTION.domains.map((pattern) => ({ pattern, custom_domain: true }));
 fs.writeFileSync(configPath, JSON.stringify(config));
-console.log(`Ayarlar yazıldı: worker=${config.name}, d1=${PRODUCTION.d1Name}, r2=${PRODUCTION.r2Bucket || "(yok)"}`);
+console.log(`Ayarlar yazıldı: worker=${config.name}, d1=${PRODUCTION.d1Name}, r2=${PRODUCTION.r2Bucket || "(yok)"}, ga=${PRODUCTION.gaMeasurementId || "(yok)"}, clarity=${PRODUCTION.clarityProjectId || "(yok)"}`);
 
 run(process.execPath, [wranglerBin, "d1", "migrations", "apply", "DB", "--remote", "--config", configPath]);
 run(process.execPath, [wranglerBin, "deploy", "--config", configPath]);

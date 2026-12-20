@@ -873,6 +873,7 @@ function addToCart(id) {
   if (row) row.qty++;
   else cart.push({ id, size, qty: 1, ...(color ? { color } : {}) });
   saveVisitorState();
+  trackEvent("add_to_cart", ecommerceParams([{ id, size, qty: 1, color }]));
   closeModal();
   showToast(t("Added to your bag", "Sepetine eklendi"));
 }
@@ -1072,6 +1073,7 @@ function checkout() {
     return;
   }
   const currency = cartCurrency();
+  trackEvent("begin_checkout", ecommerceParams(cart));
   openModal(
     t("CHECKOUT · 1 / 2", "SİPARİŞ · 1 / 2"),
     /* HTML */ `
@@ -1124,6 +1126,7 @@ async function placeOrder() {
   const error = getElement("#order-error");
   const button = form.querySelector("button[type=submit]");
   const data = Object.fromEntries(new FormData(form));
+  const ordered = cart.map((x) => ({ ...x })); // purchase olayı için; sepet sipariş sonrası boşalır
   error.hidden = true;
   button.disabled = true;
   try {
@@ -1148,6 +1151,12 @@ async function placeOrder() {
       err.status = res.status;
       throw err;
     }
+    const purchase = ecommerceParams(ordered);
+    trackEvent("purchase", {
+      ...purchase,
+      transaction_id: String(result.id),
+      value: result.currency === "TRY" && Number(result.total) > 0 ? Number(result.total) : purchase.value,
+    });
     cart = [];
     saveVisitorState();
     updateCount();
@@ -2514,3 +2523,115 @@ renderPageExtras();
 initReveal();
 startFeatureSlides();
 startBrandVideo();
+// ZİYARETÇİ ÖLÇÜMÜ (KVKK): GA4 ve Microsoft Clarity yalnızca "Kabul Et" sonrası yüklenir.
+// Kimlikler sunucudan gelir (window.KIBELE_ANALYTICS ← GA_MEASUREMENT_ID / CLARITY_PROJECT_ID, lib/storefront.ts).
+// Seçim localStorage "kibele-cookie-consent" içinde: "granted" | "denied". Kimlik yoksa çubuk görünmez, hiçbir şey yüklenmez.
+// YÖNETİCİ HARİÇ: /admin sayfası bu dosyayı yüklemez; yönetici tarayıcısı "kibele-no-track" ile işaretlenir
+// (public/admin.js ve Hesabım'daki "Ürünleri yönet" bağlantısı) ve o tarayıcıda ölçüm hiç çalışmaz.
+const CONSENT_KEY = "kibele-cookie-consent",
+  NO_TRACK_KEY = "kibele-no-track";
+const analyticsConfig = () => (typeof window !== "undefined" && window.KIBELE_ANALYTICS) || {};
+function readLocal(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function trackingExcluded() {
+  if (typeof location !== "undefined" && /^\/admin(\/|$)/.test(location.pathname)) return true;
+  if (document.querySelector?.(".admin-link")) {
+    try {
+      localStorage.setItem(NO_TRACK_KEY, "1");
+    } catch {}
+  }
+  return readLocal(NO_TRACK_KEY) === "1";
+}
+let analyticsLoaded = false;
+function loadAnalytics() {
+  if (analyticsLoaded || trackingExcluded()) return;
+  const { ga, clarity } = analyticsConfig();
+  if (!ga && !clarity) return;
+  analyticsLoaded = true;
+  if (ga) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () {
+      window.dataLayer.push(arguments);
+    };
+    window.gtag("js", new Date());
+    window.gtag("config", ga);
+    const s = document.createElement("script");
+    s.async = true;
+    s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(ga);
+    document.head.appendChild(s);
+  }
+  if (clarity) {
+    window.clarity =
+      window.clarity ||
+      function () {
+        (window.clarity.q = window.clarity.q || []).push(arguments);
+      };
+    const s = document.createElement("script");
+    s.async = true;
+    s.src = "https://www.clarity.ms/tag/" + encodeURIComponent(clarity);
+    document.head.appendChild(s);
+  }
+}
+function setCookieConsent(accepted) {
+  const previous = readLocal(CONSENT_KEY);
+  try {
+    localStorage.setItem(CONSENT_KEY, accepted ? "granted" : "denied");
+  } catch {}
+  const bar = getElement("#cookie-bar");
+  if (bar) bar.hidden = true;
+  if (accepted) loadAnalytics();
+  // Önce kabul edip sonra reddeden ziyaretçide yüklenmiş scriptler sayfa yenilenerek kaldırılır.
+  else if (previous === "granted" && analyticsLoaded) location.reload();
+}
+// Alt bilgideki "Çerez Onayı": tercih çubuğunu yeniden açar.
+function openCookiePrefs() {
+  const bar = getElement("#cookie-bar");
+  const { ga, clarity } = analyticsConfig();
+  if (bar && (ga || clarity)) bar.hidden = false;
+  else info("legal");
+}
+function initCookieConsent() {
+  try {
+    const { ga, clarity } = analyticsConfig();
+    if ((!ga && !clarity) || trackingExcluded()) return;
+    const choice = readLocal(CONSENT_KEY);
+    if (choice === "granted") loadAnalytics();
+    else if (choice !== "denied") {
+      const bar = getElement("#cookie-bar");
+      if (bar) bar.hidden = false;
+    }
+  } catch {}
+}
+// E-TİCARET OLAYLARI: Onay verilmiş ve GA4 yüklüyse gönderilir; aksi halde sessizce atlanır, hata sepeti bozmaz.
+function trackEvent(name, params = {}) {
+  try {
+    if (typeof window.gtag === "function") window.gtag("event", name, params);
+    if (typeof window.clarity === "function") window.clarity("event", name);
+  } catch {}
+}
+// Sepet satırını GA4 ürün biçimine çevirir; fiyatlar ₺ (TRY) olarak gönderilir.
+function analyticsItem(row) {
+  const p = products.find((x) => x.id === row.id);
+  if (!p) return null;
+  const price = priceIn(p, "TRY", row.color);
+  return {
+    item_id: String(p.id),
+    item_name: p.nameTr || p.name,
+    item_brand: "KİBELE",
+    item_category: p.category || "",
+    item_variant: [row.size, row.color].filter(Boolean).join(" · "),
+    ...(price != null ? { price } : {}),
+    quantity: row.qty || 1,
+  };
+}
+function ecommerceParams(rows) {
+  const items = rows.map(analyticsItem).filter(Boolean);
+  const value = items.reduce((sum, x) => sum + (x.price || 0) * x.quantity, 0);
+  return { currency: "TRY", value: Math.round(value * 100) / 100, items };
+}
+initCookieConsent();
