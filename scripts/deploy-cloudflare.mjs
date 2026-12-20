@@ -19,7 +19,7 @@ const PRODUCTION = {
   // Boşsa çerez çubuğu görünmez ve hiçbir ölçüm scripti yüklenmez. Komut satırından da verilebilir:
   //   GA_MEASUREMENT_ID=G-XXXX CLARITY_PROJECT_ID=abcd node scripts/deploy-cloudflare.mjs
   gaMeasurementId: process.env.GA_MEASUREMENT_ID ?? "G-QP95ELFQZP",
-  clarityProjectId: process.env.CLARITY_PROJECT_ID ?? "",
+  clarityProjectId: process.env.CLARITY_PROJECT_ID ?? "zw6afju44w",
   domains: process.env.NO_DOMAIN ? [] : (process.env.DOMAINS || "kibelejewelry.com,www.kibelejewelry.com").split(","),
 };
 
