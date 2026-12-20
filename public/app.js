@@ -4,7 +4,8 @@
  * Ürün/fiyat düzenleme: /admin (ürünleri bu dosyaya yazmanız gerekmez)
  */
 "use strict";
-// 1. SEPET VE FAVORİLER: Sadece ziyaretçinin tarayıcısında saklanır.
+// #region 1. Sabitler (State & Constants): sepet, favoriler, dil, ürün kuralları, filtre grupları
+// SEPET VE FAVORİLER: Sadece ziyaretçinin tarayıcısında saklanır.
 function stored(key, fallback) {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? fallback;
@@ -157,7 +158,597 @@ function showMoreProducts() {
   getElement("#products").children[first]?.querySelector("a")?.focus({ preventScroll: true });
 }
 let filteredCount = 0;
-// 2. ÜRÜN LİSTESİ: Kategori, materyal, arama ve sıralama.
+// #endregion
+// #region 2. Yardımcılar (Helpers): ad, malzeme, fiyat, dil, bilgi pencereleri, adres durumu, ölçüm
+// #region 2.1 Ad, malzeme, para birimi ve fiyat yardımcıları
+// TÜRKÇE VİTRİN: Site Türkçeyken paneldeki Türkçe ad/açıklama/taş gösterilir; boşsa İngilizce alan kullanılır.
+const isTurkish = () => language === "tr";
+const pName = (p) => (isTurkish() && p.nameTr) || p.name;
+const pDesc = (p) => (isTurkish() && p.descriptionTr) || p.description || p.detail || "";
+const pStone = (p) => (isTurkish() && p.stoneTr) || p.stone || "";
+// MADEN VE KAPLAMA: Kaplama gerçek altından ayrı gösterilir (ör. "925 ayar gümüş · Altın kaplama").
+const platingLabel = (p) =>
+  p.plating === "gold" ? t("Gold plated", "Altın kaplama") : p.plating === "rose" ? t("Rose gold plated", "Rose kaplama") : p.plating === "rhodium" ? t("Rhodium plated", "Rodyum kaplama") : "";
+const materialLabel = (p) =>
+  [p.material === "Silver" ? t("925 sterling silver", "925 ayar gümüş") : t(p.material), platingLabel(p)]
+    .filter(Boolean)
+    .join(" · ");
+// Kart üstündeki kısa bilgi: kaplama varsa önce kaplama, sonra taş.
+const cardMeta = (p) => [platingLabel(p), pStone(p) || (p.plating ? "" : t(p.material))].filter(Boolean).join(" · ");
+const swatchColor = (p) =>
+  p.plating === "gold" ? "#be9d63" : p.plating === "rose" ? "#c9998a" : p.material === "Silver" ? "#c2c2bf" : p.material === "Gemstone" ? "#91a18d" : "#be9d63";
+// PARA BİRİMİ: Vitrin diline göre. Türkçe → ₺, İngilizce → $, diğer diller o dilin yerel para birimi.
+// Ana fiyat ₺'dir; diğerleri güncel kurla hesaplanır (rates: 1 ₺'nin karşılıkları, /api/catalog'dan gelir).
+// Kur yoksa kayıtlı € fiyatı gösterilir.
+const LANGUAGE_CURRENCY = {
+  tr: "TRY",
+  en: "USD",
+  de: "EUR",
+  fr: "EUR",
+  es: "EUR",
+  it: "EUR",
+  pt: "EUR",
+  nl: "EUR",
+  el: "EUR",
+  sl: "EUR",
+  pl: "PLN",
+  cs: "CZK",
+  hu: "HUF",
+  ro: "RON",
+  sv: "SEK",
+  ja: "JPY",
+  ko: "KRW",
+  th: "THB",
+  "zh-Hans": "CNY",
+  "zh-Hant": "HKD", // Kur servisinde Tayvan doları yok
+};
+function displayCurrency() {
+  const currency = LANGUAGE_CURRENCY[language] || "USD";
+  if (currency === "TRY" || rates?.[currency]) return currency;
+  return "EUR";
+}
+// Ürünün verilen para birimindeki fiyatı; hesaplanamıyorsa null. € ve $ tam sayıya yuvarlanır.
+// KAPLAMA FARKI: Gümüş ürünün Altın veya Rose kaplaması seçilince fiyata ₺2.000 ($20) eklenir.
+// Diğer para birimlerinde ₺2.000 güncel kurla çevrilir. Renk verilmezse ürünün kendi rengi (kaplaması) esas alınır.
+// Sunucudaki sipariş hesabı da aynı kuralı kullanır (lib/order-service.js "KAPLAMA FARKI").
+const PLATING_EXTRA_TRY = 2000,
+  PLATING_EXTRA_USD = 20;
+const isPlated = (p, tone) => p?.material === "Silver" && ["gold", "rose"].includes(tone || baseTone(p));
+function platingExtra(currency) {
+  if (currency === "TRY") return PLATING_EXTRA_TRY;
+  if (currency === "USD") return PLATING_EXTRA_USD;
+  return rates?.[currency] ? Math.max(1, Math.round(PLATING_EXTRA_TRY * rates[currency])) : PLATING_EXTRA_USD;
+}
+function priceIn(p, currency, tone) {
+  if (!p) return null;
+  const extra = isPlated(p, tone) ? platingExtra(currency) : 0;
+  const tl = p.priceTry > 0 ? p.priceTry : rates?.EUR ? p.price / rates.EUR : 0;
+  if (currency === "TRY") return tl ? Math.round(tl * 100) / 100 + extra : null;
+  if (tl && rates?.[currency]) return Math.max(1, Math.round(tl * rates[currency])) + extra;
+  return currency === "EUR" ? p.price + extra : null;
+}
+const productPrice = (p, qty = 1, tone) => {
+  const currency = displayCurrency();
+  const amount = priceIn(p, currency, tone);
+  return amount == null ? formatPrice(p.price * qty) : formatPrice(amount * qty, currency);
+};
+// Ürün sayfasında / kartta renk değişince fiyat yazısı o rengin fiyatına döner.
+function updateTonePrice(el, p, tone) {
+  if (el && p) el.textContent = productPrice(p, 1, tone);
+}
+// ÜRÜN AĞIRLIĞI: panelde gram olarak girilir ("4,2" → "4,2 gr"); birim yazılmışsa olduğu gibi gösterilir. Boşsa satır çıkmaz.
+const weightLabel = (p) => {
+  const w = String(p.weight || "").trim();
+  return !w ? "" : /^\d+([.,]\d+)?$/.test(w) ? w.replace(".", ",") + " gr" : w;
+};
+// ÜRÜN KARTI FOTOĞRAFI: Üzerine gelince ikinci fotoğrafa geçilmez; ilk fotoğraf yakınlaşır (style.css "KART YAKINLAŞMA").
+const hoverImage = () => "";
+// RENK EKİ: Ürün adının sonundaki " · Gümüş" / " · Altın kaplama" / " · Rose kaplama" eki seçilen tona göre değişir
+// (ürün sayfası başlığı, kart başlığı ve ?renk= ile açılış aynı kuralı kullanır).
+const TONE_TITLE_END = / · (Gümüş|Silver|Altın kaplama|Gold plated|Rose kaplama|Rose gold plated)$/;
+const toneTitleSuffix = (tone) =>
+  ({ silver: t(" · Silver", " · Gümüş"), gold: t(" · Gold plated", " · Altın kaplama"), rose: t(" · Rose gold plated", " · Rose kaplama") })[tone];
+// #endregion
+// #region 2.2 Bilgi pencereleri ve dil
+// BİLGİ PENCERELERİ VE DİL: Görünen metinler burada düzenlenebilir.
+function openStory() {
+  openModal(
+    "OUR PERSPECTIVE",
+    /* HTML */ `
+      <h2 class="cart-title">Objects of lasting beauty.</h2>
+      <p style="font-size:15px;line-height:2;max-width:650px">
+        This KİBELE concept explores a refined jewelry shopping experience. Its visual language
+        brings together sculptural forms, natural light and quiet typography. This edition explores
+        how gold, silver and gemstone collections can be presented with clarity and warmth.
+      </p>
+      <div class="notice">
+        The name, photography, copy and catalog are placeholders. The final store can be adapted to
+        your own brand and verified product information.
+      </div>
+    `,
+  );
+}
+function info(type) {
+  const texts = {
+    care: [
+      ["Jewelry care", "Takı bakımı"],
+      [
+        "Keep jewelry in separate soft pouches. Use a soft, lint-free cloth. Avoid harsh chemicals. Gemstones and plated pieces require care specific to their materials.",
+        "Takılarınızı ayrı, yumuşak keselerde saklayın. Tüy bırakmayan yumuşak bir bezle silin. Sert kimyasallardan uzak tutun. Doğal taşlı ve kaplamalı parçalar malzemesine özel bakım ister.",
+      ],
+    ],
+    sizing: [
+      ["Find your fit", "Ölçünüzü bulun"],
+      [
+        "Women's rings come in sizes 9 to 18; men's rings use EU circumference: 50, 52, 54, 56 and 58 mm. Have a jeweler measure your finger for a reliable fit. Necklace options show chain lengths in centimeters.",
+        "Kadın yüzükleri 9'dan 18'e kadar ölçülerde sunulur; erkek yüzüklerinde AB çevre ölçüsü kullanılır: 50, 52, 54, 56 ve 58 mm. Güvenilir bir ölçü için parmağınızı bir kuyumcuya ölçtürün. Kolye seçeneklerinde zincir uzunluğu santimetre olarak verilir.",
+      ],
+    ],
+    shipping: [
+      ["Shipping & returns", "Nakliye, iade ve değişim"],
+      [
+        "This is a design preview and does not ship products. Shipping destinations, delivery times, duties and return terms must be configured and published before the real store launches.",
+        "Bu bir tasarım önizlemesidir ve ürün göndermez. Gerçek mağaza açılmadan önce teslimat bölgeleri, süreleri, vergiler ile iade koşulları belirlenip yayınlanmalıdır.",
+      ],
+    ],
+    // GİZLİLİK POLİTİKASI: Çerezler ve ziyaretçi ölçümü bölümü (GA4 + Clarity, yalnızca onayla; bkz. ZİYARETÇİ ÖLÇÜMÜ).
+    privacy: [
+      ["Privacy policy", "Gizlilik politikası"],
+      [
+        "<strong>Cookies and visitor analytics</strong></p><p style=\"line-height:2\">" +
+          "To improve our site we use the analytics tools Google Analytics 4 (Google LLC) and Microsoft Clarity (Microsoft Corporation) <strong>only if you give your consent</strong>. " +
+          "These tools collect information about the pages you visit, clicks and scrolling, your device and browser, your approximate location, and shopping steps such as adding to bag and placing an order. " +
+          "Clarity masks what you type into form fields. This data may be processed on servers outside Türkiye.</p><p style=\"line-height:2\">" +
+          "If you do not consent, these tools are never loaded and the site works as usual. Your bag, favorites and language choice are stored only in your own browser; when you sign in, a necessary session cookie keeps you signed in. " +
+          "You can change your choice at any time with the button below or the \"Cookie consent\" link in the footer.</p><p style=\"line-height:2\">" +
+          "To exercise your rights under the Turkish Personal Data Protection Law (KVKK), such as requesting information, correction or deletion, please contact us.",
+        "<strong>Çerezler ve ziyaretçi ölçümü</strong></p><p style=\"line-height:2\">" +
+          "Sitemizi geliştirmek için Google Analytics 4 (Google LLC) ve Microsoft Clarity (Microsoft Corporation) analiz araçlarını <strong>yalnızca onay vermeniz halinde</strong> kullanırız. " +
+          "Bu araçlar ziyaret ettiğiniz sayfalar, tıklama ve kaydırma hareketleri, cihaz ve tarayıcı bilgileri, yaklaşık konumunuz ile sepete ekleme ve sipariş verme gibi alışveriş adımları hakkında bilgi toplar. " +
+          "Clarity, form alanlarına yazdıklarınızı gizleyerek kaydeder. Bu veriler yurt dışındaki sunucularda işlenebilir.</p><p style=\"line-height:2\">" +
+          "Onay vermezseniz bu araçlar hiç yüklenmez ve site her zamanki gibi çalışır. Sepetiniz, favorileriniz ve dil seçiminiz yalnızca kendi tarayıcınızda saklanır; oturum açtığınızda oturumunuzu sürdürmek için zorunlu bir oturum çerezi kullanılır. " +
+          "Tercihinizi istediğiniz zaman aşağıdaki butondan veya alt bilgideki \"Çerez Onayı\" bağlantısından değiştirebilirsiniz.</p><p style=\"line-height:2\">" +
+          "6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamındaki bilgi talep etme, düzeltme ve silme gibi haklarınızı kullanmak için bizimle iletişime geçebilirsiniz.",
+      ],
+    ],
+    legal: [
+      ["Legal terms", "Yasal koşullar"],
+      [
+        "Terms of use, privacy policy, cookie consent and the distance sales agreement must be written and published before the real store launches.",
+        "Kullanım koşulları, gizlilik politikası, çerez onayı ve mesafeli satış sözleşmesi, gerçek mağaza açılmadan önce hazırlanıp yayınlanmalıdır.",
+      ],
+    ],
+  };
+  const [title, body] = texts[type];
+  openModal(
+    "A LITTLE GUIDANCE",
+    /* HTML */ `
+      <h2 class="cart-title">${t(title[0], title[1])}</h2>
+      <p style="line-height:2">${t(body[0], body[1])}</p>
+      ${type === "privacy" && analyticsEnabled() ? `<button class="button dark" type="button" onclick="closeModal();openCookiePrefs()">${t("Change cookie preferences", "Çerez tercihlerini değiştir")}</button>` : ""}
+    `,
+  );
+}
+function applyLanguage() {
+  document.documentElement.lang = language;
+  document
+    .querySelectorAll("[data-en]")
+    .forEach((element) => (element.innerHTML = t(element.dataset.en, element.dataset.tr)));
+  const title = getElement("#page-title");
+  const type = PRODUCT_TYPES[activeType()];
+  if (title && type) title.textContent += " · " + t(type.en, type.tr);
+  if (title) document.title = title.textContent + " — KİBELE";
+  window.KibeleLocale?.translateTree?.(document, language);
+  const search = getElement("#search");
+  if (search) search.placeholder = t("Search the collection");
+  window.renderFooterLanguages?.();
+}
+function setLanguage(code) {
+  if (!(window.KibeleLocale?.languages || { en: 1, tr: 1 })[code]) return;
+  language = code;
+  try {
+    localStorage.setItem("kibele-language", JSON.stringify(language));
+  } catch {}
+  applyLanguage();
+  renderProducts();
+  renderPageExtras();
+}
+function toggleLanguage() {
+  setLanguage(language === "tr" ? "en" : "tr");
+}
+// Yönetim paneli ayrı bir sayfada açılır.
+function openAdmin() {
+  window.location.assign("/admin");
+}
+if (getElement("#products"))
+  getElement("#products").innerHTML =
+    '<p class="empty">Koleksiyon yükleniyor / Loading collection…</p>';
+updateCount();
+// #endregion
+// #region 2.3 Sayfa / URL durumu
+// SAYFA / URL DURUMU: Filtreler adres çubuğunda tutulur; geri tuşu doğal çalışır.
+function absoluteAssetUrl(url) {
+  return typeof url === "string" && url.startsWith("assets/") ? "/" + url : url;
+}
+function syncFiltersToUrl() {
+  if (!window.history?.replaceState || !getElement("#metal")) return;
+  const url = new URL(window.location.href);
+  const values = {
+    material: getElement("#metal").value === defaultMaterial ? "" : getElement("#metal").value,
+    sort: getElement("#sort").value === "featured" ? "" : getElement("#sort").value,
+    q: getElement("#search").value.trim(),
+    favorites: favoritesOnly ? "1" : "",
+    ...Object.fromEntries(FILTER_GROUPS.map((g) => [g.key, [...chosenFilters[g.key]].join(",")])),
+  };
+  for (const [name, value] of Object.entries(values))
+    value ? url.searchParams.set(name, value) : url.searchParams.delete(name);
+  window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+}
+function initializePageFilters() {
+  const material = getElement("#metal");
+  if (!material) {
+    applyLanguage();
+    return;
+  }
+  const params = new URLSearchParams(window.location.search || "");
+  const chosenMaterial = params.get("material");
+  material.value =
+    defaultMaterial !== "All"
+      ? defaultMaterial
+      : ["All", "Gold", "Silver", "Gemstone"].includes(chosenMaterial)
+        ? chosenMaterial
+        : "All";
+  material.disabled = defaultMaterial !== "All";
+  if (HIDE_PRICES) getElement("#sort")?.querySelectorAll('option[value="low"],option[value="high"]').forEach((o) => o.remove());
+  if ((HIDE_PRICES ? ["new"] : ["low", "high", "new"]).includes(params.get("sort"))) getElement("#sort").value = params.get("sort");
+  for (const g of FILTER_GROUPS)
+    for (const key of (params.get(g.key) || "").split(","))
+      if (g.options.some((o) => o.key === key)) chosenFilters[g.key].add(key);
+  getElement("#search").value = params.get("q") || "";
+  favoritesOnly = params.get("favorites") === "1";
+  // "Koleksiyonda ara / Temizle" çubuğu hiçbir sayfada gösterilmez; aranan kelime (?q=) ürünleri yine süzer.
+  applyLanguage();
+}
+// #endregion
+// #region 2.4 Ziyaretçi ölçümü ve e-ticaret olayları (çerez onayı, trackEvent)
+// ZİYARETÇİ ÖLÇÜMÜ (KVKK): GA4 ve Microsoft Clarity yalnızca "Kabul Et" sonrası yüklenir.
+// Kimlikler sunucudan gelir (window.KIBELE_ANALYTICS ← GA_MEASUREMENT_ID / CLARITY_PROJECT_ID, lib/storefront.ts).
+// Seçim localStorage "kibele-cookie-consent" içinde: "granted" | "denied". Kimlik yoksa çubuk görünmez, hiçbir şey yüklenmez.
+// YÖNETİCİ HARİÇ: /admin sayfası bu dosyayı yüklemez; yönetici tarayıcısı "kibele-no-track" ile işaretlenir
+// (public/admin.js ve Hesabım'daki "Ürünleri yönet" bağlantısı) ve o tarayıcıda ölçüm hiç çalışmaz.
+const CONSENT_KEY = "kibele-cookie-consent",
+  NO_TRACK_KEY = "kibele-no-track";
+const analyticsConfig = () => (typeof window !== "undefined" && window.KIBELE_ANALYTICS) || {};
+function readLocal(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function trackingExcluded() {
+  if (typeof location !== "undefined" && /^\/admin(\/|$)/.test(location.pathname)) return true;
+  if (document.querySelector?.(".admin-link")) {
+    try {
+      localStorage.setItem(NO_TRACK_KEY, "1");
+    } catch {}
+  }
+  return readLocal(NO_TRACK_KEY) === "1";
+}
+let analyticsLoaded = false;
+function loadAnalytics() {
+  if (analyticsLoaded || trackingExcluded()) return;
+  const { ga, clarity } = analyticsConfig();
+  if (!ga && !clarity) return;
+  analyticsLoaded = true;
+  if (ga) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () {
+      window.dataLayer.push(arguments);
+    };
+    window.gtag("js", new Date());
+    window.gtag("config", ga);
+    const s = document.createElement("script");
+    s.async = true;
+    s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(ga);
+    document.head.appendChild(s);
+  }
+  if (clarity) {
+    window.clarity =
+      window.clarity ||
+      function () {
+        (window.clarity.q = window.clarity.q || []).push(arguments);
+      };
+    const s = document.createElement("script");
+    s.async = true;
+    s.src = "https://www.clarity.ms/tag/" + encodeURIComponent(clarity);
+    document.head.appendChild(s);
+  }
+}
+function setCookieConsent(accepted) {
+  const previous = readLocal(CONSENT_KEY);
+  try {
+    localStorage.setItem(CONSENT_KEY, accepted ? "granted" : "denied");
+  } catch {}
+  const bar = getElement("#cookie-bar");
+  if (bar) bar.hidden = true;
+  if (accepted) loadAnalytics();
+  // Önce kabul edip sonra reddeden ziyaretçide yüklenmiş scriptler sayfa yenilenerek kaldırılır.
+  else if (previous === "granted" && analyticsLoaded) location.reload();
+}
+// Alt bilgideki "Çerez Onayı": tercih çubuğunu yeniden açar.
+const analyticsEnabled = () => Boolean(analyticsConfig().ga || analyticsConfig().clarity);
+function openCookiePrefs() {
+  const bar = getElement("#cookie-bar");
+  if (bar && analyticsEnabled()) bar.hidden = false;
+  else info("privacy");
+}
+function initCookieConsent() {
+  try {
+    if (!analyticsEnabled() || trackingExcluded()) return;
+    const choice = readLocal(CONSENT_KEY);
+    if (choice === "granted") loadAnalytics();
+    else if (choice !== "denied") {
+      const bar = getElement("#cookie-bar");
+      if (bar) bar.hidden = false;
+    }
+  } catch {}
+}
+// E-TİCARET OLAYLARI: Onay verilmiş ve GA4 yüklüyse gönderilir; aksi halde sessizce atlanır, hata sepeti bozmaz.
+function trackEvent(name, params = {}) {
+  try {
+    if (typeof window.gtag === "function") window.gtag("event", name, params);
+    if (typeof window.clarity === "function") window.clarity("event", name);
+  } catch {}
+}
+// Sepet satırını GA4 ürün biçimine çevirir; fiyatlar ₺ (TRY) olarak gönderilir.
+function analyticsItem(row) {
+  const p = products.find((x) => x.id === row.id);
+  if (!p) return null;
+  const price = priceIn(p, "TRY", row.color);
+  return {
+    item_id: String(p.id),
+    item_name: p.nameTr || p.name,
+    item_brand: "KİBELE",
+    item_category: p.category || "",
+    item_variant: [row.size, row.color].filter(Boolean).join(" · "),
+    ...(price != null ? { price } : {}),
+    quantity: row.qty || 1,
+  };
+}
+function ecommerceParams(rows) {
+  const items = rows.map(analyticsItem).filter(Boolean);
+  const value = items.reduce((sum, x) => sum + (x.price || 0) * x.quantity, 0);
+  return { currency: "TRY", value: Math.round(value * 100) / 100, items };
+}
+// #endregion
+// #endregion
+// #region 3. Sepet ve Favoriler (Cart & Wishlist)
+// #region 3.1 Sepete ekleme
+// ALIŞVERİŞ SEPETİ: Adet ve mevcut stok denetimleri.
+function addToCart(id) {
+  const product = products.find((p) => p.id === id);
+  const qty = cart.filter((x) => x.id === id).reduce((a, x) => a + x.qty, 0);
+  if (!product || product.stock === 0 || qty >= product.stock) {
+    showToast(t("Not enough stock.", "Yeterli stok yok."));
+    return;
+  }
+  const size = getElement("#size").value;
+  // Renk seçenekli bileklikte seçilen ton (ürün sayfası dışından eklenirse Gümüş).
+  const color = hasTones(product) ? (getElement("#product-page") && selectedTone()) || baseTone(product) : undefined;
+  const row = cart.find((x) => x.id === id && x.size === size && x.color === color);
+  if (row) row.qty++;
+  else cart.push({ id, size, qty: 1, ...(color ? { color } : {}) });
+  saveVisitorState();
+  trackEvent("add_to_cart", ecommerceParams([{ id, size, qty: 1, color }]));
+  closeModal();
+  showToast(t("Added to your bag", "Sepetine eklendi"));
+}
+function updateCount() {
+  getElement("#count").textContent = cart.reduce((a, x) => a + x.qty, 0);
+  const fav = getElement("#fav-count");
+  if (fav) fav.textContent = favorites.length;
+}
+// #endregion
+// #region 3.2 Sepet toplamı, adet ve stok denetimi
+// Sepet tek para biriminde toplanır; bir ürünün fiyatı o para biriminde hesaplanamıyorsa sepet € olur.
+function cartCurrency() {
+  const currency = displayCurrency();
+  return cart.every((x) => priceIn(products.find((p) => p.id === x.id), currency) != null) ? currency : "EUR";
+}
+const cartPrice = (p, qty, tone) => {
+  const currency = cartCurrency();
+  return formatPrice((priceIn(p, currency, tone) ?? p.price) * qty, currency);
+};
+function total() {
+  const currency = cartCurrency();
+  return cart.reduce((a, x) => {
+    const p = products.find((p) => p.id === x.id);
+    return a + (p ? (priceIn(p, currency, x.color) ?? p.price) : 0) * x.qty;
+  }, 0);
+}
+function changeQty(i, n) {
+  if (n > 0) {
+    const p = products.find((p) => p.id === cart[i].id);
+    const count = cart.filter((x) => x.id === cart[i].id).reduce((a, x) => a + x.qty, 0);
+    if (!p || count >= p.stock) {
+      showToast("Not enough stock / Yeterli stok yok");
+      return;
+    }
+  }
+  cart[i].qty += n;
+  if (cart[i].qty <= 0) cart.splice(i, 1);
+  saveVisitorState();
+  openCart();
+}
+function reconcileCart() {
+  const used = {};
+  cart = cart.filter((x) => {
+    const p = products.find((p) => p.id === x.id);
+    if (!p || p.stock <= 0) return false;
+    const remaining = p.stock - (used[p.id] || 0);
+    x.qty = Math.min(x.qty, remaining);
+    used[p.id] = (used[p.id] || 0) + x.qty;
+    return x.qty > 0;
+  });
+  saveVisitorState();
+}
+function openCart() {
+  if (pageKind === "cart") renderCartPage();
+  else window.location.assign("/cart");
+}
+// #endregion
+// #region 3.3 Favoriler
+function toggleFavorite(id) {
+  favorites = favorites.includes(id) ? favorites.filter((x) => x !== id) : [...favorites, id];
+  saveVisitorState();
+  renderProducts();
+  renderPageExtras();
+  showToast(
+    favorites.includes(id)
+      ? t("Saved to your favorites", "Favorilerine eklendi")
+      : t("Removed from favorites", "Favorilerden çıkarıldı"),
+  );
+}
+function showFavorites() {
+  window.location.assign("/favorites");
+}
+// #endregion
+// #region 3.4 Sipariş (teslimat formu ve sipariş gönderme)
+// TESLİMAT ÖNİZLEMESİ: Gerçek ödeme veya sipariş oluşturmaz.
+// SİPARİŞ: Oturum açmış üye teslimat bilgilerini girer; sipariş sunucuda oluşturulur ve stoktan düşülür.
+// Online ödeme yoktur; mağaza ödeme ve teslimat için müşteriyle iletişime geçer (lib/order-service.js).
+const isMember = () => /(?:^|;\s*)kibele_member=1/.test(document.cookie || "");
+function checkout() {
+  if (!cart.length) return openCart();
+  if (!isMember()) {
+    openModal(
+      t("CHECKOUT", "SİPARİŞ"),
+      /* HTML */ `
+        <h2 class="cart-title">${t("Sign in to place your order", "Sipariş vermek için oturum açın")}</h2>
+        <p>${t("Your bag will be saved.", "Sepetiniz kaydedilir.")}</p>
+        <a class="button dark" href="/login?next=/cart">${t("Sign in or create an account", "Oturum açın veya hesap oluşturun")}</a>
+        <button type="button" class="link-button" onclick="closeModal()">${t("Back to bag", "Sepete dön")}</button>
+      `,
+    );
+    return;
+  }
+  const currency = cartCurrency();
+  trackEvent("begin_checkout", ecommerceParams(cart));
+  openModal(
+    t("CHECKOUT · 1 / 2", "SİPARİŞ · 1 / 2"),
+    /* HTML */ `
+      <h2 class="cart-title">${t("Delivery details", "Teslimat bilgileri")}</h2>
+      <form id="delivery-form" onsubmit="event.preventDefault();placeOrder()">
+        <div class="form-grid">
+          <label class="full">
+            ${t("Full name", "Ad soyad")}
+            <input name="name" autocomplete="name" required maxlength="120" />
+          </label>
+          <label class="full">
+            ${t("Phone", "Telefon")}
+            <input name="phone" type="tel" autocomplete="tel" required maxlength="30" />
+          </label>
+          <label class="full">
+            ${t("Address", "Adres")}
+            <input name="address" autocomplete="street-address" required maxlength="300" />
+          </label>
+          <label>
+            ${t("City", "Şehir")}
+            <input name="city" autocomplete="address-level2" required maxlength="80" />
+          </label>
+          <label>
+            ${t("Postal code", "Posta kodu")}
+            <input name="postalCode" autocomplete="postal-code" maxlength="20" />
+          </label>
+          <label class="full">
+            ${t("Country", "Ülke")}
+            <input name="country" autocomplete="country-name" required maxlength="80" value="${language === "tr" ? "Türkiye" : ""}" />
+          </label>
+          <label class="full">
+            ${t("Order note (optional)", "Sipariş notu (isteğe bağlı)")}
+            <input name="note" maxlength="500" />
+          </label>
+        </div>
+        <div class="cart-total">
+          <span>${t("Total", "Toplam")}</span>
+          <span>${formatPrice(total(), currency)}</span>
+        </div>
+        <p class="small">${t("Shipping is not included. We will contact you to arrange payment and delivery.", "Kargo ücreti dahil değildir. Ödeme ve teslimat için sizinle iletişime geçeceğiz.")}</p>
+        <p id="order-error" class="login-error" role="alert" hidden></p>
+        <button class="button dark" type="submit">${t("Place order", "Siparişi tamamla")}</button>
+        <button type="button" class="link-button" onclick="closeModal()">${t("Back to bag", "Sepete dön")}</button>
+      </form>
+    `,
+  );
+}
+async function placeOrder() {
+  const form = getElement("#delivery-form");
+  const error = getElement("#order-error");
+  const button = form.querySelector("button[type=submit]");
+  const data = Object.fromEntries(new FormData(form));
+  const ordered = cart.map((x) => ({ ...x })); // purchase olayı için; sepet sipariş sonrası boşalır
+  error.hidden = true;
+  button.disabled = true;
+  try {
+    const res = await fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({
+        items: cart.map((x) => ({
+          id: x.id,
+          qty: x.qty,
+          color: x.color,
+          size: [x.size, x.color && "Renk: " + ({ silver: "Gümüş", gold: "Altın", rose: "Rose" }[x.color] || x.color)].filter(Boolean).join(" · "),
+        })),
+        customer: data,
+        currency: cartCurrency(),
+      }),
+    });
+    const result = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(result.error || "");
+      err.status = res.status;
+      throw err;
+    }
+    const purchase = ecommerceParams(ordered);
+    trackEvent("purchase", {
+      ...purchase,
+      transaction_id: String(result.id),
+      value: result.currency === "TRY" && Number(result.total) > 0 ? Number(result.total) : purchase.value,
+    });
+    cart = [];
+    saveVisitorState();
+    updateCount();
+    refreshCatalog();
+    openModal(
+      t("CHECKOUT · 2 / 2", "SİPARİŞ · 2 / 2"),
+      /* HTML */ `
+        <h2 class="cart-title">${t("Thank you, your order has been received.", "Teşekkürler, siparişiniz alındı.")}</h2>
+        <p>${t("Order number", "Sipariş numarası")}: <strong>#${result.id}</strong> · ${formatPrice(result.total, result.currency)}</p>
+        <div class="notice">${t("We will contact you shortly to arrange payment and delivery.", "Ödeme ve teslimat için en kısa sürede sizinle iletişime geçeceğiz.")}</div>
+        <a class="button dark" href="/collections/all">${t("Continue shopping", "Alışverişe Devam Et")}</a>
+      `,
+    );
+    if (pageKind === "cart") renderCartPage();
+  } catch (err) {
+    button.disabled = false;
+    if (err.status === 401) return checkout();
+    error.textContent =
+      err.status === 409 || err.status === 400
+        ? err.message
+        : t("Something went wrong. Please try again.", "Bir sorun oluştu. Lütfen tekrar deneyin.");
+    error.hidden = false;
+    // Stok değiştiyse sepet güncel stoka göre düzeltilir.
+    if (err.status === 409) refreshCatalog();
+  }
+}
+// #endregion
+// #endregion
+// #region 4. Galeri ve Arayüz (Gallery & UI)
+// #region 4.1 Ürün listesi (kategori, materyal, arama, sıralama)
+// ÜRÜN LİSTESİ: Kategori, materyal, arama ve sıralama.
 function renderProducts() {
   if (!getElement("#products")) return;
   syncFiltersToUrl();
@@ -329,21 +920,9 @@ function clearSearch() {
   getElement("#search").value = "";
   renderProducts();
 }
-function toggleFavorite(id) {
-  favorites = favorites.includes(id) ? favorites.filter((x) => x !== id) : [...favorites, id];
-  saveVisitorState();
-  renderProducts();
-  renderPageExtras();
-  showToast(
-    favorites.includes(id)
-      ? t("Saved to your favorites", "Favorilerine eklendi")
-      : t("Removed from favorites", "Favorilerden çıkarıldı"),
-  );
-}
-function showFavorites() {
-  window.location.assign("/favorites");
-}
-// 3. ÜRÜN DETAYI VE GALERİ: Fotoğraflar, açıklama ve ölçü seçimi.
+// #endregion
+// #region 4.2 Ürün sayfası, galeri ve renk seçenekleri
+// ÜRÜN DETAYI VE GALERİ: Fotoğraflar, açıklama ve ölçü seçimi.
 function openModal(label, content) {
   getElement("#modal-label").textContent = t(label);
   getElement("#modal-content").innerHTML = content;
@@ -610,8 +1189,8 @@ function selectTone(button) {
   const h1 = document.querySelector(".pdp-info h1");
   if (h1) {
     const name = (h1.dataset.baseName ||= h1.textContent);
-    const suffix = { silver: t(" · Silver", " · Gümüş"), gold: t(" · Gold plated", " · Altın kaplama"), rose: t(" · Rose gold plated", " · Rose kaplama") }[tone];
-    const end = / · (Gümüş|Silver|Altın kaplama|Gold plated|Rose kaplama|Rose gold plated)$/;
+    const suffix = toneTitleSuffix(tone);
+    const end = TONE_TITLE_END;
     h1.textContent = end.test(name) ? name.replace(end, suffix) : name;
   }
   if (realThumb) {
@@ -687,8 +1266,8 @@ function selectCardTone(button, id) {
   const title = card.querySelector("h3 a");
   if (title) {
     const name = (title.dataset.baseName ||= title.textContent.trim());
-    const end = / · (Gümüş|Silver|Altın kaplama|Gold plated|Rose kaplama|Rose gold plated)$/;
-    const suffix = { silver: t(" · Silver", " · Gümüş"), gold: t(" · Gold plated", " · Altın kaplama"), rose: t(" · Rose gold plated", " · Rose kaplama") }[tone];
+    const end = TONE_TITLE_END;
+    const suffix = toneTitleSuffix(tone);
     if (end.test(name)) title.textContent = name.replace(end, suffix);
   }
 }
@@ -841,8 +1420,8 @@ function showProductImage(button) {
     const h1 = document.querySelector(".pdp-info h1");
     if (h1) {
       const name = (h1.dataset.baseName ||= h1.textContent);
-      const end = / · (Gümüş|Silver|Altın kaplama|Gold plated|Rose kaplama|Rose gold plated)$/;
-      const suffix = { silver: t(" · Silver", " · Gümüş"), gold: t(" · Gold plated", " · Altın kaplama"), rose: t(" · Rose gold plated", " · Rose kaplama") }[m[1]];
+      const end = TONE_TITLE_END;
+      const suffix = toneTitleSuffix(m[1]);
       if (end.test(name)) h1.textContent = name.replace(end, suffix);
     }
   }
@@ -858,112 +1437,8 @@ async function shareProduct() {
     }
   } catch {}
 }
-// 4. ALIŞVERİŞ SEPETİ: Adet ve mevcut stok denetimleri.
-function addToCart(id) {
-  const product = products.find((p) => p.id === id);
-  const qty = cart.filter((x) => x.id === id).reduce((a, x) => a + x.qty, 0);
-  if (!product || product.stock === 0 || qty >= product.stock) {
-    showToast(t("Not enough stock.", "Yeterli stok yok."));
-    return;
-  }
-  const size = getElement("#size").value;
-  // Renk seçenekli bileklikte seçilen ton (ürün sayfası dışından eklenirse Gümüş).
-  const color = hasTones(product) ? (getElement("#product-page") && selectedTone()) || baseTone(product) : undefined;
-  const row = cart.find((x) => x.id === id && x.size === size && x.color === color);
-  if (row) row.qty++;
-  else cart.push({ id, size, qty: 1, ...(color ? { color } : {}) });
-  saveVisitorState();
-  trackEvent("add_to_cart", ecommerceParams([{ id, size, qty: 1, color }]));
-  closeModal();
-  showToast(t("Added to your bag", "Sepetine eklendi"));
-}
-function updateCount() {
-  getElement("#count").textContent = cart.reduce((a, x) => a + x.qty, 0);
-  const fav = getElement("#fav-count");
-  if (fav) fav.textContent = favorites.length;
-}
-// TÜRKÇE VİTRİN: Site Türkçeyken paneldeki Türkçe ad/açıklama/taş gösterilir; boşsa İngilizce alan kullanılır.
-const isTurkish = () => language === "tr";
-const pName = (p) => (isTurkish() && p.nameTr) || p.name;
-const pDesc = (p) => (isTurkish() && p.descriptionTr) || p.description || p.detail || "";
-const pStone = (p) => (isTurkish() && p.stoneTr) || p.stone || "";
-// MADEN VE KAPLAMA: Kaplama gerçek altından ayrı gösterilir (ör. "925 ayar gümüş · Altın kaplama").
-const platingLabel = (p) =>
-  p.plating === "gold" ? t("Gold plated", "Altın kaplama") : p.plating === "rose" ? t("Rose gold plated", "Rose kaplama") : p.plating === "rhodium" ? t("Rhodium plated", "Rodyum kaplama") : "";
-const materialLabel = (p) =>
-  [p.material === "Silver" ? t("925 sterling silver", "925 ayar gümüş") : t(p.material), platingLabel(p)]
-    .filter(Boolean)
-    .join(" · ");
-// Kart üstündeki kısa bilgi: kaplama varsa önce kaplama, sonra taş.
-const cardMeta = (p) => [platingLabel(p), pStone(p) || (p.plating ? "" : t(p.material))].filter(Boolean).join(" · ");
-const swatchColor = (p) =>
-  p.plating === "gold" ? "#be9d63" : p.plating === "rose" ? "#c9998a" : p.material === "Silver" ? "#c2c2bf" : p.material === "Gemstone" ? "#91a18d" : "#be9d63";
-// PARA BİRİMİ: Vitrin diline göre. Türkçe → ₺, İngilizce → $, diğer diller o dilin yerel para birimi.
-// Ana fiyat ₺'dir; diğerleri güncel kurla hesaplanır (rates: 1 ₺'nin karşılıkları, /api/catalog'dan gelir).
-// Kur yoksa kayıtlı € fiyatı gösterilir.
-const LANGUAGE_CURRENCY = {
-  tr: "TRY",
-  en: "USD",
-  de: "EUR",
-  fr: "EUR",
-  es: "EUR",
-  it: "EUR",
-  pt: "EUR",
-  nl: "EUR",
-  el: "EUR",
-  sl: "EUR",
-  pl: "PLN",
-  cs: "CZK",
-  hu: "HUF",
-  ro: "RON",
-  sv: "SEK",
-  ja: "JPY",
-  ko: "KRW",
-  th: "THB",
-  "zh-Hans": "CNY",
-  "zh-Hant": "HKD", // Kur servisinde Tayvan doları yok
-};
-function displayCurrency() {
-  const currency = LANGUAGE_CURRENCY[language] || "USD";
-  if (currency === "TRY" || rates?.[currency]) return currency;
-  return "EUR";
-}
-// Ürünün verilen para birimindeki fiyatı; hesaplanamıyorsa null. € ve $ tam sayıya yuvarlanır.
-// KAPLAMA FARKI: Gümüş ürünün Altın veya Rose kaplaması seçilince fiyata ₺2.000 ($20) eklenir.
-// Diğer para birimlerinde ₺2.000 güncel kurla çevrilir. Renk verilmezse ürünün kendi rengi (kaplaması) esas alınır.
-// Sunucudaki sipariş hesabı da aynı kuralı kullanır (lib/order-service.js "KAPLAMA FARKI").
-const PLATING_EXTRA_TRY = 2000,
-  PLATING_EXTRA_USD = 20;
-const isPlated = (p, tone) => p?.material === "Silver" && ["gold", "rose"].includes(tone || baseTone(p));
-function platingExtra(currency) {
-  if (currency === "TRY") return PLATING_EXTRA_TRY;
-  if (currency === "USD") return PLATING_EXTRA_USD;
-  return rates?.[currency] ? Math.max(1, Math.round(PLATING_EXTRA_TRY * rates[currency])) : PLATING_EXTRA_USD;
-}
-function priceIn(p, currency, tone) {
-  if (!p) return null;
-  const extra = isPlated(p, tone) ? platingExtra(currency) : 0;
-  const tl = p.priceTry > 0 ? p.priceTry : rates?.EUR ? p.price / rates.EUR : 0;
-  if (currency === "TRY") return tl ? Math.round(tl * 100) / 100 + extra : null;
-  if (tl && rates?.[currency]) return Math.max(1, Math.round(tl * rates[currency])) + extra;
-  return currency === "EUR" ? p.price + extra : null;
-}
-const productPrice = (p, qty = 1, tone) => {
-  const currency = displayCurrency();
-  const amount = priceIn(p, currency, tone);
-  return amount == null ? formatPrice(p.price * qty) : formatPrice(amount * qty, currency);
-};
-// Ürün sayfasında / kartta renk değişince fiyat yazısı o rengin fiyatına döner.
-function updateTonePrice(el, p, tone) {
-  if (el && p) el.textContent = productPrice(p, 1, tone);
-}
-// ÜRÜN AĞIRLIĞI: panelde gram olarak girilir ("4,2" → "4,2 gr"); birim yazılmışsa olduğu gibi gösterilir. Boşsa satır çıkmaz.
-const weightLabel = (p) => {
-  const w = String(p.weight || "").trim();
-  return !w ? "" : /^\d+([.,]\d+)?$/.test(w) ? w.replace(".", ",") + " gr" : w;
-};
-// ÜRÜN KARTI FOTOĞRAFI: Üzerine gelince ikinci fotoğrafa geçilmez; ilk fotoğraf yakınlaşır (style.css "KART YAKINLAŞMA").
-const hoverImage = () => "";
+// #endregion
+// #region 4.3 Kart görünümü (sayfa yolu, yüzük zemini, kart butonu)
 // Sayfa yolu <html data-path="…"> olarak yazılır; CSS sayfaya özel düzen için kullanır (ör. /collections/rings).
 if (typeof location !== "undefined" && document.documentElement?.dataset)
   document.documentElement.dataset.path = location.pathname.replace(/\/+$/, "") || "/";
@@ -1008,298 +1483,10 @@ const cardAddButton = (p) =>
   p.stock === 0
     ? `<button class="card-add" type="button" disabled>${t("Sold out", "Stokta yok")}</button>`
     : `<button class="card-add" type="button" onclick="quickAdd(${p.id})">${t("Add to bag", "Sepete ekle")}</button>`;
-// Sepet tek para biriminde toplanır; bir ürünün fiyatı o para biriminde hesaplanamıyorsa sepet € olur.
-function cartCurrency() {
-  const currency = displayCurrency();
-  return cart.every((x) => priceIn(products.find((p) => p.id === x.id), currency) != null) ? currency : "EUR";
-}
-const cartPrice = (p, qty, tone) => {
-  const currency = cartCurrency();
-  return formatPrice((priceIn(p, currency, tone) ?? p.price) * qty, currency);
-};
-function total() {
-  const currency = cartCurrency();
-  return cart.reduce((a, x) => {
-    const p = products.find((p) => p.id === x.id);
-    return a + (p ? (priceIn(p, currency, x.color) ?? p.price) : 0) * x.qty;
-  }, 0);
-}
-function changeQty(i, n) {
-  if (n > 0) {
-    const p = products.find((p) => p.id === cart[i].id);
-    const count = cart.filter((x) => x.id === cart[i].id).reduce((a, x) => a + x.qty, 0);
-    if (!p || count >= p.stock) {
-      showToast("Not enough stock / Yeterli stok yok");
-      return;
-    }
-  }
-  cart[i].qty += n;
-  if (cart[i].qty <= 0) cart.splice(i, 1);
-  saveVisitorState();
-  openCart();
-}
-function reconcileCart() {
-  const used = {};
-  cart = cart.filter((x) => {
-    const p = products.find((p) => p.id === x.id);
-    if (!p || p.stock <= 0) return false;
-    const remaining = p.stock - (used[p.id] || 0);
-    x.qty = Math.min(x.qty, remaining);
-    used[p.id] = (used[p.id] || 0) + x.qty;
-    return x.qty > 0;
-  });
-  saveVisitorState();
-}
-function openCart() {
-  if (pageKind === "cart") renderCartPage();
-  else window.location.assign("/cart");
-}
-// 5. TESLİMAT ÖNİZLEMESİ: Gerçek ödeme veya sipariş oluşturmaz.
-// SİPARİŞ: Oturum açmış üye teslimat bilgilerini girer; sipariş sunucuda oluşturulur ve stoktan düşülür.
-// Online ödeme yoktur; mağaza ödeme ve teslimat için müşteriyle iletişime geçer (lib/order-service.js).
-const isMember = () => /(?:^|;\s*)kibele_member=1/.test(document.cookie || "");
-function checkout() {
-  if (!cart.length) return openCart();
-  if (!isMember()) {
-    openModal(
-      t("CHECKOUT", "SİPARİŞ"),
-      /* HTML */ `
-        <h2 class="cart-title">${t("Sign in to place your order", "Sipariş vermek için oturum açın")}</h2>
-        <p>${t("Your bag will be saved.", "Sepetiniz kaydedilir.")}</p>
-        <a class="button dark" href="/login?next=/cart">${t("Sign in or create an account", "Oturum açın veya hesap oluşturun")}</a>
-        <button type="button" class="link-button" onclick="closeModal()">${t("Back to bag", "Sepete dön")}</button>
-      `,
-    );
-    return;
-  }
-  const currency = cartCurrency();
-  trackEvent("begin_checkout", ecommerceParams(cart));
-  openModal(
-    t("CHECKOUT · 1 / 2", "SİPARİŞ · 1 / 2"),
-    /* HTML */ `
-      <h2 class="cart-title">${t("Delivery details", "Teslimat bilgileri")}</h2>
-      <form id="delivery-form" onsubmit="event.preventDefault();placeOrder()">
-        <div class="form-grid">
-          <label class="full">
-            ${t("Full name", "Ad soyad")}
-            <input name="name" autocomplete="name" required maxlength="120" />
-          </label>
-          <label class="full">
-            ${t("Phone", "Telefon")}
-            <input name="phone" type="tel" autocomplete="tel" required maxlength="30" />
-          </label>
-          <label class="full">
-            ${t("Address", "Adres")}
-            <input name="address" autocomplete="street-address" required maxlength="300" />
-          </label>
-          <label>
-            ${t("City", "Şehir")}
-            <input name="city" autocomplete="address-level2" required maxlength="80" />
-          </label>
-          <label>
-            ${t("Postal code", "Posta kodu")}
-            <input name="postalCode" autocomplete="postal-code" maxlength="20" />
-          </label>
-          <label class="full">
-            ${t("Country", "Ülke")}
-            <input name="country" autocomplete="country-name" required maxlength="80" value="${language === "tr" ? "Türkiye" : ""}" />
-          </label>
-          <label class="full">
-            ${t("Order note (optional)", "Sipariş notu (isteğe bağlı)")}
-            <input name="note" maxlength="500" />
-          </label>
-        </div>
-        <div class="cart-total">
-          <span>${t("Total", "Toplam")}</span>
-          <span>${formatPrice(total(), currency)}</span>
-        </div>
-        <p class="small">${t("Shipping is not included. We will contact you to arrange payment and delivery.", "Kargo ücreti dahil değildir. Ödeme ve teslimat için sizinle iletişime geçeceğiz.")}</p>
-        <p id="order-error" class="login-error" role="alert" hidden></p>
-        <button class="button dark" type="submit">${t("Place order", "Siparişi tamamla")}</button>
-        <button type="button" class="link-button" onclick="closeModal()">${t("Back to bag", "Sepete dön")}</button>
-      </form>
-    `,
-  );
-}
-async function placeOrder() {
-  const form = getElement("#delivery-form");
-  const error = getElement("#order-error");
-  const button = form.querySelector("button[type=submit]");
-  const data = Object.fromEntries(new FormData(form));
-  const ordered = cart.map((x) => ({ ...x })); // purchase olayı için; sepet sipariş sonrası boşalır
-  error.hidden = true;
-  button.disabled = true;
-  try {
-    const res = await fetch("/api/orders", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "same-origin",
-      body: JSON.stringify({
-        items: cart.map((x) => ({
-          id: x.id,
-          qty: x.qty,
-          color: x.color,
-          size: [x.size, x.color && "Renk: " + ({ silver: "Gümüş", gold: "Altın", rose: "Rose" }[x.color] || x.color)].filter(Boolean).join(" · "),
-        })),
-        customer: data,
-        currency: cartCurrency(),
-      }),
-    });
-    const result = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const err = new Error(result.error || "");
-      err.status = res.status;
-      throw err;
-    }
-    const purchase = ecommerceParams(ordered);
-    trackEvent("purchase", {
-      ...purchase,
-      transaction_id: String(result.id),
-      value: result.currency === "TRY" && Number(result.total) > 0 ? Number(result.total) : purchase.value,
-    });
-    cart = [];
-    saveVisitorState();
-    updateCount();
-    refreshCatalog();
-    openModal(
-      t("CHECKOUT · 2 / 2", "SİPARİŞ · 2 / 2"),
-      /* HTML */ `
-        <h2 class="cart-title">${t("Thank you, your order has been received.", "Teşekkürler, siparişiniz alındı.")}</h2>
-        <p>${t("Order number", "Sipariş numarası")}: <strong>#${result.id}</strong> · ${formatPrice(result.total, result.currency)}</p>
-        <div class="notice">${t("We will contact you shortly to arrange payment and delivery.", "Ödeme ve teslimat için en kısa sürede sizinle iletişime geçeceğiz.")}</div>
-        <a class="button dark" href="/collections/all">${t("Continue shopping", "Alışverişe Devam Et")}</a>
-      `,
-    );
-    if (pageKind === "cart") renderCartPage();
-  } catch (err) {
-    button.disabled = false;
-    if (err.status === 401) return checkout();
-    error.textContent =
-      err.status === 409 || err.status === 400
-        ? err.message
-        : t("Something went wrong. Please try again.", "Bir sorun oluştu. Lütfen tekrar deneyin.");
-    error.hidden = false;
-    // Stok değiştiyse sepet güncel stoka göre düzeltilir.
-    if (err.status === 409) refreshCatalog();
-  }
-}
-// 6. BİLGİ PENCERELERİ VE DİL: Görünen metinler burada düzenlenebilir.
-function openStory() {
-  openModal(
-    "OUR PERSPECTIVE",
-    /* HTML */ `
-      <h2 class="cart-title">Objects of lasting beauty.</h2>
-      <p style="font-size:15px;line-height:2;max-width:650px">
-        This KİBELE concept explores a refined jewelry shopping experience. Its visual language
-        brings together sculptural forms, natural light and quiet typography. This edition explores
-        how gold, silver and gemstone collections can be presented with clarity and warmth.
-      </p>
-      <div class="notice">
-        The name, photography, copy and catalog are placeholders. The final store can be adapted to
-        your own brand and verified product information.
-      </div>
-    `,
-  );
-}
-function info(type) {
-  const texts = {
-    care: [
-      ["Jewelry care", "Takı bakımı"],
-      [
-        "Keep jewelry in separate soft pouches. Use a soft, lint-free cloth. Avoid harsh chemicals. Gemstones and plated pieces require care specific to their materials.",
-        "Takılarınızı ayrı, yumuşak keselerde saklayın. Tüy bırakmayan yumuşak bir bezle silin. Sert kimyasallardan uzak tutun. Doğal taşlı ve kaplamalı parçalar malzemesine özel bakım ister.",
-      ],
-    ],
-    sizing: [
-      ["Find your fit", "Ölçünüzü bulun"],
-      [
-        "Women's rings come in sizes 9 to 18; men's rings use EU circumference: 50, 52, 54, 56 and 58 mm. Have a jeweler measure your finger for a reliable fit. Necklace options show chain lengths in centimeters.",
-        "Kadın yüzükleri 9'dan 18'e kadar ölçülerde sunulur; erkek yüzüklerinde AB çevre ölçüsü kullanılır: 50, 52, 54, 56 ve 58 mm. Güvenilir bir ölçü için parmağınızı bir kuyumcuya ölçtürün. Kolye seçeneklerinde zincir uzunluğu santimetre olarak verilir.",
-      ],
-    ],
-    shipping: [
-      ["Shipping & returns", "Nakliye, iade ve değişim"],
-      [
-        "This is a design preview and does not ship products. Shipping destinations, delivery times, duties and return terms must be configured and published before the real store launches.",
-        "Bu bir tasarım önizlemesidir ve ürün göndermez. Gerçek mağaza açılmadan önce teslimat bölgeleri, süreleri, vergiler ile iade koşulları belirlenip yayınlanmalıdır.",
-      ],
-    ],
-    // GİZLİLİK POLİTİKASI: Çerezler ve ziyaretçi ölçümü bölümü (GA4 + Clarity, yalnızca onayla; bkz. ZİYARETÇİ ÖLÇÜMÜ).
-    privacy: [
-      ["Privacy policy", "Gizlilik politikası"],
-      [
-        "<strong>Cookies and visitor analytics</strong></p><p style=\"line-height:2\">" +
-          "To improve our site we use the analytics tools Google Analytics 4 (Google LLC) and Microsoft Clarity (Microsoft Corporation) <strong>only if you give your consent</strong>. " +
-          "These tools collect information about the pages you visit, clicks and scrolling, your device and browser, your approximate location, and shopping steps such as adding to bag and placing an order. " +
-          "Clarity masks what you type into form fields. This data may be processed on servers outside Türkiye.</p><p style=\"line-height:2\">" +
-          "If you do not consent, these tools are never loaded and the site works as usual. Your bag, favorites and language choice are stored only in your own browser; when you sign in, a necessary session cookie keeps you signed in. " +
-          "You can change your choice at any time with the button below or the \"Cookie consent\" link in the footer.</p><p style=\"line-height:2\">" +
-          "To exercise your rights under the Turkish Personal Data Protection Law (KVKK), such as requesting information, correction or deletion, please contact us.",
-        "<strong>Çerezler ve ziyaretçi ölçümü</strong></p><p style=\"line-height:2\">" +
-          "Sitemizi geliştirmek için Google Analytics 4 (Google LLC) ve Microsoft Clarity (Microsoft Corporation) analiz araçlarını <strong>yalnızca onay vermeniz halinde</strong> kullanırız. " +
-          "Bu araçlar ziyaret ettiğiniz sayfalar, tıklama ve kaydırma hareketleri, cihaz ve tarayıcı bilgileri, yaklaşık konumunuz ile sepete ekleme ve sipariş verme gibi alışveriş adımları hakkında bilgi toplar. " +
-          "Clarity, form alanlarına yazdıklarınızı gizleyerek kaydeder. Bu veriler yurt dışındaki sunucularda işlenebilir.</p><p style=\"line-height:2\">" +
-          "Onay vermezseniz bu araçlar hiç yüklenmez ve site her zamanki gibi çalışır. Sepetiniz, favorileriniz ve dil seçiminiz yalnızca kendi tarayıcınızda saklanır; oturum açtığınızda oturumunuzu sürdürmek için zorunlu bir oturum çerezi kullanılır. " +
-          "Tercihinizi istediğiniz zaman aşağıdaki butondan veya alt bilgideki \"Çerez Onayı\" bağlantısından değiştirebilirsiniz.</p><p style=\"line-height:2\">" +
-          "6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamındaki bilgi talep etme, düzeltme ve silme gibi haklarınızı kullanmak için bizimle iletişime geçebilirsiniz.",
-      ],
-    ],
-    legal: [
-      ["Legal terms", "Yasal koşullar"],
-      [
-        "Terms of use, privacy policy, cookie consent and the distance sales agreement must be written and published before the real store launches.",
-        "Kullanım koşulları, gizlilik politikası, çerez onayı ve mesafeli satış sözleşmesi, gerçek mağaza açılmadan önce hazırlanıp yayınlanmalıdır.",
-      ],
-    ],
-  };
-  const [title, body] = texts[type];
-  openModal(
-    "A LITTLE GUIDANCE",
-    /* HTML */ `
-      <h2 class="cart-title">${t(title[0], title[1])}</h2>
-      <p style="line-height:2">${t(body[0], body[1])}</p>
-      ${type === "privacy" && (analyticsConfig().ga || analyticsConfig().clarity) ? `<button class="button dark" type="button" onclick="closeModal();openCookiePrefs()">${t("Change cookie preferences", "Çerez tercihlerini değiştir")}</button>` : ""}
-    `,
-  );
-}
-function applyLanguage() {
-  document.documentElement.lang = language;
-  document
-    .querySelectorAll("[data-en]")
-    .forEach((element) => (element.innerHTML = t(element.dataset.en, element.dataset.tr)));
-  const title = getElement("#page-title");
-  const type = PRODUCT_TYPES[activeType()];
-  if (title && type) title.textContent += " · " + t(type.en, type.tr);
-  if (title) document.title = title.textContent + " — KİBELE";
-  window.KibeleLocale?.translateTree?.(document, language);
-  const search = getElement("#search");
-  if (search) search.placeholder = t("Search the collection");
-  window.renderFooterLanguages?.();
-}
-function setLanguage(code) {
-  if (!(window.KibeleLocale?.languages || { en: 1, tr: 1 })[code]) return;
-  language = code;
-  try {
-    localStorage.setItem("kibele-language", JSON.stringify(language));
-  } catch {}
-  applyLanguage();
-  renderProducts();
-  renderPageExtras();
-}
-function toggleLanguage() {
-  setLanguage(language === "tr" ? "en" : "tr");
-}
-// Yönetim paneli ayrı bir sayfada açılır.
-function openAdmin() {
-  window.location.assign("/admin");
-}
-if (getElement("#products"))
-  getElement("#products").innerHTML =
-    '<p class="empty">Koleksiyon yükleniyor / Loading collection…</p>';
-updateCount();
-
+// #endregion
+// #region 4.4 Menü ve kaydırma
 // One passive scroll listener, coalesced to one update per animation frame.
-// 7. MENÜ VE KAYDIRMA: Açılış başlığını küçülten animasyon.
+// MENÜ VE KAYDIRMA: Açılış başlığını küçülten animasyon.
 function toggleMenu(force) {
   const nav = getElement("#main-nav");
   const open = typeof force === "boolean" ? force : !nav.classList.contains("open");
@@ -1377,8 +1564,9 @@ window.addEventListener(
 );
 window.addEventListener("pageshow", updateCampaignHeader);
 updateCampaignHeader();
-
-// 8. CANLI KATALOG: Ürünleri /api/catalog üzerinden sunucudan alır.
+// #endregion
+// #region 4.5 Canlı katalog ve filtre paneli
+// CANLI KATALOG: Ürünleri /api/catalog üzerinden sunucudan alır.
 let catalogLoading = false;
 async function refreshCatalog() {
   if (catalogLoading) return;
@@ -1549,50 +1737,9 @@ function closeFilterDrawer(focus = true) {
 document.addEventListener?.("keydown", (e) => {
   if (e.key === "Escape") closeFilterDrawer();
 });
-// 9. SAYFA / URL DURUMU: Filtreler adres çubuğunda tutulur; geri tuşu doğal çalışır.
-function absoluteAssetUrl(url) {
-  return typeof url === "string" && url.startsWith("assets/") ? "/" + url : url;
-}
-function syncFiltersToUrl() {
-  if (!window.history?.replaceState || !getElement("#metal")) return;
-  const url = new URL(window.location.href);
-  const values = {
-    material: getElement("#metal").value === defaultMaterial ? "" : getElement("#metal").value,
-    sort: getElement("#sort").value === "featured" ? "" : getElement("#sort").value,
-    q: getElement("#search").value.trim(),
-    favorites: favoritesOnly ? "1" : "",
-    ...Object.fromEntries(FILTER_GROUPS.map((g) => [g.key, [...chosenFilters[g.key]].join(",")])),
-  };
-  for (const [name, value] of Object.entries(values))
-    value ? url.searchParams.set(name, value) : url.searchParams.delete(name);
-  window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-}
-function initializePageFilters() {
-  const material = getElement("#metal");
-  if (!material) {
-    applyLanguage();
-    return;
-  }
-  const params = new URLSearchParams(window.location.search || "");
-  const chosenMaterial = params.get("material");
-  material.value =
-    defaultMaterial !== "All"
-      ? defaultMaterial
-      : ["All", "Gold", "Silver", "Gemstone"].includes(chosenMaterial)
-        ? chosenMaterial
-        : "All";
-  material.disabled = defaultMaterial !== "All";
-  if (HIDE_PRICES) getElement("#sort")?.querySelectorAll('option[value="low"],option[value="high"]').forEach((o) => o.remove());
-  if ((HIDE_PRICES ? ["new"] : ["low", "high", "new"]).includes(params.get("sort"))) getElement("#sort").value = params.get("sort");
-  for (const g of FILTER_GROUPS)
-    for (const key of (params.get(g.key) || "").split(","))
-      if (g.options.some((o) => o.key === key)) chosenFilters[g.key].add(key);
-  getElement("#search").value = params.get("q") || "";
-  favoritesOnly = params.get("favorites") === "1";
-  // "Koleksiyonda ara / Temizle" çubuğu hiçbir sayfada gösterilmez; aranan kelime (?q=) ürünleri yine süzer.
-  applyLanguage();
-}
-// 10. YENİ SAYFALAR: Tam ekran arama, istek listesi, alışveriş çantası, oturum açma.
+// #endregion
+// #region 4.6 Arama, istek listesi, sepet sayfası ve üyelik
+// YENİ SAYFALAR: Tam ekran arama, istek listesi, alışveriş çantası, oturum açma.
 const trMap = { yüzük: "ring", kolye: "necklace", küpe: "earring", bileklik: "bracelet", altın: "gold", gümüş: "silver", taş: "gemstone", doğal: "gemstone" };
 function searchTerms(q) {
   const base = q.trim().toLocaleLowerCase("tr");
@@ -1674,7 +1821,6 @@ function openSearchOverlay() {
       </div>
     `;
     document.body.appendChild(overlay);
-    overlay.addEventListener("keydown", (e) => e.key === "Escape" && closeSearchOverlay());
     // Arama paneli ekranın altına kadar inmez; alttaki karartılmış alana tıklanınca kapanır.
     const backdrop = document.createElement("div");
     backdrop.id = "search-backdrop";
@@ -2214,7 +2360,9 @@ function bindMemberAccount() {
   );
   getElement("#member-logout").addEventListener("click", signOut);
 }
-// 11. ANA SAYFA BÖLÜMLERİ: İlk inişte yavaş belirme ve "Saf Zarafet" kaydırmalı bölümü.
+// #endregion
+// #region 4.7 Ana sayfa bölümleri ve kayan şeritler
+// ANA SAYFA BÖLÜMLERİ: İlk inişte yavaş belirme ve "Saf Zarafet" kaydırmalı bölümü.
 // Belirme, sayfa her yüklendiğinde bir kez çalışır; yukarı-aşağı kaydırınca tekrarlanmaz.
 function initReveal() {
   const items = document.querySelectorAll(".reveal");
@@ -2415,7 +2563,9 @@ getElement("#category-slider-track")?.addEventListener(
   { passive: true },
 );
 document.addEventListener("keydown", (e) => e.key === "Escape" && closeSearchOverlay());
-// 12. SON GEZİNENLER VE "SİZE ÖZEL" PENCERESİ
+// #endregion
+// #region 4.8 Son gezinenler ve Size Özel
+// SON GEZİNENLER VE "SİZE ÖZEL" PENCERESİ
 // Ziyaretçinin baktığı ürünler yalnızca kendi tarayıcısında saklanır (en fazla 12).
 const RECENT_KEY = "kibele-recent";
 let recentIds = stored(RECENT_KEY, []);
@@ -2510,6 +2660,8 @@ function closePicks() {
   panel.hidden = true;
 }
 document.addEventListener("keydown", (e) => e.key === "Escape" && closePicks());
+// #endregion
+// #region 4.9 Zultanit videosu
 // ZULTANİT VİDEOSU: beyaz zeminli videoyu krem banda karıştırır. Video gizli oynar; her kare
 // banttaki krem renk üzerine "multiply" ile tuvale çizilir (beyaz → krem, taş aynen kalır). Tüm tarayıcılarda çalışır.
 function startBrandVideo() {
@@ -2539,120 +2691,13 @@ function startBrandVideo() {
   video.play?.().catch(() => {});
   draw();
 }
+// #endregion
+// #endregion
+// #region 5. Başlatıcılar (Init): sayfa açılınca çalışan ilk adımlar; her zaman dosyanın en sonunda kalır
 initializePageFilters();
 renderPageExtras();
 initReveal();
 startFeatureSlides();
 startBrandVideo();
-// ZİYARETÇİ ÖLÇÜMÜ (KVKK): GA4 ve Microsoft Clarity yalnızca "Kabul Et" sonrası yüklenir.
-// Kimlikler sunucudan gelir (window.KIBELE_ANALYTICS ← GA_MEASUREMENT_ID / CLARITY_PROJECT_ID, lib/storefront.ts).
-// Seçim localStorage "kibele-cookie-consent" içinde: "granted" | "denied". Kimlik yoksa çubuk görünmez, hiçbir şey yüklenmez.
-// YÖNETİCİ HARİÇ: /admin sayfası bu dosyayı yüklemez; yönetici tarayıcısı "kibele-no-track" ile işaretlenir
-// (public/admin.js ve Hesabım'daki "Ürünleri yönet" bağlantısı) ve o tarayıcıda ölçüm hiç çalışmaz.
-const CONSENT_KEY = "kibele-cookie-consent",
-  NO_TRACK_KEY = "kibele-no-track";
-const analyticsConfig = () => (typeof window !== "undefined" && window.KIBELE_ANALYTICS) || {};
-function readLocal(key) {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-function trackingExcluded() {
-  if (typeof location !== "undefined" && /^\/admin(\/|$)/.test(location.pathname)) return true;
-  if (document.querySelector?.(".admin-link")) {
-    try {
-      localStorage.setItem(NO_TRACK_KEY, "1");
-    } catch {}
-  }
-  return readLocal(NO_TRACK_KEY) === "1";
-}
-let analyticsLoaded = false;
-function loadAnalytics() {
-  if (analyticsLoaded || trackingExcluded()) return;
-  const { ga, clarity } = analyticsConfig();
-  if (!ga && !clarity) return;
-  analyticsLoaded = true;
-  if (ga) {
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function () {
-      window.dataLayer.push(arguments);
-    };
-    window.gtag("js", new Date());
-    window.gtag("config", ga);
-    const s = document.createElement("script");
-    s.async = true;
-    s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(ga);
-    document.head.appendChild(s);
-  }
-  if (clarity) {
-    window.clarity =
-      window.clarity ||
-      function () {
-        (window.clarity.q = window.clarity.q || []).push(arguments);
-      };
-    const s = document.createElement("script");
-    s.async = true;
-    s.src = "https://www.clarity.ms/tag/" + encodeURIComponent(clarity);
-    document.head.appendChild(s);
-  }
-}
-function setCookieConsent(accepted) {
-  const previous = readLocal(CONSENT_KEY);
-  try {
-    localStorage.setItem(CONSENT_KEY, accepted ? "granted" : "denied");
-  } catch {}
-  const bar = getElement("#cookie-bar");
-  if (bar) bar.hidden = true;
-  if (accepted) loadAnalytics();
-  // Önce kabul edip sonra reddeden ziyaretçide yüklenmiş scriptler sayfa yenilenerek kaldırılır.
-  else if (previous === "granted" && analyticsLoaded) location.reload();
-}
-// Alt bilgideki "Çerez Onayı": tercih çubuğunu yeniden açar.
-function openCookiePrefs() {
-  const bar = getElement("#cookie-bar");
-  const { ga, clarity } = analyticsConfig();
-  if (bar && (ga || clarity)) bar.hidden = false;
-  else info("privacy");
-}
-function initCookieConsent() {
-  try {
-    const { ga, clarity } = analyticsConfig();
-    if ((!ga && !clarity) || trackingExcluded()) return;
-    const choice = readLocal(CONSENT_KEY);
-    if (choice === "granted") loadAnalytics();
-    else if (choice !== "denied") {
-      const bar = getElement("#cookie-bar");
-      if (bar) bar.hidden = false;
-    }
-  } catch {}
-}
-// E-TİCARET OLAYLARI: Onay verilmiş ve GA4 yüklüyse gönderilir; aksi halde sessizce atlanır, hata sepeti bozmaz.
-function trackEvent(name, params = {}) {
-  try {
-    if (typeof window.gtag === "function") window.gtag("event", name, params);
-    if (typeof window.clarity === "function") window.clarity("event", name);
-  } catch {}
-}
-// Sepet satırını GA4 ürün biçimine çevirir; fiyatlar ₺ (TRY) olarak gönderilir.
-function analyticsItem(row) {
-  const p = products.find((x) => x.id === row.id);
-  if (!p) return null;
-  const price = priceIn(p, "TRY", row.color);
-  return {
-    item_id: String(p.id),
-    item_name: p.nameTr || p.name,
-    item_brand: "KİBELE",
-    item_category: p.category || "",
-    item_variant: [row.size, row.color].filter(Boolean).join(" · "),
-    ...(price != null ? { price } : {}),
-    quantity: row.qty || 1,
-  };
-}
-function ecommerceParams(rows) {
-  const items = rows.map(analyticsItem).filter(Boolean);
-  const value = items.reduce((sum, x) => sum + (x.price || 0) * x.quantity, 0);
-  return { currency: "TRY", value: Math.round(value * 100) / 100, items };
-}
 initCookieConsent();
+// #endregion
