@@ -54,3 +54,7 @@ next-env.d.ts
 /.codex/
 /outputs/
 /work/
+
+# küçük fotoğraf kopyaları (scripts/make-thumbs.mjs üretir)
+/public/assets/s/
+/public/assets/m/

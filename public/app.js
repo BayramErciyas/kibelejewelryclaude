@@ -370,6 +370,16 @@ updateCount();
 function absoluteAssetUrl(url) {
   return typeof url === "string" && url.startsWith("assets/") ? "/" + url : url;
 }
+// KÜÇÜK FOTOĞRAF: asıl fotoğraflar 2048 px ve 1–3 MB; sitede onların küçük kopyaları gösterilir
+// (scripts/make-thumbs.mjs üretir). "s" = 720 px (kart, şerit, sepet, küçük resim), "m" = 1600 px (ürün sayfası).
+// Ad aynı kalır, .png → .webp olur. Yüklenen (R2) ya da başka adresler olduğu gibi döner.
+function sizedImage(url, size = "s") {
+  if (typeof url !== "string") return url;
+  const sized = url.match(/^(\/?assets\/)[sm]\/(.+)$/);
+  if (sized) return `${sized[1]}${size}/${sized[2]}`;
+  const m = url.match(/^(\/?assets\/)(.+\.(?:png|jpe?g))$/i);
+  return m ? `${m[1]}${size}/${m[2].replace(/\.png$/i, ".webp")}` : url;
+}
 function syncFiltersToUrl() {
   if (!window.history?.replaceState || !getElement("#metal")) return;
   const url = new URL(window.location.href);
@@ -826,7 +836,7 @@ function renderProducts() {
               <div class="product-image ">
                 <a href="/products/${p.id}">
                   <img
-                    src="${escapeHtml(p.image)}"
+                    src="${escapeHtml(sizedImage(p.image))}"
                     alt="${escapeHtml(pName(p))}"
                     loading="lazy"
                     width="600"
@@ -954,7 +964,7 @@ function quickAdd(id) {
     /* HTML */ `
       <div class="detail">
         <div class="detail-gallery">
-          <img id="detail-main-image" src="${escapeHtml(p.image)}" alt="${escapeHtml(pName(p))}" />
+          <img id="detail-main-image" src="${escapeHtml(sizedImage(p.image, "m"))}" alt="${escapeHtml(pName(p))}" />
           <div class="gallery-thumbs">
             ${(p.images || [p.image])
               .map(
@@ -963,7 +973,7 @@ function quickAdd(id) {
                     aria-label="Photo ${i + 1}"
                     onclick="document.querySelector('#detail-main-image').src=this.querySelector('img').src"
                   >
-                    <img src="${escapeHtml(url)}" alt="${escapeHtml(pName(p))} ${i + 1}" />
+                    <img src="${escapeHtml(sizedImage(url))}" alt="${escapeHtml(pName(p))} ${i + 1}" />
                   </button>
                 `,
               )
@@ -1216,7 +1226,7 @@ function selectTone(button) {
   const main = getElement("#detail-main-image");
   if (plated) {
     // Ana fotoğraf diğer kaplamanın gerçek fotoğrafından boyanır.
-    main.dataset.srcOriginal = plated[0];
+    main.dataset.srcOriginal = sizedImage(plated[0], "m");
     main.dataset.tone = "";
     applyTone(main, tone, plated[1]);
   } else applyTone(main, tone, toneOfSrc(main) || group.dataset.base);
@@ -1249,14 +1259,14 @@ function selectCardTone(button, id) {
   if (real || tone === baseTone(p)) {
     img.classList.add("tone-fade");
     setTimeout(() => {
-      img.src = real || p.image;
+      img.src = sizedImage(real || p.image);
       img.dataset.srcOriginal = img.getAttribute("src");
       img.dataset.tone = tone;
       setTimeout(() => img.classList.remove("tone-fade"), 60);
     }, 180);
   } else {
     const plated = platedTintSource(p.images, tone);
-    img.dataset.srcOriginal = plated ? plated[0] : p.image;
+    img.dataset.srcOriginal = sizedImage(plated ? plated[0] : p.image);
     applyTone(img, tone, plated ? plated[1] : baseTone(p));
   }
   card.querySelectorAll('a[href^="/products/"]').forEach((a) => {
@@ -1316,14 +1326,14 @@ function renderProductPage() {
           .map(
             (url, i) => /* HTML */ `
               <button class="${i === 0 ? "active" : ""}" role="listitem" aria-label="${t("Photo", "Fotoğraf")} ${i + 1}" onclick="showProductImage(this)">
-                <img src="${escapeHtml(url)}" alt="" />
+                <img src="${escapeHtml(sizedImage(url))}" alt="" />
               </button>
             `,
           )
           .join("")}
       </div>
       <div class="pdp-main" onmousemove="zoomProduct(event, this)" onmouseleave="this.classList.remove('zoom')">
-        <img id="detail-main-image" src="${escapeHtml(images[0])}" alt="${escapeHtml(pName(p))}" />
+        <img id="detail-main-image" src="${escapeHtml(sizedImage(images[0], "m"))}" alt="${escapeHtml(pName(p))}" />
         <button class="pdp-fav ${saved ? "saved" : ""}" aria-pressed="${saved}" aria-label="${saved ? t("Remove from favorites", "Favorilerden çıkar") : t("Add to favorites", "Favorilere ekle")}" onclick="toggleFavorite(${p.id})">${HEART_SVG}</button>
       </div>
       <div class="pdp-info">
@@ -1403,9 +1413,10 @@ function zoomProduct(event, box) {
 function showProductImage(button) {
   const thumb = button.querySelector("img"),
     main = getElement("#detail-main-image");
-  main.dataset.srcOriginal = thumb.dataset.srcOriginal || thumb.getAttribute("src");
+  main.dataset.srcOriginal = sizedImage(thumb.dataset.srcOriginal || thumb.getAttribute("src"), "m");
   main.dataset.tone = thumb.dataset.tone || "";
-  main.src = thumb.src;
+  // Boyanmamış küçük resim için büyük fotoğrafın 1600 px kopyası açılır; boyanmışsa (blob) olduğu gibi.
+  main.src = thumb.src.startsWith("blob:") ? thumb.src : sizedImage(thumb.getAttribute("src"), "m");
   // Gerçek renk fotoğrafına tıklanınca renk butonu da o renge geçer.
   const m = (thumb.dataset.srcOriginal || thumb.getAttribute("src") || "").match(/-(silver|gold|rose)-fit\.jpg$/);
   const toneButton = m && document.querySelector(`.pdp-tones button[data-tone="${m[1]}"]`);
@@ -1757,7 +1768,7 @@ function searchProducts(q) {
 function searchCard(p) {
   return /* HTML */ `
     <button class="search-card" onclick="pickSearchProduct(${p.id})">
-      <img src="${escapeHtml(p.image)}" alt="" loading="lazy" />
+      <img src="${escapeHtml(sizedImage(p.image))}" alt="" loading="lazy" />
       <strong translate="no">${escapeHtml(pName(p))}</strong>
       <span>${escapeHtml(cardMeta(p))}</span>
     </button>
@@ -1855,7 +1866,7 @@ function renderFavoritesPage() {
         <article>
           <div class="product-image ">
             <a href="/products/${p.id}">
-              <img src="${escapeHtml(p.image)}" alt="${escapeHtml(pName(p))}" loading="lazy" />
+              <img src="${escapeHtml(sizedImage(p.image))}" alt="${escapeHtml(pName(p))}" loading="lazy" />
               ${hoverImage(p)}
             </a>
             <button class="favorite saved" aria-label="${t("Remove from favorites", "Favorilerden çıkar")}" onclick="toggleFavorite(${p.id})">♥</button>
@@ -1896,7 +1907,7 @@ function renderCartPage() {
                 return /* HTML */ `
                   <div class="cart-row">
                     <a class="cart-thumb" href="/products/${p.id}">
-                      <img src="${escapeHtml((x.color && realTonePhoto(p.images, x.color)) || p.image)}" alt="${escapeHtml(pName(p))}" ${x.color && x.color !== baseTone(p) && !realTonePhoto(p.images, x.color) ? `data-cart-tone="${escapeHtml(x.color)}" data-cart-base="${baseTone(p)}"` : ""} />
+                      <img src="${escapeHtml(sizedImage((x.color && realTonePhoto(p.images, x.color)) || p.image))}" alt="${escapeHtml(pName(p))}" ${x.color && x.color !== baseTone(p) && !realTonePhoto(p.images, x.color) ? `data-cart-tone="${escapeHtml(x.color)}" data-cart-base="${baseTone(p)}"` : ""} />
                     </a>
                     <div class="cart-info">
                       <span class="meta">${escapeHtml(cardMeta(p))}</span>
@@ -2410,7 +2421,7 @@ function startFeatureSlides() {
 const carouselCard = (p) => /* HTML */ `
   <article class="carousel-card" data-cat="${escapeHtml(p.category || "")}">
     <a href="/products/${p.id}">
-      <span class="carousel-image "><img src="${escapeHtml(p.image)}" alt="${escapeHtml(pName(p))}" loading="lazy" onload="fitCarouselImage(this)" />${hoverImage(p)}</span>
+      <span class="carousel-image "><img src="${escapeHtml(sizedImage(p.image))}" alt="${escapeHtml(pName(p))}" loading="lazy" onload="fitCarouselImage(this)" />${hoverImage(p)}</span>
       <strong translate="no">${escapeHtml(pName(p))}</strong>
       <span class="meta">${escapeHtml(cardMeta(p))}</span>
       <span class="price">${productPrice(p)}</span>
@@ -2631,7 +2642,7 @@ function showPicks(tab) {
         .map(
           (p) => /* HTML */ `
             <a class="picks-card" href="/products/${p.id}">
-              <span class="picks-image"><img src="${escapeHtml(p.image)}" alt="${escapeHtml(pName(p))}" loading="lazy" /></span>
+              <span class="picks-image"><img src="${escapeHtml(sizedImage(p.image))}" alt="${escapeHtml(pName(p))}" loading="lazy" /></span>
               <strong translate="no">${escapeHtml(pName(p))}</strong>
               <span class="price">${productPrice(p)}</span>
             </a>

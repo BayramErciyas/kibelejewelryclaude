@@ -12,6 +12,7 @@
 - Dosyanın en altına rastgele kod ekleme. Sayfa açılınca çalışması gereken çağrılar yalnızca "5. Başlatıcılar" bölgesine eklenir; bu bölge her zaman dosyanın sonunda kalır.
 - Alt bölgeler `// #region N.M Başlık` ile açılıp `// #endregion` ile kapanır; açılış ve kapanış sayısı eşit kalmalı.
 - Okunabilirlik düzenlemelerinde çalışma mantığı, değişken ve fonksiyon isimleri değiştirilmez.
+- Ürün fotoğrafı gösteren her `<img>` adresi `sizedImage(url)` (kart, 720 px) ya da `sizedImage(url, "m")` (ürün sayfası, 1600 px) ile yazılır; asıl 2048 px dosyalar doğrudan gösterilmez. Kopyaları `scripts/make-thumbs.mjs` üretir (yayında otomatik).
 - Ürün kartları ve butonlar şablon HTML'deki `onclick="fonksiyon(...)"` çağrılarıyla çalışır; bu fonksiyonlar global (üst düzey `function`) kalmalıdır. Kart başına `addEventListener` yazılmaz.
 - Yorumlar Türkçe ve kısa; görünen metinler `t("English", "Türkçe")` veya `data-en` / `data-tr` ile iki dilli yazılır.
 

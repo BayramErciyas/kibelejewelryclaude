@@ -32,7 +32,18 @@ const run = (cmd, args) => {
   if (r.status !== 0) process.exit(r.status ?? 1);
 };
 
-if (!process.argv.includes("--no-build")) run(process.execPath, ["scripts/run-framework.mjs", "build"]);
+if (!process.argv.includes("--no-build")) {
+  // Sitede gösterilen küçük fotoğraf kopyaları (public/assets/s, public/assets/m); yalnızca yeni/değişenler üretilir.
+  run(process.execPath, ["scripts/make-thumbs.mjs"]);
+  run(process.execPath, ["scripts/run-framework.mjs", "build"]);
+}
+
+// TARAYICI ÖNBELLEĞİ: fotoğraflar 1 gün tarayıcıda saklanır (sonra 1 hafta arka planda yenilenir).
+// Aynı adla değiştirilen bir fotoğraf ziyaretçide en geç 1 gün sonra yenilenir.
+const headersPath = path.join(root, "dist/client/_headers");
+const assetCache = "\n/assets/*\n  Cache-Control: public, max-age=86400, stale-while-revalidate=604800\n";
+const headers = fs.existsSync(headersPath) ? fs.readFileSync(headersPath, "utf8") : "";
+if (!headers.includes("/assets/*")) fs.writeFileSync(headersPath, headers + assetCache);
 
 const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
 config.name = config.topLevelName = PRODUCTION.workerName;
