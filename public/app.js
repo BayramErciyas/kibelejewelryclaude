@@ -810,7 +810,20 @@ function renderProducts() {
   // Altın sayfalarında sekmeler altın alt bölümlerine gider (ör. Yüzükler → /collections/gold-rings).
   const GOLD_LINKS = { All: "gold", Rings: "gold-rings", Necklaces: "gold-necklaces", Earrings: "gold-earrings", Bracelets: "gold-bracelets" };
   const tabLinks = defaultMaterial === "Gold" && !defaultSeries ? GOLD_LINKS : categoryLinks;
-  getElement("#tabs").innerHTML = (menTabs ? ["All", "Necklaces", "Rings", "Bracelets"] : ["All", "Rings", "Necklaces", "Earrings", "Bracelets"])
+  // Kapadokya sayfalarında sekmeler seri alt başlıklarıdır: Tüm Kapadokya · Balon.
+  const CAPPADOCIA_TABS = [
+    { series: "cappadocia", slug: "cappadocia", en: "All Cappadocia", tr: "Tüm Kapadokya" },
+    { series: "balloon", slug: "cappadocia-balloon", en: "Balloon", tr: "Balon" },
+  ];
+  if (CAPPADOCIA_TABS.some((x) => x.series === defaultSeries))
+    getElement("#tabs").innerHTML = CAPPADOCIA_TABS.map(
+      (x) => /* HTML */ `
+        <a class="${defaultSeries === x.series ? "active" : ""}" aria-current="${defaultSeries === x.series ? "page" : "false"}" href="/collections/${x.slug}">
+          ${t(x.en, x.tr)}
+        </a>
+      `,
+    ).join("");
+  else getElement("#tabs").innerHTML = (menTabs ? ["All", "Necklaces", "Rings", "Bracelets"] : ["All", "Rings", "Necklaces", "Earrings", "Bracelets"])
     .map(
       (c, i) => /* HTML */ `
         <a
@@ -1464,7 +1477,7 @@ async function shareProduct() {
 if (typeof location !== "undefined" && document.documentElement?.dataset)
   document.documentElement.dataset.path = location.pathname.replace(/\/+$/, "") || "/";
 // Atasay ölçülerindeki geniş koleksiyon düzeni (sağ/sol %9,94, satırda 4 kare kutu) bu sayfalarda kullanılır.
-const WIDE_LAYOUT_PAGES = ["all", "rings", "necklaces", "earrings", "bracelets", "gold", "silver", "gemstones", "cappadocia", "men", "men-necklaces", "men-rings", "men-bracelets"];
+const WIDE_LAYOUT_PAGES = ["all", "rings", "necklaces", "earrings", "bracelets", "gold", "silver", "gemstones", "cappadocia", "cappadocia-balloon", "men", "men-necklaces", "men-rings", "men-bracelets"];
 if (typeof location !== "undefined" && document.documentElement?.dataset && WIDE_LAYOUT_PAGES.some((slug) => location.pathname.replace(/\/+$/, "") === "/collections/" + slug))
   document.documentElement.dataset.wideLayout = "";
 // Yüzük kartları: fotoğrafın kenar rengini okuyup küçültülmüş yüzüğün etrafındaki boşluğa verir (dosya değişmez).
