@@ -140,6 +140,12 @@ const SORT_OPTIONS = [
 const EARRING_SIZE_ORDER = [
   65, 62, 71, 105, 103, 104, 70, 69, 66, 67, 63, 64, 88, 89, 86, 87, 90, 106, 109, 113, 111, 112, 68, 84, 114, 97, 100, 77, 101, 98, 91, 85, 82, 72, 102, 73, 110, 78, 95, 92, 93, 94, 99, 107, 74, 76, 75, 80, 79, 96, 83, 81, 5, 1,
 ];
+// YÜZÜK SIRASI: "Önerilen ürünler" sıralamasında yüzükler taş boyuna göre küçükten büyüğe (fotoğraflardan tahmin:
+// ana taşın yüzük genişliğine oranı). Ana taşı olmayan pavé (ufak taşlı) yüzükler en başta. Yeni yüzük eklenince
+// id'sini uygun yere yazın; listede olmayan yüzükler (erkek yüzükleri dahil) en başta, kendi sıralarıyla görünür.
+const RING_SIZE_ORDER = [
+  331, 332, 327, 326, 333, 329, 330, 328, 372, 364, 361, 360, 371, 357, 358, 368, 370, 369, 365, 363, 366, 367, 359, 362, 124, 389, 355, 347, 346, 386, 123, 270, 273, 116, 351, 125, 341, 391, 269, 384, 115, 275, 354, 392, 339, 271, 353, 272, 348, 387, 343, 393, 345, 350, 127, 277, 336, 344, 352, 356, 373, 378, 388, 278, 279, 280, 120, 342, 349, 375, 383, 274, 379, 118, 121, 119, 117, 276, 340, 376, 382, 390, 288, 285, 287, 122, 337, 380, 381, 377, 338, 281, 335, 284, 374, 126, 286, 385, 283, 334, 282,
+];
 const chosenFilters = Object.fromEntries(FILTER_GROUPS.map((g) => [g.key, new Set()]));
 const openFilterGroups = new Set();
 const passesGroups = (p, skip) =>
@@ -790,6 +796,10 @@ function renderProducts() {
   if (sortBy === "new") list.sort((a, b) => b.id - a.id);
   else if (sortBy === "featured" && category === "Earrings") {
     const rank = (p) => EARRING_SIZE_ORDER.indexOf(p.id);
+    list.sort((a, b) => rank(a) - rank(b));
+  }
+  else if (sortBy === "featured" && category === "Rings") {
+    const rank = (p) => RING_SIZE_ORDER.indexOf(p.id);
     list.sort((a, b) => rank(a) - rank(b));
   }
   else if (sortBy !== "featured") list.sort((a, b) => (sortBy === "low" ? tryPrice(a) - tryPrice(b) : tryPrice(b) - tryPrice(a)));
