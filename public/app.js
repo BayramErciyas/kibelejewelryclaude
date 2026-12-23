@@ -383,6 +383,7 @@ const GIFT_NOTES = {
   473: ["Pure, bold colour that commands the room", "Odaya hükmeden saf ve cesur bir renk"],
   474: ["A round glow that pulls every gaze her way", "Tüm bakışları ona çeken yuvarlak bir ışıltı"],
   475: ["A heart whose light turns every head", "Kalbinin ışığı her bakışı ona çeksin"],
+  476: ["A cascade of green that makes her the moment", "Yeşil bir ışık yağmuru, anın yıldızı o"],
 };
 // Yedek: kendi satırı henüz yazılmamış yeni bir kolyeye bu havuzdan ürün numarasına göre bir satır düşer.
 const GIFT_LINES = [
