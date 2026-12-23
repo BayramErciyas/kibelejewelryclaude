@@ -363,6 +363,7 @@ const GIFT_NOTES = {
   453: ["A heart that catches every eye", "Bakışları üzerine toplayan bir kalp"],
   454: ["Quietly elegant, impossible to miss", "Sessizce zarif, gözden kaçmayan bir ışıltı"],
   455: ["Turning heads wherever she goes", "Gittiği her yerde başları çeviren bir ışık"],
+  456: ["Every step a sparkle, every glance on her", "Her adımda bir pırıltı, her bakış onda"],
 };
 // Yedek: kendi satırı henüz yazılmamış yeni bir kolyeye bu havuzdan ürün numarasına göre bir satır düşer.
 const GIFT_LINES = [
