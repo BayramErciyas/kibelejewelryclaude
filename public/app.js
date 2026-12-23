@@ -164,13 +164,28 @@ function showMoreProducts() {
   getElement("#products").children[first]?.querySelector("a")?.focus({ preventScroll: true });
 }
 let filteredCount = 0;
-// HEDİYE NOTU: Ürün sayfasında taş satırı ile ölçü arasında kalp + hediye kutusu satırları gösterilen ürünler.
+// HEDİYE NOTU: Ürün sayfasında taş satırı ile ölçü arasında kalp + hediye kutusu satırları (tüm kolyeler, bkz. giftNote).
 // Değer, kalbin yanındaki ilk satırdır [İngilizce, Türkçe]; ikinci satır her üründe "Ücretsiz hediye kutusu dahildir".
 const GIFT_NOTES = {
   445: ["A meaningful, heartfelt gift for your loved ones", "Sevdikleriniz için anlamlı ve sıcacık bir hediye"],
   442: ["A gift as light as a butterfly, straight from the heart", "Kelebek kadar zarif, kalpten bir hediye"],
   441: ["A gift whose sparkle touches the heart", "Işıltısıyla kalbe dokunan bir hediye"],
 };
+// Tüm kolyeler: özel satırı olmayan kolyeye bu havuzdan ürün numarasına göre bir satır düşer.
+const GIFT_LINES = [
+  ["A gift that speaks from the heart", "Kalbinizden geçenleri anlatan bir hediye"],
+  ["A sparkle they will carry every day", "Her gün yanında taşıyacağı bir ışıltı"],
+  ["A gift worth remembering", "Hatırlanmaya değer bir hediye"],
+  ["A shining way to say I love you", "Seni seviyorum demenin ışıltılı hali"],
+  ["A gift that makes every moment special", "Her anı özel kılan bir hediye"],
+  ["Elegance from the heart for those you love", "Sevdiklerinize kalpten bir zarafet"],
+  ["A sparkle as precious as your memories", "Anılarınız kadar değerli bir ışıltı"],
+  ["The most beautiful way to show you care", "Önemsediğinizi göstermenin en güzel yolu"],
+  ["A gift that shines like a smile", "Bir gülümseme kadar parlak bir hediye"],
+  ["A timeless gift full of love", "Sevgi dolu, zamansız bir hediye"],
+  ["A small gift with a big meaning", "Küçük bir hediye, büyük bir anlam"],
+  ["A gift that lights up their heart", "Kalbini aydınlatacak bir hediye"],
+];
 // #endregion
 // #region 2. Yardımcılar (Helpers): ad, malzeme, fiyat, dil, bilgi pencereleri, adres durumu, ölçüm
 // #region 2.1 Ad, malzeme, para birimi ve fiyat yardımcıları
@@ -261,6 +276,8 @@ const hoverImage = () => "";
 const TONE_TITLE_END = / · (Gümüş|Silver|Altın kaplama|Gold plated|Rose kaplama|Rose gold plated)$/;
 const toneTitleSuffix = (tone) =>
   ({ silver: t(" · Silver", " · Gümüş"), gold: t(" · Gold plated", " · Altın kaplama"), rose: t(" · Rose gold plated", " · Rose kaplama") })[tone];
+// HEDİYE NOTU SATIRI: Ürüne özel satır varsa o, yoksa kolyelerde havuzdan bir satır; diğer ürünlerde not yok.
+const giftNote = (p) => GIFT_NOTES[p.id] || (p.category === "Necklaces" ? GIFT_LINES[p.id % GIFT_LINES.length] : null);
 // #endregion
 // #region 2.2 Bilgi pencereleri ve dil
 // BİLGİ PENCERELERİ VE DİL: Görünen metinler burada düzenlenebilir.
@@ -1370,12 +1387,12 @@ function renderProductPage() {
         <h1 translate="no">${escapeHtml(pName(p))}</h1>
         <p class="pdp-sub">${escapeHtml([materialLabel(p), pStone(p)].filter(Boolean).join(" | "))}</p>
         <div class="pdp-price" data-id="${p.id}">${productPrice(p)}</div>
-        ${GIFT_NOTES[p.id]
+        ${giftNote(p)
           ? /* HTML */ `
               <ul class="pdp-gift">
                 <li>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-7.6-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.6 2.6c0 5.5-7.6 10.1-7.6 10.1Z"/></svg>
-                  ${t(...GIFT_NOTES[p.id])}
+                  ${t(...giftNote(p))}
                 </li>
                 <li>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8.5" width="17" height="4" rx=".6"/><path d="M5 12.5v8h14v-8M12 8.5v12M12 8.5c-1.2-3.6-5.4-4.4-5.4-1.6 0 1.6 3 1.6 5.4 1.6Zm0 0c1.2-3.6 5.4-4.4 5.4-1.6 0 1.6-3 1.6-5.4 1.6Z"/></svg>
