@@ -360,6 +360,8 @@ const GIFT_NOTES = {
   450: ["All the colours of life, with them", "Hayatının tüm renkleri onunla"],
   451: ["All eyes turn to her when she walks in", "Girdiği her ortamda tüm gözler onda"],
   452: ["A light that steals the spotlight", "Işığıyla ilgi odağı olsun"],
+  453: ["A heart that catches every eye", "Bakışları üzerine toplayan bir kalp"],
+  454: ["Quietly elegant, impossible to miss", "Sessizce zarif, gözden kaçmayan bir ışıltı"],
 };
 // Yedek: kendi satırı henüz yazılmamış yeni bir kolyeye bu havuzdan ürün numarasına göre bir satır düşer.
 const GIFT_LINES = [
