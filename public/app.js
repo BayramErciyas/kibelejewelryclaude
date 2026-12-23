@@ -169,6 +169,7 @@ let filteredCount = 0;
 const GIFT_NOTES = {
   445: ["A meaningful, heartfelt gift for your loved ones", "Sevdikleriniz için anlamlı ve sıcacık bir hediye"],
   442: ["A gift as light as a butterfly, straight from the heart", "Kelebek kadar zarif, kalpten bir hediye"],
+  441: ["A gift whose sparkle touches the heart", "Işıltısıyla kalbe dokunan bir hediye"],
 };
 // #endregion
 // #region 2. Yardımcılar (Helpers): ad, malzeme, fiyat, dil, bilgi pencereleri, adres durumu, ölçüm
