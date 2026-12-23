@@ -364,6 +364,9 @@ const GIFT_NOTES = {
   454: ["Quietly elegant, impossible to miss", "Sessizce zarif, gözden kaçmayan bir ışıltı"],
   455: ["Turning heads wherever she goes", "Gittiği her yerde başları çeviren bir ışık"],
   456: ["Every step a sparkle, every glance on her", "Her adımda bir pırıltı, her bakış onda"],
+  457: ["A single drop that lights up the room", "Odayı aydınlatan tek bir damla"],
+  458: ["Blooming at the centre of every gaze", "Her bakışın ortasında açan bir çiçek"],
+  459: ["Made to shine in every crowd", "Her kalabalıkta parlamak için"],
 };
 // Yedek: kendi satırı henüz yazılmamış yeni bir kolyeye bu havuzdan ürün numarasına göre bir satır düşer.
 const GIFT_LINES = [
