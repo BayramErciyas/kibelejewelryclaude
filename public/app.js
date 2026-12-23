@@ -358,6 +358,8 @@ const GIFT_NOTES = {
   448: ["Let spring bloom in their heart", "Kalbinde bahar açsın"],
   449: ["Like a rainbow after the rain", "Yağmurdan sonra çıkan gökkuşağı gibi"],
   450: ["All the colours of life, with them", "Hayatının tüm renkleri onunla"],
+  451: ["All eyes turn to her when she walks in", "Girdiği her ortamda tüm gözler onda"],
+  452: ["A light that steals the spotlight", "Işığıyla ilgi odağı olsun"],
 };
 // Yedek: kendi satırı henüz yazılmamış yeni bir kolyeye bu havuzdan ürün numarasına göre bir satır düşer.
 const GIFT_LINES = [
