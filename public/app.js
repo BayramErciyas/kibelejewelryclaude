@@ -372,6 +372,8 @@ const GIFT_NOTES = {
   462: ["The quiet star of every evening", "Her akşamın sessiz yıldızı"],
   463: ["Two lights together, impossible to overlook", "İki ışık bir arada, görmezden gelinemez"],
   464: ["A dazzling entrance in every room", "Girdiği her odada göz kamaştıran bir giriş"],
+  465: ["The sea's deepest blue, all eyes on her", "Denizin en derin mavisi, tüm gözler onda"],
+  466: ["A splash of lagoon colour that stops every gaze", "Her bakışı durduran bir lagün rengi"],
 };
 // Yedek: kendi satırı henüz yazılmamış yeni bir kolyeye bu havuzdan ürün numarasına göre bir satır düşer.
 const GIFT_LINES = [
