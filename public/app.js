@@ -370,6 +370,7 @@ const GIFT_NOTES = {
   460: ["A bold colour no one can look away from", "Kimsenin gözünü alamadığı cesur bir renk"],
   461: ["One drop of colour, and every eye follows", "Tek bir renk damlası, peşinden tüm bakışlar"],
   462: ["The quiet star of every evening", "Her akşamın sessiz yıldızı"],
+  463: ["Two lights together, impossible to overlook", "İki ışık bir arada, görmezden gelinemez"],
 };
 // Yedek: kendi satırı henüz yazılmamış yeni bir kolyeye bu havuzdan ürün numarasına göre bir satır düşer.
 const GIFT_LINES = [
