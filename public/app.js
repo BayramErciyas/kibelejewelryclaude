@@ -2921,43 +2921,11 @@ function closePicks() {
 }
 document.addEventListener("keydown", (e) => e.key === "Escape" && closePicks());
 // #endregion
-// #region 4.9 Zultanit videosu
-// ZULTANİT VİDEOSU: beyaz zeminli videoyu krem banda karıştırır. Video gizli oynar; her kare
-// banttaki krem renk üzerine "multiply" ile tuvale çizilir (beyaz → krem, taş aynen kalır). Tüm tarayıcılarda çalışır.
-function startBrandVideo() {
-  const box = getElement(".brand-video");
-  const video = typeof box?.querySelector === "function" ? box.querySelector("video") : null;
-  if (!video || typeof video.play !== "function") return;
-  const canvas = document.createElement("canvas");
-  canvas.setAttribute("aria-hidden", "true");
-  box.append(canvas);
-  const ctx = canvas.getContext("2d");
-  const cream = getComputedStyle(box.closest("section") || document.body).backgroundColor;
-  const draw = () => {
-    if (video.videoWidth) {
-      const w = Math.min(video.videoWidth, 1280);
-      const h = Math.round((w * video.videoHeight) / video.videoWidth);
-      if (canvas.width !== w) { canvas.width = w; canvas.height = h; }
-      ctx.globalCompositeOperation = "source-over";
-      ctx.fillStyle = cream;
-      ctx.fillRect(0, 0, w, h);
-      ctx.globalCompositeOperation = "multiply";
-      ctx.drawImage(video, 0, 0, w, h);
-      box.classList.add("is-canvas");
-    }
-    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(draw);
-    else requestAnimationFrame(draw);
-  };
-  video.play?.().catch(() => {});
-  draw();
-}
-// #endregion
 // #endregion
 // #region 5. Başlatıcılar (Init): sayfa açılınca çalışan ilk adımlar; her zaman dosyanın en sonunda kalır
 initializePageFilters();
 renderPageExtras();
 initReveal();
 startFeatureSlides();
-startBrandVideo();
 initCookieConsent();
 // #endregion

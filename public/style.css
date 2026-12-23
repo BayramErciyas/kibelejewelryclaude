@@ -5566,6 +5566,15 @@ html[lang="en"] .nav-lang [data-lang="en"] {
 .brand-intro + .pure-carousel {
   margin-top: 1cm;
 }
+/* Zultanit videosu kaldırıldı: bant metnin altında kapanır, alttaki bölümler yukarı çıkar. */
+.brand-intro {
+  padding-bottom: 32px;
+}
+@media (max-width: 760px) {
+  .brand-intro {
+    padding-bottom: 24px;
+  }
+}
 
 /* ===== ANA SAYFA SON DOKUNUŞLAR (düzen ve kalite) ===== */
 /* 1) Bölümler arası beyaz boşluklar eşit: kayan görselin üstü ve altı 60px. */
