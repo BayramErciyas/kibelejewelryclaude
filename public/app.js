@@ -377,6 +377,7 @@ const GIFT_NOTES = {
   467: ["A deep green spark that draws every eye", "Tüm bakışları kendine çeken derin yeşil bir kıvılcım"],
   468: ["A swaying light that catches the room", "Salındıkça odadaki bakışları yakalayan ışık"],
   469: ["An emerald-green glow that turns every head", "Her başı kendine çeviren zümrüt yeşili bir parıltı"],
+  470: ["A small circle of light at the centre of attention", "İlgi odağında küçük bir ışık halkası"],
 };
 // Yedek: kendi satırı henüz yazılmamış yeni bir kolyeye bu havuzdan ürün numarasına göre bir satır düşer.
 const GIFT_LINES = [
