@@ -381,6 +381,7 @@ const GIFT_NOTES = {
   471: ["Elegance framed in light, admired by all", "Işıkla çerçevelenmiş, hayranlık uyandıran zarafet"],
   472: ["A graceful drop of green, the star of the night", "Gecenin yıldızı olan zarif bir yeşil damla"],
   473: ["Pure, bold colour that commands the room", "Odaya hükmeden saf ve cesur bir renk"],
+  474: ["A round glow that pulls every gaze her way", "Tüm bakışları ona çeken yuvarlak bir ışıltı"],
 };
 // Yedek: kendi satırı henüz yazılmamış yeni bir kolyeye bu havuzdan ürün numarasına göre bir satır düşer.
 const GIFT_LINES = [
