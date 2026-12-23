@@ -379,6 +379,7 @@ const GIFT_NOTES = {
   469: ["An emerald-green glow that turns every head", "Her başı kendine çeviren zümrüt yeşili bir parıltı"],
   470: ["A small circle of light at the centre of attention", "İlgi odağında küçük bir ışık halkası"],
   471: ["Elegance framed in light, admired by all", "Işıkla çerçevelenmiş, hayranlık uyandıran zarafet"],
+  472: ["A graceful drop of green, the star of the night", "Gecenin yıldızı olan zarif bir yeşil damla"],
 };
 // Yedek: kendi satırı henüz yazılmamış yeni bir kolyeye bu havuzdan ürün numarasına göre bir satır düşer.
 const GIFT_LINES = [
