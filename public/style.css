@@ -4760,6 +4760,31 @@ body.filter-lock {
   font-size: 24px;
   margin: 0 0 30px;
 }
+/* Hediye notu (yalnızca GIFT_NOTE_IDS ürünleri): küçük ince çizgili ikon + kısa metin */
+.pdp-gift {
+  list-style: none;
+  margin: -8px 0 24px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pdp-gift li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pdp-gift svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
 .pdp-size {
   margin: 0 0 20px;
 }

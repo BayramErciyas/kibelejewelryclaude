@@ -164,6 +164,8 @@ function showMoreProducts() {
   getElement("#products").children[first]?.querySelector("a")?.focus({ preventScroll: true });
 }
 let filteredCount = 0;
+// HEDİYE NOTU: Ürün sayfasında taş satırı ile ölçü arasında kalp + hediye kutusu satırları gösterilen ürünler.
+const GIFT_NOTE_IDS = [445];
 // #endregion
 // #region 2. Yardımcılar (Helpers): ad, malzeme, fiyat, dil, bilgi pencereleri, adres durumu, ölçüm
 // #region 2.1 Ad, malzeme, para birimi ve fiyat yardımcıları
@@ -1363,6 +1365,20 @@ function renderProductPage() {
         <h1 translate="no">${escapeHtml(pName(p))}</h1>
         <p class="pdp-sub">${escapeHtml([materialLabel(p), pStone(p)].filter(Boolean).join(" | "))}</p>
         <div class="pdp-price" data-id="${p.id}">${productPrice(p)}</div>
+        ${GIFT_NOTE_IDS.includes(p.id)
+          ? /* HTML */ `
+              <ul class="pdp-gift">
+                <li>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-7.6-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.6 2.6c0 5.5-7.6 10.1-7.6 10.1Z"/></svg>
+                  ${t("A meaningful, heartfelt gift for your loved ones", "Sevdikleriniz için anlamlı ve sıcacık bir hediye")}
+                </li>
+                <li>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8.5" width="17" height="4" rx=".6"/><path d="M5 12.5v8h14v-8M12 8.5v12M12 8.5c-1.2-3.6-5.4-4.4-5.4-1.6 0 1.6 3 1.6 5.4 1.6Zm0 0c1.2-3.6 5.4-4.4 5.4-1.6 0 1.6-3 1.6-5.4 1.6Z"/></svg>
+                  ${t("Free gift box included", "Ücretsiz hediye kutusu dahildir")}
+                </li>
+              </ul>
+            `
+          : ""}
         ${hasTones(p)
           ? /* HTML */ `
               <div class="pdp-tones" role="group" aria-label="${t("Colour", "Renk")}" data-base="${baseTone(p)}">
