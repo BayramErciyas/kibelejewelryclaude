@@ -374,6 +374,7 @@ const GIFT_NOTES = {
   464: ["A dazzling entrance in every room", "Girdiği her odada göz kamaştıran bir giriş"],
   465: ["The sea's deepest blue, all eyes on her", "Denizin en derin mavisi, tüm gözler onda"],
   466: ["A splash of lagoon colour that stops every gaze", "Her bakışı durduran bir lagün rengi"],
+  467: ["A deep green spark that draws every eye", "Tüm bakışları kendine çeken derin yeşil bir kıvılcım"],
 };
 // Yedek: kendi satırı henüz yazılmamış yeni bir kolyeye bu havuzdan ürün numarasına göre bir satır düşer.
 const GIFT_LINES = [
