@@ -367,6 +367,7 @@ const GIFT_NOTES = {
   457: ["A single drop that lights up the room", "Odayı aydınlatan tek bir damla"],
   458: ["Blooming at the centre of every gaze", "Her bakışın ortasında açan bir çiçek"],
   459: ["Made to shine in every crowd", "Her kalabalıkta parlamak için"],
+  460: ["A bold colour no one can look away from", "Kimsenin gözünü alamadığı cesur bir renk"],
 };
 // Yedek: kendi satırı henüz yazılmamış yeni bir kolyeye bu havuzdan ürün numarasına göre bir satır düşer.
 const GIFT_LINES = [
