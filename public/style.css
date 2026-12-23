@@ -4766,18 +4766,18 @@ body.filter-lock {
   margin: -8px 0 24px;
   padding: 0;
   display: grid;
-  gap: 12px;
-  font-size: 26px;
+  gap: 10px;
+  font-size: 18px;
   color: var(--muted);
 }
 .pdp-gift li {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
 }
 .pdp-gift svg {
-  width: 30px;
-  height: 30px;
+  width: 20px;
+  height: 20px;
   flex: none;
   fill: none;
   stroke: currentColor;
