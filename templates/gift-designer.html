@@ -1,6 +1,6 @@
 <!-- HEDİYENİ TASARLA: Solda 12 bölmeli uç kutusu, ortada KİBELE kutusundaki zincir, sağda fiyat hesabı (public/app.js renderGiftDesigner). -->
-<p class="gd-intro" data-en="Pick pendants from the box; each one you tap is added to the necklace in the KİBELE box." data-tr="Kutudan kolye uçlarını seçin; dokunduğunuz her uç KİBELE kutusundaki kolyeye eklenir.">
-  Pick pendants from the box; each one you tap is added to the necklace in the KİBELE box.
+<p class="gd-intro" data-en="Open the KİBELE box, drag pendants onto the chain and close the lid when your gift is ready." data-tr="KİBELE kutusunu açın, kolye uçlarını zincire sürükleyin; hediyeniz hazır olunca kapağı kapatın.">
+  Open the KİBELE box, drag pendants onto the chain and close the lid when your gift is ready.
 </p>
 <div class="gd">
   <section class="gd-tray" aria-labelledby="gd-tray-title">
@@ -9,17 +9,35 @@
   </section>
   <section class="gd-box" aria-labelledby="gd-box-title">
     <h2 id="gd-box-title" class="visually-hidden" data-en="Your necklace" data-tr="Kolyeniz">Your necklace</h2>
-    <div class="gd-case">
-      <div class="gd-lid"><span class="gd-logo">KİBELE<small>JEWELRY ATELIER</small></span></div>
-      <div class="gd-tray-inner">
-        <svg class="gd-chain" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M8 6 Q50 112 92 6" />
-        </svg>
+    <!-- HEDİYE KUTUSU: Kapalı gelir; kurdeleye tıklanınca kurdele çözülür, kapak açılır, içte kolye görünür (openGiftBox). -->
+    <div id="gd-stage" class="gd-stage">
+      <div class="gd-inside">
+        <svg id="gd-chain" class="gd-chain" viewBox="0 0 400 360" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div id="gd-hung" class="gd-hung"></div>
-        <p id="gd-empty" class="gd-empty" data-en="Tap a pendant to add it" data-tr="Eklemek için bir uca dokunun">Tap a pendant to add it</p>
+        <p id="gd-empty" class="gd-empty" data-en="Drag a pendant onto the chain, or tap it" data-tr="Bir ucu zincire sürükleyin ya da dokunun">Drag a pendant onto the chain, or tap it</p>
       </div>
+      <button type="button" id="gd-lid" class="gd-lid" onclick="openGiftBox()" aria-label="Open the gift box">
+        <span class="gd-logo">KİBELE<small>JEWELRY ATELIER</small></span>
+        <span class="gd-band gd-band-v"></span>
+        <span class="gd-band gd-band-h"></span>
+        <svg class="gd-bow" viewBox="0 0 200 130" aria-hidden="true">
+          <defs>
+            <linearGradient id="gd-satin" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#f3dfb4" /><stop offset=".45" stop-color="#c9a464" /><stop offset=".7" stop-color="#e9cf98" /><stop offset="1" stop-color="#a9824a" />
+            </linearGradient>
+          </defs>
+          <path d="M92 66 C60 20 10 18 16 52 C20 84 64 82 92 66Z" fill="url(#gd-satin)" />
+          <path d="M108 66 C140 20 190 18 184 52 C180 84 136 82 108 66Z" fill="url(#gd-satin)" />
+          <path d="M94 72 L70 124 L84 118 L92 128 L100 76Z M106 72 L130 124 L116 118 L108 128 L100 76Z" fill="url(#gd-satin)" />
+          <rect x="88" y="56" width="24" height="22" rx="7" fill="url(#gd-satin)" stroke="#9c7a45" stroke-width="1" />
+        </svg>
+        <span class="gd-tag">Click</span>
+      </button>
     </div>
   </section>
+  <div class="gd-close-row">
+    <button type="button" id="gd-close" class="gd-close" onclick="closeGiftBox()" disabled>Close the lid</button>
+  </div>
   <aside class="gd-calc" aria-labelledby="gd-calc-title">
     <h2 id="gd-calc-title" data-en="Price calculator" data-tr="Fiyat hesabı">Price calculator</h2>
     <ul id="gd-lines" class="gd-lines"></ul>

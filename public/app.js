@@ -408,7 +408,12 @@ const GIFT_LINES = [
 // HEDİYENİ TASARLA: 12 bölmeli kutudaki kolye uçları (ürün numaraları; yakın çekimi olan kolyeler). En çok GIFT_MAX uç takılır.
 const GIFT_CHARM_IDS = [478, 479, 480, 481, 475, 477, 427, 474, 412, 442, 457, 443];
 const GIFT_MAX = 5;
+// Uçların zincire takıldığı nokta: kare fotoğrafta askının / üst kenarın yüksekliği (% olarak; yoksa 6).
+const GIFT_CHARM_TOPS = { 478: 9, 479: 8, 480: 1, 481: 1, 475: 3, 477: 7, 427: 37, 474: 2, 412: 26, 442: 5, 457: 26, 443: 9 };
 let giftPicks = [];
+let giftBoxOpen = false;
+// Kutudaki kolyenin zincir eğrisi (400×360 çizim alanı): kopça üstte, ortası aşağı sarkar.
+const GIFT_CURVE = [[40, -8], [62, 318], [338, 318], [360, -8]];
 // #endregion
 // #region 2. Yardımcılar (Helpers): ad, malzeme, fiyat, dil, bilgi pencereleri, adres durumu, ölçüm
 // #region 2.1 Ad, malzeme, para birimi ve fiyat yardımcıları
@@ -2966,66 +2971,299 @@ function renderGiftDesigner() {
   slots.innerHTML = giftCharms()
     .map(
       (p) => /* HTML */ `
-        <button type="button" class="gd-slot${p.stock === 0 ? " is-out" : ""}" onclick="addGiftCharm(${p.id})" ${p.stock === 0 ? "disabled" : ""}
+        <button type="button" class="gd-slot${p.stock === 0 ? " is-out" : ""}" onclick="giftSlotClick(${p.id})" onpointerdown="startGiftDrag(event, ${p.id})" ${p.stock === 0 ? "disabled" : ""}
           aria-label="${escapeHtml(t("Add", "Ekle") + ": " + pName(p))}" title="${escapeHtml(pName(p))}">
-          <img src="${escapeHtml(sizedImage(charmImage(p)))}" alt="" loading="lazy" />
+          <img src="${escapeHtml(sizedImage(charmImage(p)))}" alt="" loading="lazy" draggable="false" />
         </button>
       `,
     )
     .join("");
   renderGiftBox();
 }
-// Seçilen uçlar zincir eğrisi (M8 6 Q50 112 92 6) üzerinde ortadan yanlara dizilir; uca dokununca çıkarılır.
+// Eğri üzerindeki nokta ve yön (s: 0–1).
+function giftCurvePoint(s) {
+  const [a, b, c, d] = GIFT_CURVE, u = 1 - s;
+  const at = (k) => u ** 3 * a[k] + 3 * u * u * s * b[k] + 3 * u * s * s * c[k] + s ** 3 * d[k];
+  const dt = (k) => 3 * u * u * (b[k] - a[k]) + 6 * u * s * (c[k] - b[k]) + 3 * s * s * (d[k] - c[k]);
+  return { x: at(0), y: at(1), angle: (Math.atan2(dt(1), dt(0)) * 180) / Math.PI };
+}
+// GERÇEKÇİ ZİNCİR: Eğri boyunca eşit aralıklı halkalar; biri yüzden (oval halka), biri yandan (ince bakla) görünür.
+function drawGiftChain() {
+  const svg = getElement("#gd-chain");
+  if (!svg || svg.childElementCount) return;
+  const pts = [];
+  let prev = giftCurvePoint(0), run = 0;
+  for (let i = 1; i <= 2000; i++) {
+    const p = giftCurvePoint(i / 2000);
+    run += Math.hypot(p.x - prev.x, p.y - prev.y);
+    if (run >= 7.4) (pts.push(p), (run = 0));
+    prev = p;
+  }
+  const links = pts
+    .map((p, i) =>
+      i % 2
+        ? `<rect x="-5.4" y="-.95" width="10.8" height="1.9" rx=".95" fill="url(#gd-steel-edge)" stroke="#9a9a96" stroke-width=".35" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.angle.toFixed(1)})"/>`
+        : `<ellipse rx="5.2" ry="3.2" fill="none" stroke="url(#gd-steel)" stroke-width="1.7" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.angle.toFixed(1)})"/>`,
+    )
+    .join("");
+  svg.innerHTML = /* HTML */ `
+    <defs>
+      <linearGradient id="gd-steel" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ffffff" /><stop offset=".35" stop-color="#b8b8b4" /><stop offset=".6" stop-color="#f1f1ef" /><stop offset="1" stop-color="#8e8e8a" />
+      </linearGradient>
+      <linearGradient id="gd-steel-edge" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fbfbfa" /><stop offset=".5" stop-color="#b3b3af" /><stop offset="1" stop-color="#dededb" />
+      </linearGradient>
+      <filter id="gd-shadow" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="2.2" stdDeviation="1.4" flood-color="#5a4c3c" flood-opacity=".22" /></filter>
+    </defs>
+    <g filter="url(#gd-shadow)">${links}</g>
+  `;
+}
+// Kurdele çözülür, kapak açılır; uç kutusundan seçim yapılınca kutu kendiliğinden açılır.
+function openGiftBox() {
+  const stage = getElement("#gd-stage");
+  if (!stage || giftBoxOpen) return;
+  giftBoxOpen = true;
+  drawGiftChain();
+  stage.classList.add("is-untie");
+  setTimeout(() => (stage.classList.add("is-open"), renderGiftBox()), 650);
+  getElement("#gd-lid")?.setAttribute("tabindex", "-1");
+}
+// KAPAĞI KAPAT: Kapak geri iner, kurdele yeniden bağlanır; hediye hazır olunca "Sepete ekle" öne çıkar.
+function closeGiftBox() {
+  const stage = getElement("#gd-stage");
+  if (!stage || !giftBoxOpen || stage.classList.contains("is-closing")) return;
+  stage.classList.add("is-closing");
+  setTimeout(() => {
+    stage.classList.remove("is-open", "is-closing");
+    setTimeout(() => stage.classList.remove("is-untie"), 80);
+    giftBoxOpen = false;
+    getElement("#gd-lid")?.removeAttribute("tabindex");
+    if (giftPicks.length) {
+      showToast(t("Your gift is ready — add it to your bag.", "Hediyeniz hazır, sepete ekleyebilirsiniz."));
+      getElement("#gd-add")?.classList.add("is-ready");
+      setTimeout(() => getElement("#gd-add")?.classList.remove("is-ready"), 2600);
+    }
+    renderGiftBox();
+  }, 1000);
+}
+// Uçlar zincirde s konumunda (0–1) durur; birbirine en az GIFT_GAP uzaklıkta, zincirin görünen alt kısmında.
+const GIFT_GAP = 0.075, GIFT_S_MIN = 0.14, GIFT_S_MAX = 0.86;
+let giftKey = 0, giftSwing = null, giftSuppressClick = false, giftDrag = null;
+function settleGiftPicks(fixedKey) {
+  giftPicks.sort((a, b) => a.s - b.s || (a.key === fixedKey ? -1 : 1));
+  for (let i = 1; i < giftPicks.length; i++) giftPicks[i].s = Math.max(giftPicks[i].s, giftPicks[i - 1].s + GIFT_GAP);
+  const over = (giftPicks.at(-1)?.s || 0) - GIFT_S_MAX;
+  if (over > 0) giftPicks.forEach((x) => (x.s -= over));
+  for (let i = giftPicks.length - 2; i >= 0; i--) giftPicks[i].s = Math.min(giftPicks[i].s, giftPicks[i + 1].s - GIFT_GAP);
+  const under = GIFT_S_MIN - (giftPicks[0]?.s ?? GIFT_S_MIN);
+  if (under > 0) giftPicks.forEach((x) => (x.s += under));
+}
+// Dokunarak eklenen uç, ortaya en yakın boş yere takılır.
+function freeGiftSpot() {
+  let best = 0.5, bestGap = -1;
+  for (let s = 0.2; s <= 0.8001; s += 0.01) {
+    const gap = Math.min(1, ...giftPicks.map((x) => Math.abs(x.s - s)));
+    if (gap > bestGap + 1e-6 || (Math.abs(gap - bestGap) < 1e-6 && Math.abs(s - 0.5) < Math.abs(best - 0.5))) (best = s), (bestGap = gap);
+  }
+  return best;
+}
+// Zincirin ekrandaki yeri: çizim birimi (400×360) ↔ ekran noktası.
+const giftChainRect = () => getElement("#gd-chain").getBoundingClientRect();
+function giftScreenPoint(s) {
+  const r = giftChainRect(), p = giftCurvePoint(s);
+  return { x: r.left + (p.x / 400) * r.width, y: r.top + (p.y / 360) * r.height };
+}
+function nearestGiftS(x, y) {
+  const r = giftChainRect(), ux = ((x - r.left) / r.width) * 400, uy = ((y - r.top) / r.height) * 360;
+  let best = 0.5, d = Infinity;
+  for (let s = GIFT_S_MIN; s <= GIFT_S_MAX + 1e-9; s += 0.005) {
+    const p = giftCurvePoint(s), dd = (p.x - ux) ** 2 + (p.y - uy) ** 2;
+    if (dd < d) (d = dd), (best = s);
+  }
+  return best;
+}
 function renderGiftBox() {
   const hung = getElement("#gd-hung");
   if (!hung) return;
-  const picks = giftPicks.map((id) => products.find((p) => p.id === id)).filter(Boolean);
+  getElement("#gd-lid")?.setAttribute("aria-label", t("Open the gift box", "Hediye kutusunu aç"));
+  const picks = giftPicks.map((x) => ({ ...x, p: products.find((p) => p.id === x.id) })).filter((x) => x.p);
   const n = picks.length;
   hung.innerHTML = picks
-    .map((p, i) => {
-      const s = 0.5 + (i - (n - 1) / 2) * 0.17;
-      const x = (1 - s) ** 2 * 8 + 2 * (1 - s) * s * 50 + s ** 2 * 92;
-      const y = (1 - s) ** 2 * 6 + 2 * (1 - s) * s * 112 + s ** 2 * 6;
+    .map(({ p, s, key }) => {
+      const pt = giftCurvePoint(s);
+      const swing = giftSwing?.key === key;
+      const style = `--top:${GIFT_CHARM_TOPS[p.id] ?? 6}%;left:${((pt.x / 400) * 100).toFixed(2)}%;top:${((pt.y / 360) * 100).toFixed(2)}%;--tilt:${(pt.angle * 0.35).toFixed(1)}deg;--amp:${swing ? giftSwing.amp.toFixed(1) : 0}deg;--d:${-(key % 5) * 0.9}s`;
       return /* HTML */ `
-        <button type="button" class="gd-charm" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" onclick="removeGiftCharm(${i})"
-          aria-label="${escapeHtml(t("Remove", "Çıkar") + ": " + pName(p))}" title="${escapeHtml(t("Remove", "Çıkar"))}">
-          <img src="${escapeHtml(sizedImage(charmImage(p)))}" alt="" />
+        <button type="button" class="gd-charm${swing ? " is-swing" : ""}" style="${style}" onclick="giftCharmClick(${key})" onpointerdown="startGiftDrag(event, ${p.id}, ${key})"
+          aria-label="${escapeHtml(t("Remove", "Çıkar") + ": " + pName(p))}" title="${escapeHtml(t("Drag along the chain or out of the box", "Zincir üzerinde kaydırın ya da kutudan dışarı sürükleyin"))}">
+          <span class="gd-jump" aria-hidden="true"></span>
+          <img src="${escapeHtml(sizedImage(charmImage(p)))}" alt="" draggable="false" />
         </button>
       `;
     })
     .join("");
+  giftSwing = null;
   getElement("#gd-empty").hidden = n > 0;
   const currency = displayCurrency();
-  getElement("#gd-lines").innerHTML = picks.length
-    ? picks.map((p) => `<li><span translate="no">${escapeHtml(pName(p))}</span><b>${productPrice(p) || "✓"}</b></li>`).join("")
+  getElement("#gd-lines").innerHTML = n
+    ? picks.map(({ p }) => `<li><span translate="no">${escapeHtml(pName(p))}</span><b>${productPrice(p) || "✓"}</b></li>`).join("")
     : `<li class="gd-none">${t("No pendants yet", "Henüz uç eklenmedi")}</li>`;
-  const sum = picks.reduce((a, p) => a + (priceIn(p, currency) ?? p.price), 0);
+  const sum = picks.reduce((a, { p }) => a + (priceIn(p, currency) ?? p.price), 0);
   // Fiyatlar gizliyken (HIDE_PRICES) toplam yerine uç sayısı yazılır.
   getElement("#gd-total").textContent = !n ? "—" : HIDE_PRICES ? t(`${n} pendant${n > 1 ? "s" : ""}`, `${n} uç`) : formatPrice(sum, currency);
   getElement("#gd-note").hidden = !HIDE_PRICES;
   getElement("#gd-add").disabled = !n;
+  const close = getElement("#gd-close");
+  if (close) close.disabled = !giftBoxOpen;
 }
-function addGiftCharm(id) {
-  if (giftPicks.length >= GIFT_MAX) {
-    showToast(t(`Up to ${GIFT_MAX} pendants per necklace.`, `Bir kolyeye en çok ${GIFT_MAX} uç takılır.`));
-    return;
-  }
-  giftPicks.push(id);
+function giftFull() {
+  if (giftPicks.length < GIFT_MAX) return false;
+  showToast(t(`Up to ${GIFT_MAX} pendants per necklace.`, `Bir kolyeye en çok ${GIFT_MAX} uç takılır.`));
+  return true;
+}
+function addGiftCharm(id, s, amp = 9) {
+  if (giftFull()) return;
+  const key = ++giftKey;
+  giftPicks.push({ id, s: s ?? freeGiftSpot(), key });
+  settleGiftPicks(key);
+  giftSwing = { key, amp };
+  if (!giftBoxOpen) openGiftBox();
   renderGiftBox();
 }
-function removeGiftCharm(i) {
-  giftPicks.splice(i, 1);
+function giftSlotClick(id) {
+  if (giftSuppressClick) return;
+  addGiftCharm(id);
+}
+function giftCharmClick(key) {
+  if (giftSuppressClick) return;
+  giftPicks = giftPicks.filter((x) => x.key !== key);
   renderGiftBox();
 }
 function clearGift() {
   giftPicks = [];
   renderGiftBox();
 }
+// SÜRÜKLE-BIRAK: Uç tutulup taşınır; taşırken sarkaç gibi hareketin tersine yatar.
+// Kutuya bırakılınca en yakın zincir noktasına oturur ve sönümlü sallanır; kutu dışına bırakılan takılı uç çıkarılır.
+function startGiftDrag(e, id, key) {
+  if (e.button > 0 || giftDrag) return;
+  const src = e.currentTarget;
+  if (src.disabled) return;
+  let grab = null;
+  if (key) {
+    const x = giftPicks.find((g) => g.key === key);
+    const a = x && giftScreenPoint(x.s);
+    if (a) grab = { dx: e.clientX - a.x, dy: e.clientY - a.y };
+  }
+  giftDrag = { id, key, src, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, lx: e.clientX, moved: false, rot: 0, push: 0, grab, ghost: null };
+  document.addEventListener("pointermove", moveGiftDrag);
+  document.addEventListener("pointerup", endGiftDrag);
+  document.addEventListener("pointercancel", endGiftDrag);
+}
+function giftGhostAnchor(d) {
+  const w = d.ghost.offsetWidth;
+  return d.grab ? { x: d.x - d.grab.dx, y: d.y - d.grab.dy } : { x: d.x, y: d.y - w * 0.32 };
+}
+function moveGiftDrag(e) {
+  const d = giftDrag;
+  if (!d) return;
+  d.x = e.clientX;
+  d.y = e.clientY;
+  if (!d.moved) {
+    if (Math.hypot(d.x - d.x0, d.y - d.y0) < 6) return;
+    if (!d.key && giftFull()) return endGiftDrag(e, true);
+    d.moved = true;
+    const p = products.find((x) => x.id === d.id);
+    const w = getElement("#gd-hung").getBoundingClientRect().width * 0.18;
+    d.ghost = document.createElement("div");
+    d.ghost.className = "gd-ghost";
+    d.ghost.style.width = w + "px";
+    d.ghost.style.setProperty("--top", (GIFT_CHARM_TOPS[d.id] ?? 6) + "%");
+    d.ghost.innerHTML = `<span class="gd-jump"></span><img src="${escapeHtml(sizedImage(charmImage(p)))}" alt="" draggable="false" />`;
+    document.body.appendChild(d.ghost);
+    const a0 = giftGhostAnchor(d);
+    d.ghost.style.left = a0.x + "px";
+    d.ghost.style.top = a0.y + "px";
+    document.body.classList.add("gd-dragging");
+    if (d.key) d.src.classList.add("is-lifted");
+    const tick = () => {
+      if (giftDrag !== d || d.dropping) return;
+      d.push *= 0.82;
+      d.rot += (Math.max(-30, Math.min(30, d.push)) - d.rot) * 0.16;
+      const a = giftGhostAnchor(d);
+      d.ghost.style.left = a.x + "px";
+      d.ghost.style.top = a.y + "px";
+      d.ghost.style.setProperty("--rot", d.rot.toFixed(2) + "deg");
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  e.preventDefault?.();
+  d.push += -(d.x - d.lx) * 0.9;
+  d.lx = d.x;
+  const stage = getElement("#gd-stage");
+  const r = stage.getBoundingClientRect();
+  const over = d.x > r.left && d.x < r.right && d.y > r.top && d.y < r.bottom;
+  stage.classList.toggle("is-target", over);
+  if (over && !giftBoxOpen) openGiftBox();
+}
+function endGiftDrag(e, silent) {
+  const d = giftDrag;
+  document.removeEventListener("pointermove", moveGiftDrag);
+  document.removeEventListener("pointerup", endGiftDrag);
+  document.removeEventListener("pointercancel", endGiftDrag);
+  if (!d) return;
+  const stage = getElement("#gd-stage");
+  stage.classList.remove("is-target");
+  document.body.classList.remove("gd-dragging");
+  if (!d.moved || silent === true) return void (giftDrag = null);
+  giftSuppressClick = true;
+  setTimeout(() => (giftSuppressClick = false), 0);
+  d.dropping = true;
+  const r = stage.getBoundingClientRect();
+  const over = e.type === "pointerup" && d.x > r.left && d.x < r.right && d.y > r.top && d.y < r.bottom && giftBoxOpen;
+  const ghost = d.ghost;
+  const finish = (fn) => setTimeout(() => (ghost.remove(), (giftDrag = null), fn && fn()), 320);
+  if (over) {
+    const a = giftGhostAnchor(d);
+    const s = nearestGiftS(a.x, a.y);
+    const amp = Math.max(-16, Math.min(16, d.rot || 8)) || 8;
+    let key = d.key;
+    if (key) {
+      const x = giftPicks.find((g) => g.key === key);
+      if (x) x.s = s;
+    } else {
+      if (giftFull()) return finish();
+      key = ++giftKey;
+      giftPicks.push({ id: d.id, s, key });
+    }
+    settleGiftPicks(key);
+    const target = giftScreenPoint(giftPicks.find((g) => g.key === key).s);
+    ghost.classList.add("is-landing");
+    ghost.style.left = target.x + "px";
+    ghost.style.top = target.y + "px";
+    ghost.style.setProperty("--rot", amp.toFixed(1) + "deg");
+    finish(() => ((giftSwing = { key, amp }), renderGiftBox()));
+  } else if (d.key) {
+    // Kutudan çıkarılan uç küçülüp kaybolur.
+    giftPicks = giftPicks.filter((g) => g.key !== d.key);
+    ghost.classList.add("is-leaving");
+    finish(renderGiftBox);
+  } else {
+    // Boşa bırakılan uç bölmesine geri döner.
+    const b = d.src.getBoundingClientRect();
+    ghost.classList.add("is-landing", "is-leaving");
+    ghost.style.left = b.left + b.width / 2 + "px";
+    ghost.style.top = b.top + b.height * 0.25 + "px";
+    finish();
+  }
+}
 // Her uç kendi ürünü olarak, seçilen zincir boyuyla sepete eklenir.
 function addGiftToCart() {
   if (!giftPicks.length) return;
   const before = cart.reduce((a, x) => a + x.qty, 0);
-  giftPicks.forEach((id) => addToCart(id));
+  giftPicks.forEach((x) => addToCart(x.id));
   if (cart.reduce((a, x) => a + x.qty, 0) > before) {
     updateCount();
     giftPicks = [];
