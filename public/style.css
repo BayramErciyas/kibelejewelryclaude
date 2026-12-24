@@ -2020,7 +2020,8 @@ dialog.region-panel::backdrop {
 body[data-page-kind="favorites"],
 body[data-page-kind="cart"],
 body[data-page-kind="login"],
-body[data-page-kind="reset-password"] {
+body[data-page-kind="reset-password"],
+body[data-page-kind="design-your-gift"] {
   background: var(--cream);
 }
 .utility-page {
@@ -6593,3 +6594,40 @@ body.search-open #search-backdrop {
   border: 0;
   cursor: pointer;
 }
+/* HEDİYENİ TASARLA: solda 12 bölmeli uç kutusu, ortada KİBELE kutusu ve zincir, sağda fiyat hesabı. */
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.gd-intro{text-align:center;color:var(--muted);margin:-30px auto 36px;max-width:620px}
+.gd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.85fr);gap:28px;max-width:1240px;margin:0 auto;align-items:start}
+.gd h2{font:400 13px/1.2 Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin:0 0 14px;text-align:center}
+.gd-tray{background:#e8dfd1;border-radius:14px;padding:16px;box-shadow:inset 0 2px 6px rgba(48,43,38,.12)}
+.gd-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gd-slot{aspect-ratio:1;border:0;padding:0;border-radius:9px;background:#fff;overflow:hidden;cursor:pointer;box-shadow:inset 0 0 0 1px var(--line),inset 0 3px 8px rgba(48,43,38,.1);transition:transform .2s,box-shadow .2s}
+.gd-slot img{width:100%;height:100%;object-fit:cover;object-position:50% 78%;transform:scale(1.35);transform-origin:50% 68%;mix-blend-mode:multiply}
+.gd-slot:hover,.gd-slot:focus-visible{transform:translateY(-2px);box-shadow:inset 0 0 0 2px var(--accent),0 6px 14px rgba(48,43,38,.14)}
+.gd-slot.is-out{opacity:.4;cursor:not-allowed}
+.gd-case{border-radius:16px;overflow:hidden;background:#2f2a25;box-shadow:0 18px 40px rgba(48,43,38,.25)}
+.gd-lid{padding:22px 0 18px;text-align:center;background:linear-gradient(#3a342e,#2a2520);border-bottom:2px solid #1f1b17}
+.gd-logo{font:400 30px/1 Georgia,serif;letter-spacing:6px;color:#d9c29a}
+.gd-logo small{display:block;font:400 9px/1 Arial,sans-serif;letter-spacing:4px;margin-top:8px;color:#b9a483}
+.gd-tray-inner{position:relative;margin:18px;aspect-ratio:1/.92;border-radius:10px;background:radial-gradient(circle at 50% 35%,#fbf8f3,#efe7da);box-shadow:inset 0 4px 14px rgba(0,0,0,.18)}
+.gd-chain{position:absolute;inset:0 0 0 0;width:100%;height:66%;overflow:visible}
+.gd-chain path{fill:none;stroke:#b9b9b4;stroke-width:1.1;stroke-dasharray:1.6 .9;vector-effect:non-scaling-stroke;stroke-width:2.5px}
+.gd-hung{position:absolute;inset:0 0 0 0;height:66%}
+.gd-note{font-size:12px;color:var(--muted);margin:-10px 0 16px}
+.gd-charm{position:absolute;width:19%;mix-blend-mode:multiply;aspect-ratio:1;transform:translate(-50%,-14%);border:0;padding:0;background:none;cursor:pointer;animation:gd-drop .35s ease-out}
+.gd-charm img{width:100%;height:100%;object-fit:cover;object-position:50% 78%;-webkit-mask-image:radial-gradient(circle at 50% 60%,#000 52%,transparent 71%);mask-image:radial-gradient(circle at 50% 60%,#000 52%,transparent 71%)}
+.gd-charm:hover img,.gd-charm:focus-visible img{opacity:.7}
+@keyframes gd-drop{from{opacity:0;transform:translate(-50%,-40%)}to{opacity:1;transform:translate(-50%,-14%)}}
+.gd-empty{position:absolute;left:0;right:0;bottom:14%;text-align:center;color:var(--muted);font-size:14px;margin:0}
+.gd-calc{background:#fff;border-radius:14px;padding:22px;box-shadow:0 0 0 1px var(--line)}
+.gd-lines{list-style:none;margin:0 0 14px;padding:0;font-size:14px}
+.gd-lines li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.gd-lines b{font-weight:400;white-space:nowrap}
+.gd-none{color:var(--muted);justify-content:center!important}
+.gd-total{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;margin:6px 0 18px}
+.gd-total strong{font:400 26px Georgia,serif}
+.gd-size{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;margin-bottom:16px}
+.gd-size select{padding:7px 10px;border:1px solid var(--line);background:#fff}
+.gd-calc .button{width:100%}
+.gd-calc .link-button{display:block;margin:12px auto 0}
+@media(max-width:980px){.gd{grid-template-columns:1fr;max-width:520px}.gd-box{order:-1}}

@@ -1,0 +1,34 @@
+<!-- HEDİYENİ TASARLA: Solda 12 bölmeli uç kutusu, ortada KİBELE kutusundaki zincir, sağda fiyat hesabı (public/app.js renderGiftDesigner). -->
+<p class="gd-intro" data-en="Pick pendants from the box; each one you tap is added to the necklace in the KİBELE box." data-tr="Kutudan kolye uçlarını seçin; dokunduğunuz her uç KİBELE kutusundaki kolyeye eklenir.">
+  Pick pendants from the box; each one you tap is added to the necklace in the KİBELE box.
+</p>
+<div class="gd">
+  <section class="gd-tray" aria-labelledby="gd-tray-title">
+    <h2 id="gd-tray-title" data-en="Pendant box" data-tr="Kolye ucu kutusu">Pendant box</h2>
+    <div id="gd-slots" class="gd-slots"></div>
+  </section>
+  <section class="gd-box" aria-labelledby="gd-box-title">
+    <h2 id="gd-box-title" class="visually-hidden" data-en="Your necklace" data-tr="Kolyeniz">Your necklace</h2>
+    <div class="gd-case">
+      <div class="gd-lid"><span class="gd-logo">KİBELE<small>JEWELRY ATELIER</small></span></div>
+      <div class="gd-tray-inner">
+        <svg class="gd-chain" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M8 6 Q50 112 92 6" />
+        </svg>
+        <div id="gd-hung" class="gd-hung"></div>
+        <p id="gd-empty" class="gd-empty" data-en="Tap a pendant to add it" data-tr="Eklemek için bir uca dokunun">Tap a pendant to add it</p>
+      </div>
+    </div>
+  </section>
+  <aside class="gd-calc" aria-labelledby="gd-calc-title">
+    <h2 id="gd-calc-title" data-en="Price calculator" data-tr="Fiyat hesabı">Price calculator</h2>
+    <ul id="gd-lines" class="gd-lines"></ul>
+    <div class="gd-total"><span data-en="Total" data-tr="Toplam">Total</span><strong id="gd-total">—</strong></div>
+    <p id="gd-note" class="gd-note" hidden data-en="Prices will be shown soon." data-tr="Fiyatlar yakında gösterilecek.">Prices will be shown soon.</p>
+    <label class="gd-size" for="size"><span data-en="Chain length" data-tr="Zincir boyu">Chain length</span>
+      <select id="size"><option>40 cm</option><option selected>45 cm</option><option>50 cm</option></select>
+    </label>
+    <button id="gd-add" class="button dark" type="button" onclick="addGiftToCart()" disabled data-en="Add to bag" data-tr="Sepete ekle">Add to bag</button>
+    <button class="link-button" type="button" onclick="clearGift()" data-en="Clear" data-tr="Temizle">Clear</button>
+  </aside>
+</div>

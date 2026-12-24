@@ -405,6 +405,10 @@ const GIFT_LINES = [
   ["A small gift with a big meaning", "Küçük bir hediye, büyük bir anlam"],
   ["A gift that lights up their heart", "Kalbini aydınlatacak bir hediye"],
 ];
+// HEDİYENİ TASARLA: 12 bölmeli kutudaki kolye uçları (ürün numaraları; yakın çekimi olan kolyeler). En çok GIFT_MAX uç takılır.
+const GIFT_CHARM_IDS = [478, 479, 480, 481, 475, 477, 427, 474, 412, 442, 457, 443];
+const GIFT_MAX = 5;
+let giftPicks = [];
 // #endregion
 // #region 2. Yardımcılar (Helpers): ad, malzeme, fiyat, dil, bilgi pencereleri, adres durumu, ölçüm
 // #region 2.1 Ad, malzeme, para birimi ve fiyat yardımcıları
@@ -2329,6 +2333,7 @@ function renderPageExtras() {
   }
   if (pageKind === "reset-password") bindReset();
   if (pageKind === "favorites") renderFavoritesPage();
+  if (pageKind === "design-your-gift") renderGiftDesigner();
   if (pageKind === "cart") renderCartPage();
   if (pageKind === "product") renderProductPage();
   if (pageKind === "login" && !loginBound) bindLogin();
@@ -2951,6 +2956,82 @@ function closePicks() {
   panel.hidden = true;
 }
 document.addEventListener("keydown", (e) => e.key === "Escape" && closePicks());
+// #endregion
+// #region 4.9 Hediyeni Tasarla (uç kutusu, KİBELE kutusundaki kolye, fiyat hesabı)
+const giftCharms = () => GIFT_CHARM_IDS.map((id) => products.find((p) => p.id === id)).filter(Boolean);
+const charmImage = (p) => (p.images || []).find((i) => /-close-/.test(i)) || p.image;
+function renderGiftDesigner() {
+  const slots = getElement("#gd-slots");
+  if (!slots || !catalogLoaded) return;
+  slots.innerHTML = giftCharms()
+    .map(
+      (p) => /* HTML */ `
+        <button type="button" class="gd-slot${p.stock === 0 ? " is-out" : ""}" onclick="addGiftCharm(${p.id})" ${p.stock === 0 ? "disabled" : ""}
+          aria-label="${escapeHtml(t("Add", "Ekle") + ": " + pName(p))}" title="${escapeHtml(pName(p))}">
+          <img src="${escapeHtml(sizedImage(charmImage(p)))}" alt="" loading="lazy" />
+        </button>
+      `,
+    )
+    .join("");
+  renderGiftBox();
+}
+// Seçilen uçlar zincir eğrisi (M8 6 Q50 112 92 6) üzerinde ortadan yanlara dizilir; uca dokununca çıkarılır.
+function renderGiftBox() {
+  const hung = getElement("#gd-hung");
+  if (!hung) return;
+  const picks = giftPicks.map((id) => products.find((p) => p.id === id)).filter(Boolean);
+  const n = picks.length;
+  hung.innerHTML = picks
+    .map((p, i) => {
+      const s = 0.5 + (i - (n - 1) / 2) * 0.17;
+      const x = (1 - s) ** 2 * 8 + 2 * (1 - s) * s * 50 + s ** 2 * 92;
+      const y = (1 - s) ** 2 * 6 + 2 * (1 - s) * s * 112 + s ** 2 * 6;
+      return /* HTML */ `
+        <button type="button" class="gd-charm" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" onclick="removeGiftCharm(${i})"
+          aria-label="${escapeHtml(t("Remove", "Çıkar") + ": " + pName(p))}" title="${escapeHtml(t("Remove", "Çıkar"))}">
+          <img src="${escapeHtml(sizedImage(charmImage(p)))}" alt="" />
+        </button>
+      `;
+    })
+    .join("");
+  getElement("#gd-empty").hidden = n > 0;
+  const currency = displayCurrency();
+  getElement("#gd-lines").innerHTML = picks.length
+    ? picks.map((p) => `<li><span translate="no">${escapeHtml(pName(p))}</span><b>${productPrice(p) || "✓"}</b></li>`).join("")
+    : `<li class="gd-none">${t("No pendants yet", "Henüz uç eklenmedi")}</li>`;
+  const sum = picks.reduce((a, p) => a + (priceIn(p, currency) ?? p.price), 0);
+  // Fiyatlar gizliyken (HIDE_PRICES) toplam yerine uç sayısı yazılır.
+  getElement("#gd-total").textContent = !n ? "—" : HIDE_PRICES ? t(`${n} pendant${n > 1 ? "s" : ""}`, `${n} uç`) : formatPrice(sum, currency);
+  getElement("#gd-note").hidden = !HIDE_PRICES;
+  getElement("#gd-add").disabled = !n;
+}
+function addGiftCharm(id) {
+  if (giftPicks.length >= GIFT_MAX) {
+    showToast(t(`Up to ${GIFT_MAX} pendants per necklace.`, `Bir kolyeye en çok ${GIFT_MAX} uç takılır.`));
+    return;
+  }
+  giftPicks.push(id);
+  renderGiftBox();
+}
+function removeGiftCharm(i) {
+  giftPicks.splice(i, 1);
+  renderGiftBox();
+}
+function clearGift() {
+  giftPicks = [];
+  renderGiftBox();
+}
+// Her uç kendi ürünü olarak, seçilen zincir boyuyla sepete eklenir.
+function addGiftToCart() {
+  if (!giftPicks.length) return;
+  const before = cart.reduce((a, x) => a + x.qty, 0);
+  giftPicks.forEach((id) => addToCart(id));
+  if (cart.reduce((a, x) => a + x.qty, 0) > before) {
+    updateCount();
+    giftPicks = [];
+    renderGiftBox();
+  }
+}
 // #endregion
 // #endregion
 // #region 5. Başlatıcılar (Init): sayfa açılınca çalışan ilk adımlar; her zaman dosyanın en sonunda kalır

@@ -12,6 +12,7 @@ import favoritesContent from "../templates/favorites.html?raw";
 import cartContent from "../templates/cart.html?raw";
 import productLayout from "../templates/product.html?raw";
 import loginContent from "../templates/login.html?raw";
+import giftDesignerContent from "../templates/gift-designer.html?raw";
 import resetPasswordContent from "../templates/reset-password.html?raw";
 import { createPageRenderer } from "./page-renderer.js";
 const pages = createPageRenderer({
@@ -28,6 +29,7 @@ const pages = createPageRenderer({
     cart: cartContent,
     login: loginContent,
     "reset-password": resetPasswordContent,
+    "design-your-gift": giftDesignerContent,
   },
 });
 // ZİYARETÇİ ÖLÇÜMÜ: GA_MEASUREMENT_ID ve CLARITY_PROJECT_ID ortam değişkenleri (scripts/deploy-cloudflare.mjs "vars")
