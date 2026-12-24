@@ -3318,6 +3318,51 @@ body.search-open {
   line-height: 1.9;
   margin: 0 0 40px;
 }
+/* Güven satırı (eski kulüp metninin yerinde): üç öğe yatayda, aralarında boşluk */
+.trust-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(18px, 4vw, 56px);
+  width: min(1120px, 100%);
+}
+.trust-item {
+  flex: 1 1 240px;
+  max-width: 330px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 30px 22px 28px;
+  border: 1px solid rgb(166 132 84 / 0.35);
+  background: rgb(255 255 255 / 0.35);
+  text-align: center;
+}
+.trust-item svg {
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.trust-item span {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(14px, 1.25vw, 17px);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1.45;
+  color: var(--ink);
+}
+@media (max-width: 700px) {
+  .trust-row { flex-direction: column; align-items: center; gap: 14px; }
+  .trust-item { flex: none; width: min(340px, 100%); flex-direction: row; justify-content: flex-start; text-align: left; padding: 18px 20px; }
+  .trust-item svg { width: 36px; height: 36px; flex: none; }
+}
 .club-emblem {
   position: absolute;
   right: 9%;
