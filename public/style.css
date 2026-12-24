@@ -2778,7 +2778,19 @@ body.search-open {
 .hero-gift {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+/* El yazısı düğme metni */
+.hero-gift > span {
+  font-family: "Great Vibes", "Cormorant Garamond", cursive;
+  font-size: 27px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.2px;
+  text-transform: none;
+  padding-top: 3px;
 }
 .hero-bow {
   width: 34px;
