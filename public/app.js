@@ -164,7 +164,7 @@ function showMoreProducts() {
   getElement("#products").children[first]?.querySelector("a")?.focus({ preventScroll: true });
 }
 let filteredCount = 0;
-// HEDİYE NOTU: Ürün sayfasında taş satırı ile ölçü arasında kalp + hediye kutusu satırları (tüm kolyeler, bkz. giftNote).
+// HEDİYE NOTU: Ürün sayfasında taş satırı ile ölçü arasında kalp + hediye kutusu satırları (tüm kolyeler ve yüzükler, bkz. giftNote).
 // Değer, kalbin yanındaki ilk satırdır [İngilizce, Türkçe]; her kolyenin kendi satırı vardır, yeni kolyede buraya eklenir.
 // İkinci satır her üründe "Ücretsiz hediye kutusu dahildir".
 const GIFT_NOTES = {
@@ -405,6 +405,25 @@ const GIFT_LINES = [
   ["A small gift with a big meaning", "Küçük bir hediye, büyük bir anlam"],
   ["A gift that lights up their heart", "Kalbini aydınlatacak bir hediye"],
 ];
+// Yüzükler: kadın ve erkek yüzüklerine ürün numarasına göre bu havuzlardan bir satır düşer.
+const GIFT_LINES_RINGS = [
+  ["A promise that shines on her finger", "Parmağında parlayan bir söz"],
+  ["A little circle, a lifetime of love", "Küçük bir halka, bir ömür sevgi"],
+  ["For the hand you never want to let go", "Hiç bırakmak istemediğin o ele"],
+  ["A sparkle she will see every time she looks down", "Her baktığında seni hatırlatan bir ışıltı"],
+  ["Say it with a ring, remember it forever", "Bir yüzükle söyle, hep hatırlansın"],
+  ["Elegance that wraps around her finger", "Parmağını saran zarif bir mutluluk"],
+  ["A gift as unique as the hand that wears it", "Takan el kadar eşsiz bir hediye"],
+  ["A shining yes to every beautiful moment", "Her güzel ana ışıltılı bir evet"],
+];
+const GIFT_LINES_MEN_RINGS = [
+  ["A strong gift for a strong character", "Güçlü bir karaktere güçlü bir hediye"],
+  ["A ring that carries his story", "Onun hikâyesini taşıyan bir yüzük"],
+  ["Timeless style for the man you value", "Değer verdiğin adama zamansız bir duruş"],
+  ["A sign of respect, worn every day", "Her gün taşınan bir saygı nişanı"],
+  ["For the one who stands by you, always", "Her zaman yanında duran o kişiye"],
+  ["Character in silver, made to last", "Gümüşe işlenmiş, kalıcı bir karakter"],
+];
 // HEDİYENİ TASARLA — PRODUCTS_CONFIG: zincir ve kolye uçları buradan yönetilir; her uç tek satır.
 // image: saydam zeminli PNG adresi · top: görselde askının üst ucunun yüksekliği (%) · price: TL (0 = fiyat henüz yok)
 // category: ucun türü (bilgi amaçlı). Zincir görseli değişirse GIFT_CHAIN_PTS yeniden ölçülmelidir.
@@ -530,7 +549,15 @@ const TONE_TITLE_END = / · (Gümüş|Silver|Altın kaplama|Gold plated|Rose kap
 const toneTitleSuffix = (tone) =>
   ({ silver: t(" · Silver", " · Gümüş"), gold: t(" · Gold plated", " · Altın kaplama"), rose: t(" · Rose gold plated", " · Rose kaplama") })[tone];
 // HEDİYE NOTU SATIRI: Ürüne özel satır varsa o, yoksa kolyelerde havuzdan bir satır; diğer ürünlerde not yok.
-const giftNote = (p) => GIFT_NOTES[p.id] || (p.category === "Necklaces" ? GIFT_LINES[p.id % GIFT_LINES.length] : null);
+const giftNote = (p) =>
+  GIFT_NOTES[p.id] ||
+  (p.category === "Necklaces"
+    ? GIFT_LINES[p.id % GIFT_LINES.length]
+    : p.category === "Rings"
+      ? p.series === "men"
+        ? GIFT_LINES_MEN_RINGS[p.id % GIFT_LINES_MEN_RINGS.length]
+        : GIFT_LINES_RINGS[p.id % GIFT_LINES_RINGS.length]
+      : null);
 // #endregion
 // #region 2.2 Bilgi pencereleri ve dil
 // BİLGİ PENCERELERİ VE DİL: Görünen metinler burada düzenlenebilir.
