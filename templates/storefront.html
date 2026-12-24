@@ -333,10 +333,58 @@
           <div class="hero-actions">
             <a class="button dark hero-gift" href="/design-your-gift">
               <span data-en="Design your gift" data-tr="Hediyeni Tasarla">Design your gift</span>
-              <svg class="hero-bow" viewBox="0 0 32 24" aria-hidden="true">
-                <path d="M16 11C12 5 5 2.5 3.5 6 2 9.5 7 13 16 12.6Z M16 11c4-6 11-8.5 12.5-5S25 13 16 12.6Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
-                <path d="M15 13.2 11 21.5l2.6-.9 1.2 2.2 1.9-9.4M17 13.2l4 8.3-2.6-.9-1.2 2.2-1.9-9.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
-                <rect x="13.8" y="9.6" width="4.4" height="4.4" rx="1.6" fill="currentColor" />
+              <svg class="hero-bow" viewBox="0 0 64 60" aria-hidden="true">
+                <defs>
+                  <linearGradient id="hb-sat" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#ff5a5f" />
+                    <stop offset=".45" stop-color="#e3121f" />
+                    <stop offset="1" stop-color="#9c0611" />
+                  </linearGradient>
+                  <linearGradient id="hb-dark" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#b30a16" />
+                    <stop offset="1" stop-color="#5e030a" />
+                  </linearGradient>
+                  <radialGradient id="hb-knot" cx=".4" cy=".35" r=".7">
+                    <stop offset="0" stop-color="#ff6b6f" />
+                    <stop offset=".6" stop-color="#d70f1c" />
+                    <stop offset="1" stop-color="#85050f" />
+                  </radialGradient>
+                  <linearGradient id="hb-sheen" x1="0" y1="0" x2="1" y2="1" gradientUnits="userSpaceOnUse">
+                    <stop offset="0" stop-color="#fff" stop-opacity="0" />
+                    <stop offset=".47" stop-color="#fff" stop-opacity="0" />
+                    <stop offset=".5" stop-color="#fff" stop-opacity=".7" />
+                    <stop offset=".53" stop-color="#fff" stop-opacity="0" />
+                    <stop offset="1" stop-color="#fff" stop-opacity="0" />
+                    <animateTransform attributeName="gradientTransform" type="translate" values="-70 -60;-70 -60;70 60" keyTimes="0;.6;1" dur="3.6s" repeatCount="indefinite" />
+                  </linearGradient>
+                  <g id="hb-tail"><path d="M28.5 28C25 37 19 46 11 55l7.5-1 2.5 6C27 50 31 40 33.5 29Z" /></g>
+                  <g id="hb-loop"><path d="M30.5 20C24 8 10 2 4 8-1 14 2 26 10 30c7 3 15 0 20.5-2Z" /></g>
+                  <g id="hb-fold"><path d="M30.5 27.8C24 30.4 15 31.4 8.6 27.2 14 26.4 22 24.8 30.5 22.4Z" /></g>
+                </defs>
+                <g class="hero-bow-tails">
+                  <use href="#hb-tail" fill="url(#hb-dark)" />
+                  <use href="#hb-tail" fill="url(#hb-dark)" transform="matrix(-1 0 0 1 64 0)" />
+                  <path d="M28.4 31C25.6 38 21.4 45 15.6 52" fill="none" stroke="#ff7b7f" stroke-opacity=".55" stroke-width=".9" stroke-linecap="round" />
+                </g>
+                <g class="hero-bow-loop hero-bow-loop-l">
+                  <use href="#hb-loop" fill="url(#hb-sat)" />
+                  <use href="#hb-fold" fill="url(#hb-dark)" />
+                  <path d="M27.5 18.5C22 10 13 5.6 7.6 9.4" fill="none" stroke="#ffb3b5" stroke-opacity=".7" stroke-width="1.3" stroke-linecap="round" />
+                </g>
+                <g class="hero-bow-loop hero-bow-loop-r">
+                  <g transform="matrix(-1 0 0 1 64 0)">
+                    <use href="#hb-loop" fill="url(#hb-sat)" />
+                    <use href="#hb-fold" fill="url(#hb-dark)" />
+                    <path d="M27.5 18.5C22 10 13 5.6 7.6 9.4" fill="none" stroke="#ffb3b5" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round" />
+                  </g>
+                </g>
+                <rect x="25.5" y="17.5" width="13" height="14" rx="5" fill="url(#hb-knot)" />
+                <path d="M28.4 20.5c.9 2.6.9 6.4 0 9M35.6 20.5c-.9 2.6-.9 6.4 0 9" fill="none" stroke="#7a040d" stroke-opacity=".28" stroke-width=".7" />
+                <g fill="url(#hb-sheen)">
+                  <use href="#hb-loop" />
+                  <use href="#hb-loop" transform="matrix(-1 0 0 1 64 0)" />
+                  <rect x="25.5" y="17.5" width="13" height="14" rx="5" />
+                </g>
               </svg>
             </a>
           </div>

@@ -2781,20 +2781,50 @@ body.search-open {
   gap: 10px;
 }
 .hero-bow {
-  width: 28px;
-  height: 21px;
-  margin: -4px 0;
+  width: 34px;
+  height: 32px;
+  margin: -9px 0 -7px;
   flex: none;
-  transform-origin: 50% 45%;
-  transition: transform 0.4s ease;
+  overflow: visible;
+  fill: none;
+  stroke: none;
+  transform-origin: 50% 42%;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35));
+  animation: hero-bow-sway 3.6s ease-in-out infinite;
 }
+/* Kırmızı fiyonk: sürekli hafif sallanma, halkalar nefes alır, üstünden parlama geçer */
+.hero-bow-loop { transform-box: fill-box; animation: hero-bow-puff 3.6s ease-in-out infinite; }
+.hero-bow-loop-l { transform-origin: 100% 60%; }
+.hero-bow-loop-r { transform-origin: 0% 60%; }
+.hero-bow-tails { transform-box: fill-box; transform-origin: 50% 0; animation: hero-bow-tails 3.6s ease-in-out infinite; }
 .hero-gift:hover .hero-bow,
 .hero-gift:focus-visible .hero-bow {
-  animation: hero-bow-wiggle 0.7s ease-in-out;
+  animation: hero-bow-wiggle 0.8s ease-in-out;
+}
+@keyframes hero-bow-sway {
+  0%, 100% { transform: rotate(0) translateY(0); }
+  25% { transform: rotate(-5deg) translateY(-1px); }
+  50% { transform: rotate(0) translateY(0); }
+  75% { transform: rotate(5deg) translateY(-1px); }
+}
+@keyframes hero-bow-puff {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08, 0.95); }
+}
+@keyframes hero-bow-tails {
+  0%, 100% { transform: skewX(0); }
+  25% { transform: skewX(4deg); }
+  75% { transform: skewX(-4deg); }
 }
 @keyframes hero-bow-wiggle {
-  30% { transform: rotate(-10deg) scale(1.08); }
-  60% { transform: rotate(8deg) scale(1.08); }
+  0% { transform: rotate(0) scale(1); }
+  25% { transform: rotate(-14deg) scale(1.2); }
+  50% { transform: rotate(11deg) scale(1.2); }
+  75% { transform: rotate(-6deg) scale(1.12); }
+  100% { transform: rotate(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-bow, .hero-bow-loop, .hero-bow-tails { animation: none; }
 }
 .hero .button.ghost {
   background: transparent;
