@@ -6652,6 +6652,7 @@ body[data-page-kind="design-your-gift"] h1{font-family:"Cormorant Garamond",Geor
 .gd-tray{grid-column:1;grid-row:1;display:flex;flex-direction:column}
 /* Vitrinin üstünde, sayfa başlığıyla aynı hizada küçük zarif not (sütun dışına taşmaz) */
 .gd-badge{grid-column:1;grid-row:1;align-self:start;justify-self:stretch;z-index:2;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;margin:0;transform:translateY(calc(-50% - 80px));pointer-events:none}
+.gd-badge-calc{grid-column:3}
 .gd-badge::before,.gd-badge::after{content:"";flex:0 1 30px;min-width:0;height:1px;background:linear-gradient(90deg,transparent,var(--gd-metal-lo))}
 .gd-badge::after{transform:scaleX(-1)}
 .gd-badge span{min-width:0;white-space:nowrap;font:italic 500 clamp(11px,1.15vw,18px)/1.2 "Cormorant Garamond",Georgia,serif;letter-spacing:.09em;color:var(--gd-metal-lo)}
@@ -6771,4 +6772,4 @@ body[data-page-kind="design-your-gift"] h1{font-family:"Cormorant Garamond",Geor
 @keyframes gd-ready{50%{transform:scale(1.04);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent-metallic) 40%,transparent)}}
 .gd-clear{display:block;margin:12px auto 0;color:var(--gd-metal-hi)}
 @media(prefers-reduced-motion:reduce){.gd *{animation-duration:.01s!important;transition-duration:.01s!important}}
-@media(max-width:980px){.gd{grid-template-columns:1fr;max-width:520px}.gd>*{grid-column:1!important;grid-row:auto!important}.gd-badge{order:-3;transform:none;margin:-6px 0 4px}.gd-box{order:-2}.gd-close-row{order:-1}.gd-slots{grid-template-rows:none}.gd-slot{aspect-ratio:1}.gd:not(.is-studio) .gd-tray,.gd:not(.is-studio) .gd-calc{display:none}.gd-seg button{padding:7px 9px}}
+@media(max-width:980px){.gd{grid-template-columns:1fr;max-width:520px}.gd>*{grid-column:1!important;grid-row:auto!important}.gd-badge{order:-3;transform:none;margin:-6px 0 4px}.gd-box{order:-2}.gd-close-row{order:-1}.gd-slots{grid-template-rows:none}.gd-slot{aspect-ratio:1}.gd:not(.is-studio) .gd-tray,.gd:not(.is-studio) .gd-calc,.gd:not(.is-studio) .gd-badge-calc{display:none}.gd-badge-calc{order:0;margin:14px 0 -8px}.gd-seg button{padding:7px 9px}}
