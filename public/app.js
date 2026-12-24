@@ -428,10 +428,11 @@ const PRODUCTS_CONFIG = {
     { id: 1330, image: "/assets/gift-charm-1330.png", category: "evil-eye", price: 0, top: 11.6, en: "Navy evil eye pendant", tr: "Lacivert nazar kolye ucu" },
     { id: 1333, image: "/assets/gift-charm-1333.png", category: "turquoise", price: 0, top: 7, en: "Square turquoise pendant · Silver", tr: "Kare turkuaz kolye ucu · Gümüş" },
     { id: 1334, image: "/assets/gift-charm-1334.png", category: "turquoise", price: 0, top: 7, en: "Engraved turquoise drop pendant · Silver", tr: "Desenli damla turkuaz kolye ucu · Gümüş" },
+    { id: 1340, image: "/assets/gift-charm-1340.png", category: "turquoise", price: 0, top: 7, en: "Braided-frame oval turquoise pendant · Silver", tr: "Örgü çerçeveli oval turkuaz kolye ucu · Gümüş" },
   ],
 };
 const GIFT_CHARMS = PRODUCTS_CONFIG.charms;
-const GIFT_SLOTS = 9;
+const GIFT_SLOTS = 12;
 const GIFT_MAX = 5;
 let giftLength = 45, giftMetal = "silver";
 let giftPicks = [];
