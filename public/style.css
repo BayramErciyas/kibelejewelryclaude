@@ -6101,6 +6101,16 @@ footer.site-footer {
   }
 }
 
+/* KÜPE KARTLARI ZARİF BOYUT: Küpe ürün fotoğrafları (-fit.) koleksiyon ve favori kartlarında biraz küçük gösterilir;
+   kenarlar yumuşakça silinir, kartın beyaz zemini ile birleşir. Dosyaya dokunulmaz. */
+article[data-cat="Earrings"] .product-image img[src*="-fit."] {
+  transform: scale(0.86);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent, #000 4%, #000 96%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent, #000 4%, #000 96%, transparent);
+  mask-composite: intersect;
+}
+
 /* YÜZÜKLER GÖNDERİLDİĞİ GİBİ: Yüzük fotoğrafları (dosya adında "-ring-") hiçbir filtre, karışım ya da iç boşluk
    olmadan, kutuyu dolduracak şekilde gösterilir; parlaklık ve renk orijinal dosyadaki gibi kalır. */
 .pure-carousel .carousel-image img[src*="-ring-"],

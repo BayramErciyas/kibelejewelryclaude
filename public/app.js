@@ -1132,7 +1132,7 @@ function renderProducts() {
     ? list
         .map(
           (p) => /* HTML */ `
-            <article>
+            <article data-cat="${escapeHtml(p.category || "")}">
               <div class="product-image ">
                 <a href="/products/${p.id}">
                   <img
@@ -2177,7 +2177,7 @@ function renderFavoritesPage() {
   grid.innerHTML = list
     .map(
       (p) => /* HTML */ `
-        <article>
+        <article data-cat="${escapeHtml(p.category || "")}">
           <div class="product-image ">
             <a href="/products/${p.id}">
               <img src="${escapeHtml(sizedImage(p.image))}" alt="${escapeHtml(pName(p))}" loading="lazy" />
