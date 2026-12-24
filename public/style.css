@@ -6596,7 +6596,6 @@ body.search-open #search-backdrop {
 }
 /* HEDİYENİ TASARLA: solda 12 bölmeli uç kutusu, ortada KİBELE kutusu ve zincir, sağda fiyat hesabı. */
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.gd-intro{text-align:center;color:var(--muted);margin:-30px auto 36px;max-width:620px}
 .gd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.85fr);grid-template-rows:auto auto;column-gap:28px;row-gap:18px;max-width:1240px;margin:0 auto;align-items:stretch}
 .gd-tray{grid-column:1;grid-row:1;display:flex;flex-direction:column}
 .gd-box{grid-column:2;grid-row:1;display:flex;flex-direction:column}
@@ -6630,13 +6629,15 @@ body.search-open #search-backdrop {
 .gd-clasp::after{content:"";position:absolute;left:50%;top:50%;width:26%;height:34%;transform:translate(-50%,-50%);border-radius:2px;background:linear-gradient(180deg,#6e5128,#3a2a14);box-shadow:0 1px 0 rgba(255,240,200,.6)}
 .gd-stage.is-target .gd-inside{box-shadow:0 0 0 1px #0c0a09,inset 0 18px 26px -10px rgba(0,0,0,.38),inset 0 0 0 3px rgba(201,164,100,.85),inset 0 0 46px rgba(120,95,60,.14)}
 .gd-lid{position:absolute;left:0;right:0;top:24%;height:68.4%;border:0;padding:0;background:none;cursor:pointer;transform-origin:50% 0;transform-style:preserve-3d;transition:transform 1.15s cubic-bezier(.5,0,.22,1)}
-.gd-stage.is-open .gd-lid{transform:rotateX(108deg);pointer-events:none}
+.gd-stage.is-open .gd-lid{transform:rotateX(113deg);pointer-events:none}
 .gd-stage.is-open.is-closing .gd-lid{transform:none;transition-duration:.95s;transition-timing-function:cubic-bezier(.55,0,.35,1)}
 .gd-lid-out,.gd-lid-in{position:absolute;inset:0;border-radius:7px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .gd-lid-out{background:radial-gradient(120% 90% at 22% 12%,rgba(255,240,220,.13),transparent 55%),linear-gradient(118deg,transparent 30%,rgba(255,255,255,.05) 45%,transparent 60%),radial-gradient(140% 120% at 50% 40%,transparent 55%,rgba(0,0,0,.45)),url(/assets/gift-box-leather.jpg) 0 0/220px,#24201c;box-shadow:inset 1px 1px 0 rgba(255,255,255,.12),inset -1px -1px 0 rgba(0,0,0,.6),inset 0 0 0 3px rgba(0,0,0,.25),0 0 0 1px #0d0b0a}
 .gd-lid-out::before{content:"";position:absolute;inset:5.4%;border:1px solid rgba(222,192,136,.62);box-shadow:0 1px 0 rgba(0,0,0,.6),inset 0 1px 0 rgba(0,0,0,.6);outline:1.6px dashed rgba(196,166,118,.6);outline-offset:calc(2.7cqw);pointer-events:none}
 .gd-lid-in{transform:rotateX(180deg);border:4cqw solid transparent;background:radial-gradient(90% 70% at 50% 60%,#fffdf8,#f2e9da 60%,#e2d4bd) padding-box,linear-gradient(0deg,rgba(0,0,0,.5),rgba(0,0,0,.15)) border-box,url(/assets/gift-box-leather.jpg) 0 0/220px border-box,#24201c border-box;box-shadow:0 0 0 1px #0c0a09,inset 0 0 0 1px rgba(201,164,100,.55),inset 0 -14px 24px -12px rgba(0,0,0,.3)}
-.gd-lid-logo{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font:400 34px/1 Georgia,serif;letter-spacing:9px;padding-left:9px;background:linear-gradient(176deg,#e3c58c 10%,#a98042 45%,#d9b97c 60%,#8c6631 92%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 rgba(255,255,255,.8))}
+.gd-lid-copy{position:absolute;left:6%;right:6%;top:50%;transform:translateY(-50%) scaleY(2.3);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+.gd-lid-note{max-width:330px;font:italic 400 15px/1.45 Georgia,serif;color:#6b5a45}
+.gd-lid-logo{text-align:center;font:400 34px/1 Georgia,serif;letter-spacing:9px;padding-left:9px;background:linear-gradient(176deg,#e3c58c 10%,#a98042 45%,#d9b97c 60%,#8c6631 92%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 rgba(255,255,255,.8))}
 .gd-lid-logo small{display:block;font:400 10px/1 Arial,sans-serif;letter-spacing:5px;margin-top:10px}
 /* Kutu açılınca üstten ürüne vuran sıcak ışık */
 .gd-shade,.gd-light{position:absolute;inset:0;pointer-events:none;opacity:0}
