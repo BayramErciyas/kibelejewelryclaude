@@ -1,60 +1,73 @@
-<!-- HEDİYENİ TASARLA: Solda 12 bölmeli uç kutusu, ortada KİBELE kutusundaki zincir, sağda fiyat hesabı (public/app.js renderGiftDesigner). -->
-<div class="gd">
+<!-- HEDİYENİ TASARLA (public/app.js renderGiftDesigner): 1) Kurdeleli kapalı kutu + "Kutuyu Aç ve Tasarla"; 2) kutu açılınca üç sütunlu stüdyo.
+     Renkler style.css :root içindeki --site-bg, --box-primary, --box-velvet, --accent-metallic, --text-dark değişkenlerinden gelir. -->
+<div id="gd" class="gd">
   <section class="gd-tray" aria-labelledby="gd-tray-title">
-    <h2 id="gd-tray-title" data-en="Pendant box" data-tr="Kolye ucu kutusu">Pendant box</h2>
+    <h2 id="gd-tray-title" data-en="Pendant showcase" data-tr="Kolye ucu vitrini">Pendant showcase</h2>
+    <div id="gd-cats" class="gd-cats" role="group" aria-label="Categories"></div>
     <div id="gd-slots" class="gd-slots"></div>
   </section>
   <section class="gd-box" aria-labelledby="gd-box-title">
     <h2 id="gd-box-title" class="visually-hidden" data-en="Your necklace" data-tr="Kolyeniz">Your necklace</h2>
-    <!-- HEDİYE KUTUSU: Kapalı gelir; kurdeleye tıklanınca kurdele çözülür, kapak açılır, içte kolye görünür (openGiftBox). -->
     <div id="gd-stage" class="gd-stage">
       <div class="gd-body">
         <div class="gd-base">
           <div class="gd-inside">
+            <span class="gd-cushion" aria-hidden="true"></span>
             <span class="gd-shade" aria-hidden="true"></span>
-            <img class="gd-chain-photo" src="/assets/gift-chain.png" alt="" draggable="false" />
-            <svg id="gd-chain" class="gd-chain" viewBox="0 0 400 360" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div id="gd-chainwrap" class="gd-chainwrap">
+              <img id="gd-chain-photo" class="gd-chain-photo" src="/assets/gift-chain.png" alt="" draggable="false" />
+              <svg id="gd-chain" class="gd-chain" viewBox="0 0 400 360" preserveAspectRatio="none" aria-hidden="true"></svg>
+            </div>
             <div id="gd-hung" class="gd-hung"></div>
             <span class="gd-light" aria-hidden="true"></span>
+            <div class="gd-options">
+              <div id="gd-lengths" class="gd-seg" role="group" aria-label="Chain length"></div>
+              <div id="gd-metals" class="gd-seg" role="group" aria-label="Metal"></div>
+            </div>
             <p id="gd-empty" class="gd-empty" data-en="Drag a pendant onto the chain, or tap it" data-tr="Bir ucu zincire sürükleyin ya da dokunun">Drag a pendant onto the chain, or tap it</p>
           </div>
-          <div class="gd-front" aria-hidden="true"><span class="gd-band gd-band-f"></span><span class="gd-clasp"></span></div>
+          <div class="gd-front" aria-hidden="true">
+            <span class="gd-band gd-band-f"></span>
+            <span class="gd-clasp"><span class="gd-clasp-plate"></span></span>
+          </div>
         </div>
         <button type="button" id="gd-lid" class="gd-lid" onclick="openGiftBox()" aria-label="Open the gift box">
           <span class="gd-lid-in"><span class="gd-lid-copy"><span class="gd-lid-logo" aria-hidden="true">KİBELE<small>JEWELRY ATELIER</small></span><span class="gd-lid-note" data-en="Open the KİBELE box, drag pendants onto the chain and close the lid when your gift is ready." data-tr="KİBELE kutusunu açın, kolye uçlarını zincire sürükleyin; hediyeniz hazır olunca kapağı kapatın.">Open the KİBELE box, drag pendants onto the chain and close the lid when your gift is ready.</span></span></span>
           <span class="gd-lid-out">
             <span class="gd-logo">KİBELE<small>JEWELRY ATELIER</small></span>
-            <span class="gd-band gd-band-v"></span>
-            <span class="gd-band gd-band-h"></span>
-            <svg class="gd-bow" viewBox="0 0 200 150" aria-hidden="true">
-              <defs>
-                <linearGradient id="gd-satin" x1="0" y1="0" x2=".35" y2="1">
-                  <stop offset="0" stop-color="#f6e7c4" /><stop offset=".3" stop-color="#ddbd84" /><stop offset=".62" stop-color="#b98f56" /><stop offset="1" stop-color="#8a6435" />
-                </linearGradient>
-                <linearGradient id="gd-satin-in" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#6f4f28" /><stop offset="1" stop-color="#a98049" />
-                </linearGradient>
-                <linearGradient id="gd-tail" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0" stop-color="#94703e" /><stop offset=".45" stop-color="#e9d19f" /><stop offset=".7" stop-color="#c9a265" /><stop offset="1" stop-color="#86622f" />
-                </linearGradient>
-                <filter id="gd-soft"><feGaussianBlur stdDeviation="1.1" /></filter>
-                <g id="gd-loop">
-                  <path d="M100 62 C86 40 60 16 33 19 C12 22 6 45 21 61 C34 75 70 74 100 67Z" fill="url(#gd-satin)" stroke="#8a6435" stroke-width=".7" />
-                  <path d="M22 60 C36 72 70 72 99 66 L99 70 C70 77 34 76 22 60Z" fill="#5f421d" opacity=".5" filter="url(#gd-soft)" />
-                  <path d="M98 63 C86 53 68 45 52 46 C62 54 80 61 98 66Z" fill="#6a4a22" opacity=".55" filter="url(#gd-soft)" />
-                  <path d="M92 55 C78 37 56 25 35 27" fill="none" stroke="#fffaeb" stroke-width="3.4" stroke-linecap="round" opacity=".8" filter="url(#gd-soft)" />
-                  <path d="M16 46 C18 34 26 27 36 26" fill="none" stroke="#fff3d4" stroke-width="2" stroke-linecap="round" opacity=".55" filter="url(#gd-soft)" />
-                </g>
-              </defs>
-              <path d="M95 68 C90 88 80 110 63 138 L76 133 L80 147 C94 121 102 93 105 70Z" fill="url(#gd-tail)" />
-              <path d="M105 68 C112 87 124 107 140 131 L127 129 L125 143 C111 119 100 93 96 70Z" fill="url(#gd-tail)" />
-              <path d="M100 76 C97 96 88 116 76 134" fill="none" stroke="#fff3d6" stroke-width="1.4" opacity=".6" />
-              <use href="#gd-loop" />
-              <use href="#gd-loop" transform="matrix(-1 0 0 1 200 0)" />
-              <path d="M88 51 C93 46 107 46 112 51 C116 59 116 68 112 75 C107 80 93 80 88 75 C84 68 84 59 88 51Z" fill="url(#gd-satin)" stroke="#7a5729" stroke-width=".8" />
-              <path d="M94 51 C92 61 92 68 95 77" fill="none" stroke="#6b4b22" stroke-width="1.3" opacity=".45" />
-              <path d="M104 50 C106 59 106 67 104 76" fill="none" stroke="#fff6dc" stroke-width="2" opacity=".7" filter="url(#gd-soft)" />
-            </svg>
+            <span class="gd-band gd-band-v gd-band-vt"></span>
+            <span class="gd-band gd-band-v gd-band-vb"></span>
+            <span class="gd-band gd-band-h gd-band-hl"></span>
+            <span class="gd-band gd-band-h gd-band-hr"></span>
+        <svg class="gd-bow" viewBox="0 0 200 150" aria-hidden="true">
+          <defs>
+            <linearGradient id="gd-satin" x1="0" y1="0" x2=".35" y2="1">
+              <stop offset="0" style="stop-color:var(--gd-rib-1)" /><stop offset=".3" style="stop-color:var(--gd-rib-2)" /><stop offset=".62" style="stop-color:var(--gd-rib-3)" /><stop offset="1" style="stop-color:var(--gd-rib-4)" />
+            </linearGradient>
+            <linearGradient id="gd-satin-in" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" style="stop-color:var(--gd-rib-4)" /><stop offset="1" style="stop-color:var(--gd-rib-3)" />
+            </linearGradient>
+            <linearGradient id="gd-tail" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" style="stop-color:var(--gd-rib-4)" /><stop offset=".45" style="stop-color:var(--gd-rib-1)" /><stop offset=".7" style="stop-color:var(--gd-rib-2)" /><stop offset="1" style="stop-color:var(--gd-rib-4)" />
+            </linearGradient>
+            <filter id="gd-soft"><feGaussianBlur stdDeviation="1.1" /></filter>
+            <g id="gd-loop">
+              <path d="M100 62 C86 40 60 16 33 19 C12 22 6 45 21 61 C34 75 70 74 100 67Z" fill="url(#gd-satin)" style="stroke:var(--gd-rib-4)" stroke-width=".7" />
+              <path d="M22 60 C36 72 70 72 99 66 L99 70 C70 77 34 76 22 60Z" style="fill:var(--gd-rib-4)" opacity=".5" filter="url(#gd-soft)" />
+              <path d="M98 63 C86 53 68 45 52 46 C62 54 80 61 98 66Z" style="fill:var(--gd-rib-4)" opacity=".55" filter="url(#gd-soft)" />
+              <path d="M92 55 C78 37 56 25 35 27" fill="none" stroke="#fffaeb" stroke-width="3.4" stroke-linecap="round" opacity=".8" filter="url(#gd-soft)" />
+              <path d="M16 46 C18 34 26 27 36 26" fill="none" stroke="#fff3d4" stroke-width="2" stroke-linecap="round" opacity=".55" filter="url(#gd-soft)" />
+            </g>
+          </defs>
+          <path d="M95 68 C90 88 80 110 63 138 L76 133 L80 147 C94 121 102 93 105 70Z" fill="url(#gd-tail)" />
+          <path d="M105 68 C112 87 124 107 140 131 L127 129 L125 143 C111 119 100 93 96 70Z" fill="url(#gd-tail)" />
+          <path d="M100 76 C97 96 88 116 76 134" fill="none" stroke="#fff3d6" stroke-width="1.4" opacity=".6" />
+          <use href="#gd-loop" />
+          <use href="#gd-loop" transform="matrix(-1 0 0 1 200 0)" />
+          <path d="M88 51 C93 46 107 46 112 51 C116 59 116 68 112 75 C107 80 93 80 88 75 C84 68 84 59 88 51Z" fill="url(#gd-satin)" style="stroke:var(--gd-rib-4)" stroke-width=".8" />
+          <path d="M94 51 C92 61 92 68 95 77" fill="none" stroke="#6b4b22" stroke-width="1.3" opacity=".45" />
+          <path d="M104 50 C106 59 106 67 104 76" fill="none" stroke="#fff6dc" stroke-width="2" opacity=".7" filter="url(#gd-soft)" />
+        </svg>
             <span class="gd-tagwrap"><span class="gd-tag">Click</span></span>
           </span>
         </button>
@@ -62,17 +75,27 @@
     </div>
   </section>
   <div class="gd-close-row">
+    <button type="button" id="gd-open" class="gd-cta" onclick="openGiftBox()"><span>Open the box &amp; design</span></button>
     <button type="button" id="gd-close" class="gd-close" onclick="closeGiftBox()" disabled>Close the lid</button>
   </div>
   <aside class="gd-calc" aria-labelledby="gd-calc-title">
-    <h2 id="gd-calc-title" data-en="Price calculator" data-tr="Fiyat hesabı">Price calculator</h2>
+    <span class="gd-rivet" aria-hidden="true"></span><span class="gd-rivet" aria-hidden="true"></span><span class="gd-rivet" aria-hidden="true"></span><span class="gd-rivet" aria-hidden="true"></span>
+    <h2 id="gd-calc-title" data-en="Order summary" data-tr="Sipariş özeti">Order summary</h2>
+    <div class="gd-display" aria-live="polite">
+      <span id="gd-count" class="gd-count">0</span>
+      <span class="gd-count-label" data-en="pendants" data-tr="uç">pendants</span>
+      <strong id="gd-total" class="gd-sum">—</strong>
+    </div>
     <ul id="gd-lines" class="gd-lines"></ul>
-    <div class="gd-total"><span data-en="Total" data-tr="Toplam">Total</span><strong id="gd-total">—</strong></div>
-    <p id="gd-note" class="gd-note" hidden data-en="Prices for these pendants will be added soon." data-tr="Bu uçların fiyatları yakında eklenecek.">Prices for these pendants will be added soon.</p>
-    <label class="gd-size" for="size"><span data-en="Chain length" data-tr="Zincir boyu">Chain length</span>
-      <select id="size"><option>40 cm</option><option selected>45 cm</option><option>50 cm</option></select>
+    <p id="gd-chainline" class="gd-chainline"></p>
+    <p id="gd-note" class="gd-note" data-en="Prices for these pendants will be added soon." data-tr="Bu uçların fiyatları yakında eklenecek.">Prices for these pendants will be added soon.</p>
+    <label class="gd-field" for="gd-message"><span data-en="Gift note" data-tr="Özel hediye notu">Gift note</span>
+      <textarea id="gd-message" rows="2" maxlength="160" placeholder="A few words for them…"></textarea>
     </label>
-    <button id="gd-add" class="button dark" type="button" onclick="addGiftToCart()" disabled data-en="Add to bag" data-tr="Sepete ekle">Add to bag</button>
-    <button class="link-button" type="button" onclick="clearGift()" data-en="Clear" data-tr="Temizle">Clear</button>
+    <label class="gd-field gd-field-row" for="gd-initials"><span data-en="Engraving (initials)" data-tr="Harf işleme (baş harfler)">Engraving (initials)</span>
+      <input id="gd-initials" maxlength="3" autocomplete="off" placeholder="A·K" />
+    </label>
+    <button id="gd-add" class="gd-buy" type="button" onclick="addGiftToCart()" disabled data-en="Place in its box &amp; add to bag" data-tr="Kutusuna yerleştir &amp; sepete ekle">Place in its box &amp; add to bag</button>
+    <button class="link-button gd-clear" type="button" onclick="clearGift()" data-en="Clear" data-tr="Temizle">Clear</button>
   </aside>
 </div>

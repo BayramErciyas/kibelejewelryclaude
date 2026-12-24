@@ -6,6 +6,12 @@
  * En alttaki kurallar önceki değerleri gerektiğinde değiştirir.
  */
 :root {
+  /* Hediyeni Tasarla teması: bu 5 rengi değiştirmek kutuyu, kadifeyi, kurdeleyi ve düğmeleri birlikte değiştirir. */
+  --site-bg: #faf7f2;
+  --box-primary: #1c2b2d;
+  --box-velvet: #263a3d;
+  --accent-metallic: #d4af37;
+  --text-dark: #1a1a1a;
   --paper: #fff;
   --cream: #f0ebe3;
   --ink: #302b26;
@@ -2020,8 +2026,7 @@ dialog.region-panel::backdrop {
 body[data-page-kind="favorites"],
 body[data-page-kind="cart"],
 body[data-page-kind="login"],
-body[data-page-kind="reset-password"],
-body[data-page-kind="design-your-gift"] {
+body[data-page-kind="reset-password"] {
   background: var(--cream);
 }
 .utility-page {
@@ -6596,53 +6601,17 @@ body.search-open #search-backdrop {
 }
 /* HEDİYENİ TASARLA: solda 12 bölmeli uç kutusu, ortada KİBELE kutusu ve zincir, sağda fiyat hesabı. */
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.gd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.85fr);grid-template-rows:auto auto;column-gap:28px;row-gap:18px;max-width:1240px;margin:0 auto;align-items:stretch}
-.gd-tray{grid-column:1;grid-row:1;display:flex;flex-direction:column}
-.gd-box{grid-column:2;grid-row:1;display:flex;flex-direction:column}
-.gd-calc{grid-column:3;grid-row:1/span 2;align-self:start}
-.gd-close-row{grid-column:2;grid-row:2;text-align:center}
-.gd-close{border:1px solid var(--ink);background:transparent;color:var(--ink);padding:13px 34px;font:600 12px/1 Arial,sans-serif;letter-spacing:2.5px;text-transform:uppercase;cursor:pointer;transition:background .25s,color .25s,opacity .25s}
-.gd-close:hover:not(:disabled){background:var(--ink);color:#fff}
-.gd-close:disabled{opacity:.35;cursor:default}
-.gd-calc .button.is-ready{animation:gd-ready .65s ease-in-out 3}
-@keyframes gd-ready{50%{transform:scale(1.04);box-shadow:0 0 0 6px rgba(201,164,100,.35)}}
-.gd h2{font:400 13px/1.2 Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin:0 0 14px;text-align:center}
-.gd-tray{background:#e8dfd1;border-radius:14px;padding:16px;box-shadow:inset 0 2px 6px rgba(48,43,38,.12)}
-.gd-slots{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:8px}
-.gd-slot.is-empty{cursor:default;background:#f6f1e8;box-shadow:inset 0 0 0 1px var(--line),inset 0 4px 10px rgba(48,43,38,.12)}
-.gd-slot{min-height:0;border:0;padding:0;border-radius:9px;background:#fff;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:inset 0 0 0 1px var(--line),inset 0 3px 8px rgba(48,43,38,.1);transition:transform .2s,box-shadow .2s}
-.gd-slot img{width:100%;height:100%;object-fit:contain;padding:7%;filter:drop-shadow(0 4px 4px rgba(60,48,36,.22))}
-.gd-slot:hover,.gd-slot:focus-visible{transform:translateY(-2px);box-shadow:inset 0 0 0 2px var(--accent),0 6px 14px rgba(48,43,38,.14)}
-.gd-slot.is-out{opacity:.4;cursor:not-allowed}
-/* Hediye kutusu: mat keten dokulu sert kutu, altın varak logo, saten kurdele */
-/* Mücevher kutusu: arkadan menteşeli kapak; açılınca dik durur, iç yüzünde logo; önde altın kilit */
+/* ============ HEDİYENİ TASARLA — tema: yalnızca :root içindeki 5 rengi değiştirmek yeterli ============ */
 .gd-stage{position:relative;container-type:inline-size;aspect-ratio:400/520}
-.gd-body{position:absolute;inset:0;perspective:3400px;perspective-origin:50% 35%;transform:translateY(-12%);transition:transform .9s cubic-bezier(.45,0,.25,1)}
+.gd-body{position:absolute;inset:0;perspective:3400px;perspective-origin:50% 35%;transform:translateY(-17%);transition:transform .9s cubic-bezier(.45,0,.25,1)}
 .gd-stage.is-open .gd-body{transform:none}
-.gd-stage.is-closing .gd-body{transform:translateY(-12%);transition-delay:.45s}
-.gd-base{position:absolute;left:0;right:0;top:24%;bottom:0;border-radius:7px;background:radial-gradient(130% 90% at 25% 10%,rgba(255,240,220,.1),transparent 55%),url(/assets/gift-box-leather.jpg) 0 0/220px,#24201c;box-shadow:inset 1px 1px 0 rgba(255,255,255,.1),inset -1px -1px 0 rgba(0,0,0,.6),0 0 0 1px #0d0b0a,0 34px 40px -20px rgba(40,30,20,.6),0 12px 16px -8px rgba(40,30,20,.35)}
-.gd-inside{position:absolute;left:4%;right:4%;top:4%;bottom:14%;overflow:hidden;border:2.6cqw solid transparent;border-radius:4px;background:linear-gradient(158deg,transparent 18%,rgba(255,255,255,.6) 34%,transparent 52%,rgba(120,95,60,.05) 72%,transparent 88%) padding-box,radial-gradient(120% 85% at 50% 18%,#fffdf8,#f4ecdf 58%,#e5d8c2) padding-box,linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.25) 50%,rgba(255,255,255,.04)) border-box,url(/assets/gift-box-leather.jpg) 0 0/220px border-box,#24201c border-box;box-shadow:0 0 0 1px #0c0a09,inset 0 18px 26px -10px rgba(0,0,0,.38),inset 0 0 0 1px rgba(201,164,100,.55),inset 0 0 46px rgba(120,95,60,.14)}
-.gd-front{position:absolute;left:0;right:0;bottom:0;height:10%;border-radius:0 0 7px 7px;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.02) 8%,transparent 40%,rgba(0,0,0,.5) 43%,rgba(255,255,255,.06) 46%,rgba(0,0,0,.25)),url(/assets/gift-box-leather.jpg) 0 0/220px,#24201c;box-shadow:inset 0 1px 0 rgba(0,0,0,.7)}
-.gd-band-f{left:74%;top:0;bottom:0;width:8.5%;transform:translateX(-50%);transform-origin:50% 0;filter:brightness(.72)}
-.gd-stage.is-untie .gd-band-f{transform:translateX(-50%) scaleY(0)}
-.gd-clasp{position:absolute;left:50%;top:22%;width:12%;height:46%;transform:translateX(-50%);border-radius:5px;background:linear-gradient(180deg,#f8e8c2,#d2ad6c 45%,#a47c43 55%,#e6cb94);box-shadow:0 2px 4px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(80,55,20,.6)}
-.gd-clasp::after{content:"";position:absolute;left:50%;top:50%;width:26%;height:34%;transform:translate(-50%,-50%);border-radius:2px;background:linear-gradient(180deg,#6e5128,#3a2a14);box-shadow:0 1px 0 rgba(255,240,200,.6)}
-.gd-stage.is-target .gd-inside{box-shadow:0 0 0 1px #0c0a09,inset 0 18px 26px -10px rgba(0,0,0,.38),inset 0 0 0 3px rgba(201,164,100,.85),inset 0 0 46px rgba(120,95,60,.14)}
+.gd-stage.is-closing .gd-body{transform:translateY(-17%);transition-delay:.45s}
 .gd-lid{position:absolute;left:0;right:0;top:24%;height:68.4%;border:0;padding:0;background:none;cursor:pointer;transform-origin:50% 0;transform-style:preserve-3d;transition:transform 1.15s cubic-bezier(.5,0,.22,1)}
 .gd-stage.is-open .gd-lid{transform:rotateX(113deg);pointer-events:none}
 .gd-stage.is-open.is-closing .gd-lid{transform:none;transition-duration:.95s;transition-timing-function:cubic-bezier(.55,0,.35,1)}
 .gd-lid-out,.gd-lid-in{position:absolute;inset:0;border-radius:7px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.gd-lid-out{background:radial-gradient(120% 90% at 22% 12%,rgba(255,240,220,.13),transparent 55%),linear-gradient(118deg,transparent 30%,rgba(255,255,255,.05) 45%,transparent 60%),radial-gradient(140% 120% at 50% 40%,transparent 55%,rgba(0,0,0,.45)),url(/assets/gift-box-leather.jpg) 0 0/220px,#24201c;box-shadow:inset 1px 1px 0 rgba(255,255,255,.12),inset -1px -1px 0 rgba(0,0,0,.6),inset 0 0 0 3px rgba(0,0,0,.25),0 0 0 1px #0d0b0a}
-.gd-lid-out::before{content:"";position:absolute;inset:5.4%;border:1px solid rgba(222,192,136,.62);box-shadow:0 1px 0 rgba(0,0,0,.6),inset 0 1px 0 rgba(0,0,0,.6);outline:1.6px dashed rgba(196,166,118,.6);outline-offset:calc(2.7cqw);pointer-events:none}
-.gd-lid-in{transform:rotateX(180deg);border:4cqw solid transparent;background:radial-gradient(90% 70% at 50% 60%,#fffdf8,#f2e9da 60%,#e2d4bd) padding-box,linear-gradient(0deg,rgba(0,0,0,.5),rgba(0,0,0,.15)) border-box,url(/assets/gift-box-leather.jpg) 0 0/220px border-box,#24201c border-box;box-shadow:0 0 0 1px #0c0a09,inset 0 0 0 1px rgba(201,164,100,.55),inset 0 -14px 24px -12px rgba(0,0,0,.3)}
 .gd-lid-copy{position:absolute;left:6%;right:6%;top:50%;transform:translateY(-50%) scaleY(2.3);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
-.gd-lid-note{max-width:330px;font:italic 400 15px/1.45 Georgia,serif;color:#6b5a45}
-.gd-lid-logo{text-align:center;font:400 34px/1 Georgia,serif;letter-spacing:9px;padding-left:9px;background:linear-gradient(176deg,#e3c58c 10%,#a98042 45%,#d9b97c 60%,#8c6631 92%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 rgba(255,255,255,.8))}
-.gd-lid-logo small{display:block;font:400 10px/1 Arial,sans-serif;letter-spacing:5px;margin-top:10px}
-/* Kutu açılınca üstten ürüne vuran sıcak ışık */
 .gd-shade,.gd-light{position:absolute;inset:0;pointer-events:none;opacity:0}
-.gd-shade{background:radial-gradient(58% 72% at 50% 38%,transparent 30%,rgba(60,42,22,.2) 62%,rgba(45,30,14,.5) 100%);transition:opacity 1.4s ease .5s}
-.gd-light{z-index:5;mix-blend-mode:screen;background:radial-gradient(40% 52% at 50% 46%,rgba(255,240,205,.42),rgba(255,232,190,.14) 60%,transparent 80%),radial-gradient(30% 10% at 50% 0,rgba(255,250,235,.7),transparent),conic-gradient(from 180deg at 50% -18%,transparent 150deg,rgba(255,240,205,.16) 161deg,rgba(255,246,222,.34) 172deg,rgba(255,248,230,.4) 180deg,rgba(255,246,222,.34) 188deg,rgba(255,240,205,.16) 199deg,transparent 210deg);filter:blur(3px)}
 .gd-stage.is-open .gd-shade{opacity:1}
 .gd-stage.is-open .gd-light{animation:gd-light-on 1.6s ease-out .45s forwards,gd-light-breathe 6s ease-in-out 2.1s infinite}
 .gd-stage.is-closing .gd-light,.gd-stage.is-closing .gd-shade{animation:none;opacity:0;transition:opacity .4s}
@@ -6650,33 +6619,23 @@ body.search-open #search-backdrop {
 .gd-stage.is-open .gd-charm::after{content:"";position:absolute;left:var(--gx,60%);top:var(--gy,62%);width:16%;aspect-ratio:1;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle,#fff 0 6%,rgba(255,255,255,.6) 14%,transparent 34%),linear-gradient(90deg,transparent 46%,rgba(255,255,255,.95) 50%,transparent 54%),linear-gradient(0deg,transparent 46%,rgba(255,255,255,.95) 50%,transparent 54%);transform:translate(-50%,-50%) scale(0) rotate(0);animation:gd-glint 4.2s ease-in-out calc(var(--d,0s) + 1.6s) infinite}
 @keyframes gd-glint{0%,62%,100%{transform:translate(-50%,-50%) scale(0) rotate(0);opacity:0}74%{transform:translate(-50%,-50%) scale(1) rotate(45deg);opacity:1}86%{transform:translate(-50%,-50%) scale(.2) rotate(90deg);opacity:0}}
 @keyframes gd-light-breathe{0%,100%{opacity:1}50%{opacity:.82}}
-.gd-stage.is-target .gd-inside{box-shadow:0 0 0 1px #0c0a09,inset 0 18px 26px -10px rgba(0,0,0,.38),inset 0 0 0 3px rgba(201,164,100,.85),inset 0 0 46px rgba(120,95,60,.14)}
-.gd-logo{position:absolute;left:0;right:0;top:59%;text-align:center;font:400 31px/1 Georgia,serif;letter-spacing:8px;padding-left:8px;background:linear-gradient(176deg,#f7e6bf 10%,#c9a464 42%,#efd7a4 58%,#9e7840 92%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 -1px 0 rgba(0,0,0,.65)) drop-shadow(0 1px 0 rgba(255,235,190,.12))}
-.gd-logo small{display:block;font:400 9px/1 Arial,sans-serif;letter-spacing:4.5px;margin-top:9px}
-.gd-band{position:absolute;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 2px),linear-gradient(90deg,#6f5129,#b18a52 6%,#dfc28b 18%,#f8e9c6 30%,#d6b47a 46%,#b38c54 62%,#e4c994 78%,#a07843 93%,#664a24);box-shadow:2px 0 4px rgba(0,0,0,.45),-2px 0 4px rgba(0,0,0,.3);transition:transform .55s cubic-bezier(.6,0,.4,1),opacity .55s}
-.gd-band-v{left:74%;top:0;bottom:0;transform-origin:50% 100%;width:8.5%;transform:translateX(-50%)}
-.gd-band-h{top:30%;left:0;right:0;height:9.5%;transform:translateY(-50%);background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 2px),linear-gradient(180deg,#6f5129,#b18a52 6%,#dfc28b 18%,#f8e9c6 30%,#d6b47a 46%,#b38c54 62%,#e4c994 78%,#a07843 93%,#664a24);box-shadow:0 2px 4px rgba(0,0,0,.45),0 -2px 4px rgba(0,0,0,.3)}
 .gd-lid .gd-bow{position:absolute;left:74%;top:30%;z-index:2;width:42%!important;height:auto!important;transform:translate(-50%,-41%);filter:drop-shadow(0 5px 5px rgba(0,0,0,.5)) drop-shadow(0 1px 1px rgba(0,0,0,.4));transition:transform .6s cubic-bezier(.5,-.3,.6,1),opacity .6s}
 .gd-tagwrap{position:absolute;left:74%;top:33%;z-index:3;display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;animation:gd-tag-sway 3.4s ease-in-out infinite;transition:opacity .3s}
-.gd-tagwrap::before{content:"";width:1.5px;height:21cqw;background:linear-gradient(#e9d3a2,#b08a52);box-shadow:0 1px 2px rgba(0,0,0,.4)}
-.gd-tag{position:relative;margin-top:-6px;padding:20px 16px 11px;border-radius:3px;background:linear-gradient(160deg,#fffaf0,#f1e6d2);color:#2f2a25;font:italic 400 17px/1 Georgia,serif;letter-spacing:1px;box-shadow:0 6px 12px rgba(0,0,0,.45),inset 0 0 0 1px rgba(160,128,82,.35),inset 0 0 0 4px #fffaf0,inset 0 0 0 5px rgba(201,164,100,.6)}
-.gd-tag::before{content:"";position:absolute;left:50%;top:7px;width:7px;height:7px;border-radius:50%;transform:translateX(-50%);background:#2a2520;box-shadow:0 0 0 2px #c9a464}
+.gd-tagwrap::before{content:"";width:1.5px;height:21cqw;background:linear-gradient(var(--gd-rib-1),var(--gd-rib-3));box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.gd-tag{position:relative;margin-top:-6px;padding:1.2em .95em .65em;border-radius:3px;background:linear-gradient(160deg,#fffaf0,#f1e6d2);color:#2f2a25;font:italic 400 clamp(11px,3.6cqw,17px)/1 Georgia,serif;letter-spacing:1px;box-shadow:0 6px 12px rgba(0,0,0,.45),inset 0 0 0 1px rgba(160,128,82,.35),inset 0 0 0 4px #fffaf0,inset 0 0 0 5px rgba(201,164,100,.6)}
+.gd-tag::before{content:"";position:absolute;left:50%;top:7px;width:7px;height:7px;border-radius:50%;transform:translateX(-50%);background:#2a2520;box-shadow:0 0 0 2px var(--accent-metallic)}
 @keyframes gd-tag-sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
 .gd-lid:hover .gd-bow,.gd-lid:focus-visible .gd-bow{transform:translate(-50%,-41%) scale(1.05)}
 .gd-lid:hover .gd-tagwrap{animation-duration:1.4s}
 .gd-stage.is-untie .gd-tagwrap{opacity:0}
 .gd-stage.is-untie .gd-lid .gd-bow{transform:translate(-50%,-150%) rotate(-22deg) scale(.6);opacity:0}
-.gd-stage.is-untie .gd-band-v{transform:translateX(-50%) scaleY(0)}
-.gd-stage.is-untie .gd-band-h{transform:translateY(-50%) scaleX(0)}
 .gd-chain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.gd-chain-photo{position:absolute;left:1.5%;top:-2.22%;width:97.19%;height:107.98%;max-width:none;pointer-events:none;user-select:none;filter:drop-shadow(0 3px 3px rgba(70,56,40,.22));opacity:0;transform:translateY(-10px);transition:opacity .9s ease .35s,transform .9s ease .35s}
-.gd-stage.is-open .gd-chain-photo{opacity:1;transform:none}
 .gd-hung{position:absolute;inset:0}
 .gd-charm{position:absolute;width:23%;aspect-ratio:1;transform-origin:50% var(--top,6%);transform:translate(-50%,calc(var(--top,6%) * -1)) rotate(var(--tilt,0deg));border:0;padding:0;background:none;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;animation:gd-idle 5.5s ease-in-out var(--d,0s) infinite}
 .gd-charm.is-swing{animation:gd-swing 2.6s cubic-bezier(.37,0,.63,1),gd-idle 5.5s ease-in-out 2.6s infinite}
 .gd-charm.is-lifted{opacity:0;animation:none}
 .gd-charm img,.gd-ghost img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 4px rgba(60,48,36,.3))}
-.gd-jump{position:absolute;left:50%;top:var(--top);width:8px;height:12px;border:1.8px solid #a4a4a0;border-radius:50%;transform:translate(-50%,-72%);z-index:1;box-shadow:inset 0 0 0 .5px #fff}
+.gd-jump{position:absolute;left:50%;top:var(--top);width:8px;height:12px;border:1.8px solid #b9bab8;border-radius:50%;transform:translate(-50%,-72%);z-index:1;box-shadow:inset 0 0 0 .5px #fff}
 .gd-charm:hover img,.gd-charm:focus-visible img{opacity:.7}
 @keyframes gd-swing{0%{transform:translate(-50%,calc(var(--top,6%) * -1)) rotate(calc(var(--tilt,0deg) + var(--amp)))}16%{transform:translate(-50%,calc(var(--top,6%) * -1)) rotate(calc(var(--tilt,0deg) - var(--amp) * .62))}32%{transform:translate(-50%,calc(var(--top,6%) * -1)) rotate(calc(var(--tilt,0deg) + var(--amp) * .38))}50%{transform:translate(-50%,calc(var(--top,6%) * -1)) rotate(calc(var(--tilt,0deg) - var(--amp) * .22))}68%{transform:translate(-50%,calc(var(--top,6%) * -1)) rotate(calc(var(--tilt,0deg) + var(--amp) * .12))}85%{transform:translate(-50%,calc(var(--top,6%) * -1)) rotate(calc(var(--tilt,0deg) - var(--amp) * .05))}100%{transform:translate(-50%,calc(var(--top,6%) * -1)) rotate(var(--tilt,0deg))}}
 @keyframes gd-idle{0%,100%{transform:translate(-50%,calc(var(--top,6%) * -1)) rotate(var(--tilt,0deg))}50%{transform:translate(-50%,calc(var(--top,6%) * -1)) rotate(calc(var(--tilt,0deg) + .9deg))}}
@@ -6685,20 +6644,130 @@ body.search-open #search-backdrop {
 .gd-ghost.is-landing:not(.is-leaving){transform:translate(-50%,calc(var(--top,6%) * -1)) rotate(var(--rot,0deg))}
 .gd-ghost.is-leaving{transition:opacity .3s,transform .3s,left .3s,top .3s;opacity:0;transform:translate(-50%,calc(var(--top,6%) * -1)) scale(.4)}
 body.gd-dragging,body.gd-dragging *{cursor:grabbing!important;user-select:none}
-.gd-empty{position:absolute;left:0;right:0;bottom:9%;text-align:center;color:var(--muted);font-size:14px;margin:0;opacity:0;transition:opacity .6s ease 1s}
-.gd-stage.is-open .gd-empty{opacity:1}
 .gd-empty[hidden]{display:none}
-@media(prefers-reduced-motion:reduce){.gd-stage *{animation-duration:.01s!important;transition-duration:.01s!important}}
-.gd-note{font-size:12px;color:var(--muted);margin:-10px 0 16px}
-.gd-calc{background:#fff;border-radius:14px;padding:22px;box-shadow:0 0 0 1px var(--line)}
-.gd-lines{list-style:none;margin:0 0 14px;padding:0;font-size:14px}
-.gd-lines li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
-.gd-lines b{font-weight:400;white-space:nowrap}
-.gd-none{color:var(--muted);justify-content:center!important}
-.gd-total{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;margin:6px 0 18px}
-.gd-total strong{font:400 26px Georgia,serif}
-.gd-size{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;margin-bottom:16px}
-.gd-size select{padding:7px 10px;border:1px solid var(--line);background:#fff}
-.gd-calc .button{width:100%}
-.gd-calc .link-button{display:block;margin:12px auto 0}
-@media(max-width:980px){.gd{grid-template-columns:1fr;max-width:520px}.gd>*{grid-column:1!important;grid-row:auto!important}.gd-box{order:-2}.gd-close-row{order:-1}.gd-slots{grid-template-rows:none}.gd-slot{aspect-ratio:1}}
+.gd{--gd-metal-hi:color-mix(in srgb,var(--accent-metallic) 40%,#fff);--gd-metal-lo:color-mix(in srgb,var(--accent-metallic) 62%,#000);--gd-metal-deep:color-mix(in srgb,var(--accent-metallic) 30%,#000);--gd-metal:linear-gradient(180deg,var(--gd-metal-hi) 0%,var(--accent-metallic) 36%,var(--gd-metal-lo) 52%,var(--accent-metallic) 72%,var(--gd-metal-hi) 100%);--gd-rib-1:color-mix(in srgb,var(--accent-metallic) 42%,#fff);--gd-rib-2:var(--accent-metallic);--gd-rib-3:color-mix(in srgb,var(--accent-metallic) 74%,#000);--gd-rib-4:color-mix(in srgb,var(--accent-metallic) 48%,#000);--gd-box-lo:color-mix(in srgb,var(--box-primary) 55%,#000);--gd-velvet-lo:color-mix(in srgb,var(--box-velvet) 62%,#000);--gd-ink-soft:color-mix(in srgb,var(--site-bg) 86%,transparent);--gd-line:color-mix(in srgb,var(--accent-metallic) 32%,transparent)}
+body[data-page-kind="design-your-gift"]{background:var(--site-bg);color:var(--text-dark)}
+body[data-page-kind="design-your-gift"] h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;color:var(--text-dark)}
+.gd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.9fr);grid-template-rows:auto auto;column-gap:30px;row-gap:22px;max-width:1260px;margin:0 auto;align-items:stretch;font-family:"Plus Jakarta Sans",Arial,sans-serif;color:var(--text-dark)}
+.gd-tray{grid-column:1;grid-row:1;display:flex;flex-direction:column}
+.gd-box{grid-column:2;grid-row:1;display:flex;flex-direction:column}
+.gd-calc{grid-column:3;grid-row:1/span 2;align-self:start}
+.gd-close-row{grid-column:2;grid-row:2;text-align:center}
+.gd h2{font:500 22px/1.1 "Cormorant Garamond",Georgia,serif;letter-spacing:3px;text-transform:uppercase;margin:0 0 14px;text-align:center;background:var(--gd-metal);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* Aşama 1: yalnızca kutu; açılınca yan paneller süzülerek gelir (stüdyo) */
+.gd-tray,.gd-calc{transition:opacity .8s ease .55s,transform 1s cubic-bezier(.2,.8,.2,1) .55s}
+.gd:not(.is-studio) .gd-tray{opacity:0;transform:translateX(60px) scale(.96);visibility:hidden;pointer-events:none}
+.gd:not(.is-studio) .gd-calc{opacity:0;transform:translateX(-60px) scale(.96);visibility:hidden;pointer-events:none}
+.gd.is-open #gd-open,.gd:not(.is-open) #gd-close{display:none}
+.gd-cta{position:relative;overflow:hidden;border:1px solid var(--accent-metallic);border-radius:999px;padding:15px 38px;cursor:pointer;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(0,0,0,.2)),url(/assets/gift-leather.jpg) 0 0/220px,var(--box-primary);background-blend-mode:normal,overlay,normal;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 4px color-mix(in srgb,var(--accent-metallic) 14%,transparent),0 12px 24px -10px rgba(0,0,0,.5);animation:gd-float 3.2s ease-in-out infinite;transition:box-shadow .3s}
+.gd-cta span{font:600 12px/1 "Plus Jakarta Sans",Arial,sans-serif;letter-spacing:2.6px;text-transform:uppercase;background:var(--gd-metal);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gd-cta::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-18deg);animation:gd-shine 3.2s ease-in-out infinite}
+.gd-cta:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 6px color-mix(in srgb,var(--accent-metallic) 24%,transparent),0 16px 30px -10px rgba(0,0,0,.55)}
+@keyframes gd-float{50%{transform:translateY(-3px)}}
+@keyframes gd-shine{0%,55%{left:-40%}100%{left:130%}}
+.gd-close{border:1px solid var(--accent-metallic);border-radius:999px;background:transparent;color:var(--text-dark);padding:13px 34px;font:600 12px/1 "Plus Jakarta Sans",Arial,sans-serif;letter-spacing:2.5px;text-transform:uppercase;cursor:pointer;transition:background .25s,color .25s,opacity .25s}
+.gd-close:hover:not(:disabled){background:var(--box-primary);color:var(--gd-metal-hi)}
+.gd-close:disabled{opacity:.35;cursor:default}
+/* Sol panel: cam bölmeli kadife sunum tablası */
+.gd-tray{border:11px solid transparent;border-radius:16px;padding:18px 16px 16px;background:radial-gradient(120% 80% at 30% 0,rgba(255,255,255,.08),transparent 60%) padding-box,url(/assets/gift-velvet.jpg) 0 0/190px padding-box,linear-gradient(var(--box-velvet),var(--box-velvet)) padding-box,linear-gradient(145deg,rgba(255,255,255,.16),transparent 30%,rgba(0,0,0,.35)) border-box,url(/assets/gift-leather.jpg) 0 0/220px border-box,linear-gradient(var(--box-primary),var(--box-primary)) border-box;background-blend-mode:normal,soft-light,normal,normal,overlay,normal;box-shadow:inset 0 0 0 1px var(--gd-line),inset 0 8px 18px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.4),0 30px 40px -24px rgba(0,0,0,.55),0 8px 14px -8px rgba(0,0,0,.35)}
+.gd-cats{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0 0 14px}
+.gd-cat{border:1px solid var(--gd-line);background:rgba(0,0,0,.18);color:var(--gd-metal-hi);border-radius:999px;padding:6px 12px;font:500 11px/1 "Plus Jakarta Sans",Arial,sans-serif;letter-spacing:.6px;cursor:pointer;transition:background .25s,color .25s,border-color .25s}
+.gd-cat:hover{border-color:var(--accent-metallic)}
+.gd-cat.is-active{background:var(--gd-metal);color:var(--gd-metal-deep);border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 6px rgba(0,0,0,.35)}
+.gd-slots{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:9px}
+.gd-slot{position:relative;min-height:0;border:1px solid rgba(255,255,255,.07);padding:0;border-radius:8px;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;background:radial-gradient(90% 70% at 50% 30%,rgba(255,255,255,.07),transparent 70%),url(/assets/gift-velvet.jpg) 0 0/190px,var(--gd-velvet-lo);background-blend-mode:normal,soft-light,normal;box-shadow:inset 0 7px 14px rgba(0,0,0,.5),inset 0 -1px 0 rgba(255,255,255,.07),0 1px 0 rgba(255,255,255,.06);transition:transform .3s cubic-bezier(.3,1.4,.5,1),box-shadow .3s}
+.gd-slot::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 32%,transparent 55%,rgba(255,255,255,.05) 85%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.gd-slot img{position:relative;width:100%;height:100%;object-fit:contain;padding:9%;filter:drop-shadow(0 6px 5px rgba(0,0,0,.5));transition:transform .3s}
+.gd-slot:not(.is-empty):hover,.gd-slot:not(.is-empty):focus-visible{transform:scale(1.05);z-index:1;box-shadow:inset 0 7px 14px rgba(0,0,0,.45),0 0 0 1.5px var(--accent-metallic),0 0 22px color-mix(in srgb,var(--accent-metallic) 45%,transparent)}
+.gd-slot:not(.is-empty):hover img{transform:translateY(-2px)}
+.gd-slot.is-picked{box-shadow:inset 0 7px 14px rgba(0,0,0,.45),0 0 0 2px var(--accent-metallic),0 0 14px color-mix(in srgb,var(--accent-metallic) 35%,transparent)}
+.gd-slot-check{position:absolute;right:6px;top:6px;z-index:2;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:700 11px/1 Arial,sans-serif;color:var(--gd-metal-deep);background:var(--gd-metal);box-shadow:0 2px 4px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.7);opacity:0;transform:scale(.4);transition:opacity .25s,transform .3s cubic-bezier(.3,1.6,.5,1)}
+.gd-slot.is-picked .gd-slot-check{opacity:1;transform:none}
+.gd-slot.is-empty{cursor:default}
+/* Orta: mücevher kutusu (dış deri, iç kadife yastık, metal kilit) */
+.gd-base{position:absolute;left:0;right:0;top:24%;bottom:0;border-radius:7px;background:radial-gradient(130% 90% at 25% 10%,rgba(255,255,255,.12),transparent 55%),url(/assets/gift-leather.jpg) 0 0/220px,var(--box-primary);background-blend-mode:normal,overlay,normal;box-shadow:inset 1px 1px 0 rgba(255,255,255,.16),inset -1px -1px 0 rgba(0,0,0,.55),0 0 0 1px var(--gd-box-lo),0 2px 3px rgba(0,0,0,.35),0 14px 18px -8px rgba(0,0,0,.4),0 46px 50px -26px rgba(0,0,0,.55)}
+.gd-base::before{content:"";position:absolute;left:4%;right:4%;bottom:-4.5%;height:6%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5),transparent);filter:blur(4px);z-index:-1}
+.gd-inside{position:absolute;left:4%;right:4%;top:4%;bottom:14%;overflow:hidden;border:2.6cqw solid transparent;border-radius:4px;background:radial-gradient(80% 70% at 50% 40%,rgba(255,255,255,.1),transparent 70%) padding-box,url(/assets/gift-velvet.jpg) 0 0/190px padding-box,linear-gradient(var(--box-velvet),var(--box-velvet)) padding-box,linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.2) 50%,rgba(255,255,255,.05)) border-box,url(/assets/gift-leather.jpg) 0 0/220px border-box,linear-gradient(var(--box-primary),var(--box-primary)) border-box;background-blend-mode:normal,soft-light,normal,normal,overlay,normal;box-shadow:0 0 0 1px var(--gd-box-lo),inset 0 18px 26px -10px rgba(0,0,0,.6),inset 0 0 0 1px var(--gd-line),inset 0 0 50px rgba(0,0,0,.3)}
+.gd-stage.is-target .gd-inside{box-shadow:0 0 0 1px var(--gd-box-lo),inset 0 18px 26px -10px rgba(0,0,0,.6),inset 0 0 0 3px var(--accent-metallic),inset 0 0 50px rgba(0,0,0,.3)}
+.gd-cushion{position:absolute;inset:5% 5% 6%;border-radius:26px/30px;pointer-events:none;background:radial-gradient(90% 60% at 50% 18%,rgba(255,255,255,.09),transparent 70%);box-shadow:inset 0 12px 20px rgba(255,255,255,.05),inset 0 -16px 26px rgba(0,0,0,.35),0 8px 18px rgba(0,0,0,.35),0 0 0 1px rgba(0,0,0,.15)}
+.gd-shade{background:radial-gradient(58% 70% at 50% 38%,transparent 30%,rgba(0,0,0,.18) 62%,rgba(0,0,0,.45) 100%);transition:opacity 1.4s ease .5s}
+.gd-light{z-index:5;mix-blend-mode:screen;filter:blur(3px);background:radial-gradient(40% 52% at 50% 46%,color-mix(in srgb,var(--gd-rib-1) 34%,transparent),transparent 78%),radial-gradient(30% 10% at 50% 0,rgba(255,250,235,.45),transparent),conic-gradient(from 180deg at 50% -18%,transparent 150deg,rgba(255,244,214,.1) 162deg,rgba(255,248,230,.22) 180deg,rgba(255,244,214,.1) 198deg,transparent 210deg)}
+.gd-front{position:absolute;left:0;right:0;bottom:0;height:10%;border-radius:0 0 7px 7px;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.03) 8%,transparent 40%,rgba(0,0,0,.55) 43%,rgba(255,255,255,.08) 46%,rgba(0,0,0,.3)),url(/assets/gift-leather.jpg) 0 0/220px,var(--box-primary);background-blend-mode:normal,overlay,normal;box-shadow:inset 0 1px 0 rgba(0,0,0,.6)}
+.gd-clasp{position:absolute;left:50%;top:16%;width:13%;height:58%;transform:translateX(-50%);perspective:240px;border-radius:5px;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.25));box-shadow:inset 0 1px 3px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.12)}
+.gd-clasp-plate{position:absolute;inset:6%;border-radius:4px;transform-origin:50% 100%;background:var(--gd-metal);box-shadow:0 2px 4px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(0,0,0,.35);overflow:hidden;transition:transform .55s cubic-bezier(.5,-.4,.4,1.4)}
+.gd-clasp-plate::before{content:"";position:absolute;left:50%;top:50%;width:26%;height:36%;transform:translate(-50%,-50%);border-radius:2px;background:linear-gradient(180deg,var(--gd-metal-deep),#000);box-shadow:0 1px 0 rgba(255,255,255,.6)}
+.gd-clasp-plate::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-20deg);animation:gd-shine 4s ease-in-out infinite}
+.gd-stage.is-untie .gd-clasp-plate{transform:rotateX(-72deg)}
+.gd-lid-out{background:radial-gradient(120% 90% at 22% 12%,rgba(255,255,255,.14),transparent 55%),linear-gradient(118deg,transparent 30%,rgba(255,255,255,.06) 45%,transparent 60%),radial-gradient(140% 120% at 50% 40%,transparent 55%,rgba(0,0,0,.45)),url(/assets/gift-leather.jpg) 0 0/220px,var(--box-primary);background-blend-mode:normal,normal,normal,overlay,normal;box-shadow:inset 1px 1px 0 rgba(255,255,255,.18),inset -1px -1px 0 rgba(0,0,0,.6),inset 0 0 0 3px rgba(0,0,0,.2),0 0 0 1px var(--gd-box-lo)}
+.gd-lid-out::before{content:"";position:absolute;inset:5.4%;border:1px solid color-mix(in srgb,var(--accent-metallic) 70%,transparent);box-shadow:0 1px 0 rgba(0,0,0,.55),inset 0 1px 0 rgba(0,0,0,.55);outline:1.6px dashed color-mix(in srgb,var(--accent-metallic) 55%,transparent);outline-offset:calc(2.7cqw);pointer-events:none}
+.gd-lid-in{transform:rotateX(180deg);border:4cqw solid transparent;background:radial-gradient(90% 70% at 50% 60%,rgba(255,255,255,.1),transparent 70%) padding-box,url(/assets/gift-velvet.jpg) 0 0/190px padding-box,linear-gradient(var(--box-velvet),var(--box-velvet)) padding-box,linear-gradient(0deg,rgba(0,0,0,.5),rgba(0,0,0,.15)) border-box,url(/assets/gift-leather.jpg) 0 0/220px border-box,linear-gradient(var(--box-primary),var(--box-primary)) border-box;background-blend-mode:normal,soft-light,normal,normal,overlay,normal;box-shadow:0 0 0 1px var(--gd-box-lo),inset 0 0 0 1px var(--gd-line),inset 0 -14px 24px -12px rgba(0,0,0,.4)}
+.gd-lid-logo{text-align:center;font:500 38px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:10px;padding-left:10px;background:var(--gd-metal);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 rgba(0,0,0,.6))}
+.gd-lid-logo small{display:block;font:500 10px/1 "Plus Jakarta Sans",Arial,sans-serif;letter-spacing:5px;margin-top:10px}
+.gd-lid-note{max-width:330px;font:italic 500 18px/1.35 "Cormorant Garamond",Georgia,serif;color:var(--gd-metal-hi)}
+.gd-logo{position:absolute;left:0;right:0;top:57%;text-align:center;font:500 clamp(22px,7.6cqw,36px)/1 "Cormorant Garamond",Georgia,serif;letter-spacing:1.9cqw;padding-left:1.9cqw;background:linear-gradient(176deg,var(--gd-metal-hi) 10%,var(--accent-metallic) 42%,var(--gd-metal-hi) 58%,var(--gd-metal-lo) 92%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 -1px 0 rgba(0,0,0,.65)) drop-shadow(0 1px 0 rgba(255,255,255,.12))}
+.gd-logo small{display:block;font:500 clamp(7px,1.9cqw,9px)/1 "Plus Jakarta Sans",Arial,sans-serif;letter-spacing:4.5px;margin-top:9px}
+/* İpek saten kurdele: düğümden dört yöne kayarak çözülür */
+.gd-band{position:absolute;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 2px),linear-gradient(90deg,var(--gd-rib-4),var(--gd-rib-3) 7%,var(--gd-rib-2) 20%,var(--gd-rib-1) 32%,var(--gd-rib-2) 48%,var(--gd-rib-3) 63%,var(--gd-rib-2) 79%,var(--gd-rib-3) 93%,var(--gd-rib-4));box-shadow:2px 0 4px rgba(0,0,0,.45),-2px 0 4px rgba(0,0,0,.3);transition:transform .75s cubic-bezier(.7,0,.3,1),opacity .75s ease}
+.gd-band-v{left:74%;width:8.5%;margin-left:-4.25%}
+.gd-band-vt{top:0;height:30%}
+.gd-band-vb{top:30%;bottom:0}
+.gd-band-h{top:30%;height:9.5%;margin-top:-4.75%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 2px),linear-gradient(180deg,var(--gd-rib-4),var(--gd-rib-3) 7%,var(--gd-rib-2) 20%,var(--gd-rib-1) 32%,var(--gd-rib-2) 48%,var(--gd-rib-3) 63%,var(--gd-rib-2) 79%,var(--gd-rib-3) 93%,var(--gd-rib-4));box-shadow:0 2px 4px rgba(0,0,0,.45),0 -2px 4px rgba(0,0,0,.3)}
+.gd-band-hl{left:0;width:74%}
+.gd-band-hr{left:74%;right:0}
+.gd-band-f{left:74%;top:0;bottom:0;width:8.5%;margin-left:-4.25%;filter:brightness(.72)}
+.gd-stage.is-untie .gd-band-hl{transform:translateX(-102%);opacity:0}
+.gd-stage.is-untie .gd-band-hr{transform:translateX(102%);opacity:0}
+.gd-stage.is-untie .gd-band-vt{transform:translateY(-102%);opacity:0}
+.gd-stage.is-untie .gd-band-vb,.gd-stage.is-untie .gd-band-f{transform:translateY(102%);opacity:0}
+/* Kutu içi seçiciler: zincir boyu ve maden rengi */
+.gd-options{position:absolute;left:0;right:0;top:3%;z-index:7;display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .6s ease 1.1s,transform .6s ease 1.1s}
+.gd-stage.is-open .gd-options{opacity:1;transform:none;pointer-events:auto}
+.gd-stage.is-closing .gd-options{opacity:0;transition-delay:0s}
+.gd-seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(0,0,0,.38);border:1px solid var(--gd-line);backdrop-filter:blur(4px);box-shadow:inset 0 1px 2px rgba(0,0,0,.4),0 1px 0 rgba(255,255,255,.06)}
+.gd-seg button{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:transparent;color:var(--gd-metal-hi);padding:6px 11px;font:500 11px/1 "Plus Jakarta Sans",Arial,sans-serif;cursor:pointer;transition:background .25s,color .25s}
+.gd-seg button.is-active{background:var(--gd-metal);color:var(--gd-metal-deep);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 1px 3px rgba(0,0,0,.4)}
+.gd-seg i{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 0 0 1px rgba(0,0,0,.3)}
+.gd-seg .is-silver i{background:linear-gradient(180deg,#fbfbfb,#a9abae 55%,#e4e5e7)}
+.gd-seg .is-gold i{background:linear-gradient(180deg,#fff1b8,#d4a537 55%,#f3d77a)}
+.gd-seg .is-rose i{background:linear-gradient(180deg,#ffe0d6,#c98a77 55%,#efc1b0)}
+.gd-chainwrap{position:absolute;inset:0;transform-origin:50% 0;transition:transform .6s cubic-bezier(.3,1.25,.4,1)}
+.gd-chain-photo{position:absolute;left:1.5%;top:-2.22%;width:97.19%;height:107.98%;max-width:none;pointer-events:none;user-select:none;filter:drop-shadow(0 4px 3px rgba(0,0,0,.5));opacity:0;transform:translateY(-10px);transition:opacity .9s ease .35s,transform .9s ease .35s,filter .5s}
+.gd-stage.is-open .gd-chain-photo{opacity:1;transform:none}
+.gd-chainwrap[data-metal="gold"] .gd-chain-photo{filter:sepia(1) saturate(2.6) hue-rotate(-6deg) brightness(.97) contrast(1.06) drop-shadow(0 4px 3px rgba(0,0,0,.5))}
+.gd-chainwrap[data-metal="rose"] .gd-chain-photo{filter:sepia(.9) saturate(1.9) hue-rotate(-26deg) brightness(1) contrast(1.04) drop-shadow(0 4px 3px rgba(0,0,0,.5))}
+.gd-charm{transition:top .6s cubic-bezier(.3,1.25,.4,1)}
+.gd-empty{position:absolute;left:0;right:0;bottom:9%;text-align:center;color:var(--gd-metal-hi);font:italic 500 17px/1.3 "Cormorant Garamond",Georgia,serif;margin:0;opacity:0;transition:opacity .6s ease 1s}
+.gd-stage.is-open .gd-empty{opacity:.85}
+/* Sağ panel: pirinç detaylı modern-retro sipariş özeti */
+.gd-calc{position:relative;border-radius:16px;padding:26px 24px 22px;color:var(--gd-ink-soft);background:radial-gradient(120% 70% at 20% 0,rgba(255,255,255,.12),transparent 60%),url(/assets/gift-leather.jpg) 0 0/220px,var(--box-primary);background-blend-mode:normal,overlay,normal;box-shadow:inset 0 0 0 1px var(--accent-metallic),inset 0 1px 0 rgba(255,255,255,.2),0 2px 3px rgba(0,0,0,.3),0 30px 40px -24px rgba(0,0,0,.55)}
+.gd-calc::before{content:"";position:absolute;inset:8px;border-radius:11px;border:1px solid var(--gd-line);pointer-events:none}
+.gd-rivet{position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--gd-metal-hi),var(--accent-metallic) 45%,var(--gd-metal-deep));box-shadow:0 1px 2px rgba(0,0,0,.6)}
+.gd-rivet:nth-of-type(1){left:14px;top:14px}.gd-rivet:nth-of-type(2){right:14px;top:14px}.gd-rivet:nth-of-type(3){left:14px;bottom:14px}.gd-rivet:nth-of-type(4){right:14px;bottom:14px}
+.gd-display{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:end;margin:4px 0 18px;padding:14px 16px;border-radius:10px;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,var(--box-primary) 45%,#000),color-mix(in srgb,var(--box-primary) 70%,#000));box-shadow:inset 0 2px 8px rgba(0,0,0,.7),inset 0 0 0 1px rgba(0,0,0,.5),0 0 0 3px color-mix(in srgb,var(--accent-metallic) 55%,#000),0 0 0 4px var(--gd-line)}
+.gd-display::after{content:"";position:absolute;inset:0;background:linear-gradient(170deg,rgba(255,255,255,.12),transparent 40%);pointer-events:none}
+.gd-count{grid-row:1/span 2;font:500 52px/.9 "Cormorant Garamond",Georgia,serif;background:var(--gd-metal);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--accent-metallic) 45%,transparent));font-variant-numeric:tabular-nums}
+.gd-count-label{font:500 10px/1 "Plus Jakarta Sans",Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--gd-metal-hi);opacity:.8}
+.gd-sum{justify-self:end;grid-column:2;grid-row:2;font:600 18px/1 "Plus Jakarta Sans",Arial,sans-serif;color:var(--gd-metal-hi);text-shadow:0 0 10px color-mix(in srgb,var(--accent-metallic) 55%,transparent);font-variant-numeric:tabular-nums}
+.gd-lines{list-style:none;margin:0 0 10px;padding:0;font-size:13px}
+.gd-lines li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--gd-line)}
+.gd-lines b{font-weight:600;white-space:nowrap;color:var(--accent-metallic)}
+.gd-none{opacity:.6;justify-content:center!important}
+.gd-chainline{margin:0 0 4px;font-size:12px;color:var(--gd-metal-hi)}
+.gd-note{font-size:11px;opacity:.6;margin:0 0 16px}
+.gd-note[hidden]{display:none}
+.gd-field{display:block;margin:0 0 12px;font:600 10px/1 "Plus Jakarta Sans",Arial,sans-serif;letter-spacing:1.6px;text-transform:uppercase;color:var(--gd-metal-hi)}
+.gd-field textarea,.gd-field input{display:block;width:100%;margin-top:7px;padding:10px 12px;border-radius:9px;border:1px solid var(--gd-line);background:rgba(0,0,0,.28);color:var(--site-bg);font:400 13px/1.4 "Plus Jakarta Sans",Arial,sans-serif;letter-spacing:0;text-transform:none;resize:none;box-shadow:inset 0 2px 4px rgba(0,0,0,.4);transition:border-color .25s,box-shadow .25s}
+.gd-field textarea:focus,.gd-field input:focus{outline:0;border-color:var(--accent-metallic);box-shadow:inset 0 2px 4px rgba(0,0,0,.4),0 0 0 3px color-mix(in srgb,var(--accent-metallic) 25%,transparent)}
+.gd-field-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gd-field-row input{width:96px;margin:0;text-align:center;font:500 20px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:4px;text-transform:uppercase}
+.gd-field ::placeholder{color:color-mix(in srgb,var(--site-bg) 45%,transparent)}
+.gd-buy{position:relative;overflow:hidden;width:100%;margin-top:6px;border:0;border-radius:999px;padding:16px 18px;cursor:pointer;background:var(--gd-metal);color:var(--gd-metal-deep);font:700 12px/1.2 "Plus Jakarta Sans",Arial,sans-serif;letter-spacing:1.6px;text-transform:uppercase;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -2px 0 rgba(0,0,0,.25),0 0 0 1px var(--gd-metal-lo),0 10px 20px -8px rgba(0,0,0,.6);transition:transform .2s,box-shadow .2s,opacity .25s}
+.gd-buy::after{content:"";position:absolute;top:0;bottom:0;left:-50%;width:35%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);transition:left .7s ease}
+.gd-buy:hover:not(:disabled){transform:translateY(-1px)}
+.gd-buy:hover:not(:disabled)::after{left:120%}
+.gd-buy:disabled{opacity:.45;cursor:default}
+.gd-buy.is-ready{animation:gd-ready .65s ease-in-out 3}
+@keyframes gd-ready{50%{transform:scale(1.04);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent-metallic) 40%,transparent)}}
+.gd-clear{display:block;margin:12px auto 0;color:var(--gd-metal-hi)}
+@media(prefers-reduced-motion:reduce){.gd *{animation-duration:.01s!important;transition-duration:.01s!important}}
+@media(max-width:980px){.gd{grid-template-columns:1fr;max-width:520px}.gd>*{grid-column:1!important;grid-row:auto!important}.gd-box{order:-2}.gd-close-row{order:-1}.gd-slots{grid-template-rows:none}.gd-slot{aspect-ratio:1}.gd:not(.is-studio) .gd-tray,.gd:not(.is-studio) .gd-calc{display:none}.gd-seg button{padding:7px 9px}}

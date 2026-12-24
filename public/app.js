@@ -405,19 +405,39 @@ const GIFT_LINES = [
   ["A small gift with a big meaning", "Küçük bir hediye, büyük bir anlam"],
   ["A gift that lights up their heart", "Kalbini aydınlatacak bir hediye"],
 ];
-// HEDİYENİ TASARLA: Uç kutusundaki kolye uçları (saydam zeminli görseller, assets/gift-charm-*.png).
-// top: görselde askının üst ucunun yüksekliği (%); uç zincire bu noktadan takılır. Kutu GIFT_SLOTS bölmelidir, kalanı boş durur.
-const GIFT_CHARMS = [
-  { id: 1323, en: "Turquoise oval pendant · Gold", tr: "Turkuaz oval kolye ucu · Altın", top: 7 },
-  { id: 1325, en: "Turquoise enamel shield pendant", tr: "Turkuaz mineli kalkan kolye ucu", top: 7 },
-  { id: 1326, en: "Turquoise enamel heart pendant", tr: "Turkuaz mineli taşlı kalp kolye ucu", top: 7 },
-  { id: 1327, en: "Turquoise sunburst pendant · Silver", tr: "Turkuaz güneş çerçeveli kolye ucu · Gümüş", top: 7 },
-  { id: 1328, en: "Amazonite oval pendant with blue stone", tr: "Amazonit oval kolye ucu, mavi taşlı", top: 7 },
-  { id: 1329, en: "Turquoise evil eye pendant", tr: "Turkuaz nazar kolye ucu", top: 7 },
-  { id: 1330, en: "Navy evil eye pendant", tr: "Lacivert nazar kolye ucu", top: 11.6 },
-];
+// HEDİYENİ TASARLA — PRODUCTS_CONFIG: zincir ve kolye uçları buradan yönetilir; her uç tek satır.
+// image: saydam zeminli PNG adresi · top: görselde askının üst ucunun yüksekliği (%) · price: TL (0 = fiyat henüz yok)
+// category: categories listesindeki anahtar. Zincir görseli değişirse GIFT_CHAIN_PTS yeniden ölçülmelidir.
+const PRODUCTS_CONFIG = {
+  chain: {
+    image: "/assets/gift-chain.png",
+    lengths: [{ cm: 40, scale: 0.9 }, { cm: 45, scale: 1 }, { cm: 50, scale: 1.08 }],
+    metals: [
+      { key: "silver", en: "Silver", tr: "Gümüş" },
+      { key: "gold", en: "14K Gold", tr: "14K Altın" },
+      { key: "rose", en: "Rose Gold", tr: "Rose Altın" },
+    ],
+  },
+  categories: [
+    { key: "all", en: "All", tr: "Tümü" },
+    { key: "turquoise", en: "Turquoise", tr: "Turkuaz" },
+    { key: "evil-eye", en: "Evil eye", tr: "Nazar" },
+    { key: "gemstone", en: "Gemstone", tr: "Doğal taş" },
+  ],
+  charms: [
+    { id: 1323, image: "/assets/gift-charm-1323.png", category: "turquoise", price: 0, top: 7, en: "Turquoise oval pendant · Gold", tr: "Turkuaz oval kolye ucu · Altın" },
+    { id: 1325, image: "/assets/gift-charm-1325.png", category: "turquoise", price: 0, top: 7, en: "Turquoise enamel shield pendant", tr: "Turkuaz mineli kalkan kolye ucu" },
+    { id: 1326, image: "/assets/gift-charm-1326.png", category: "turquoise", price: 0, top: 7, en: "Turquoise enamel heart pendant", tr: "Turkuaz mineli taşlı kalp kolye ucu" },
+    { id: 1327, image: "/assets/gift-charm-1327.png", category: "turquoise", price: 0, top: 7, en: "Turquoise sunburst pendant · Silver", tr: "Turkuaz güneş çerçeveli kolye ucu · Gümüş" },
+    { id: 1328, image: "/assets/gift-charm-1328.png", category: "gemstone", price: 0, top: 7, en: "Amazonite oval pendant with blue stone", tr: "Amazonit oval kolye ucu, mavi taşlı" },
+    { id: 1329, image: "/assets/gift-charm-1329.png", category: "evil-eye", price: 0, top: 7, en: "Turquoise evil eye pendant", tr: "Turkuaz nazar kolye ucu" },
+    { id: 1330, image: "/assets/gift-charm-1330.png", category: "evil-eye", price: 0, top: 11.6, en: "Navy evil eye pendant", tr: "Lacivert nazar kolye ucu" },
+  ],
+};
+const GIFT_CHARMS = PRODUCTS_CONFIG.charms;
 const GIFT_SLOTS = 9;
 const GIFT_MAX = 5;
+let giftCat = "all", giftLength = 45, giftMetal = "silver";
 let giftPicks = [];
 let giftBoxOpen = false;
 // Kutudaki zincir fotoğrafının (assets/gift-chain.png) orta çizgisi, 400×360 çizim alanında; uçlar bu çizgiye takılır.
@@ -2972,21 +2992,68 @@ document.addEventListener("keydown", (e) => e.key === "Escape" && closePicks());
 // #endregion
 // #region 4.9 Hediyeni Tasarla (uç kutusu, KİBELE kutusundaki kolye, fiyat hesabı)
 const giftCharm = (id) => GIFT_CHARMS.find((c) => c.id === id);
-const charmImage = (c) => `/assets/gift-charm-${c.id}.png`;
+const charmImage = (c) => c.image;
 const charmName = (c) => t(c.en, c.tr);
+const giftLengthScale = () => PRODUCTS_CONFIG.chain.lengths.find((l) => l.cm === giftLength)?.scale || 1;
 function renderGiftDesigner() {
-  const slots = getElement("#gd-slots");
-  if (!slots) return;
-  slots.innerHTML =
-    GIFT_CHARMS.map(
-      (c) => /* HTML */ `
-        <button type="button" class="gd-slot" onclick="giftSlotClick(${c.id})" onpointerdown="startGiftDrag(event, ${c.id})"
-          aria-label="${escapeHtml(t("Add", "Ekle") + ": " + charmName(c))}" title="${escapeHtml(charmName(c))}">
+  if (!getElement("#gd-slots")) return;
+  getElement("#gd-chain-photo").src = PRODUCTS_CONFIG.chain.image;
+  getElement("#gd-message").placeholder = t("A few words for them…", "Ona birkaç söz…");
+  renderGiftSlots();
+  renderGiftBox();
+}
+// Vitrin: kategori düğmeleri ve bölmeler (seçili kategori dışındakiler gizlenir, boş bölmeler kadife kalır).
+function renderGiftSlots() {
+  getElement("#gd-cats").innerHTML = PRODUCTS_CONFIG.categories
+    .map((c) => `<button type="button" class="gd-cat${c.key === giftCat ? " is-active" : ""}" onclick="giftFilter('${c.key}')" aria-pressed="${c.key === giftCat}">${escapeHtml(t(c.en, c.tr))}</button>`)
+    .join("");
+  const list = GIFT_CHARMS.filter((c) => giftCat === "all" || c.category === giftCat);
+  getElement("#gd-slots").innerHTML =
+    list
+      .map(
+        (c) => /* HTML */ `
+        <button type="button" class="gd-slot" data-charm="${c.id}" onclick="giftSlotClick(${c.id})" onpointerdown="startGiftDrag(event, ${c.id})"
+          aria-label="${escapeHtml(charmName(c))}" title="${escapeHtml(charmName(c))}">
           <img src="${charmImage(c)}" alt="" loading="lazy" draggable="false" />
+          <span class="gd-slot-check" aria-hidden="true">✓</span>
         </button>
       `,
-    ).join("") + '<span class="gd-slot is-empty" aria-hidden="true"></span>'.repeat(Math.max(0, GIFT_SLOTS - GIFT_CHARMS.length));
+      )
+      .join("") + '<span class="gd-slot is-empty" aria-hidden="true"></span>'.repeat(Math.max(0, GIFT_SLOTS - list.length));
+  updateGiftSlots();
+}
+// Zincirdeki uçların bölmeleri altın çerçeveyle işaretlenir (bölmeler yeniden çizilmez; sürükleme bozulmaz).
+function updateGiftSlots() {
+  document.querySelectorAll(".gd-slot[data-charm]").forEach((b) => {
+    const on = giftPicks.some((x) => x.id === +b.dataset.charm);
+    b.classList.toggle("is-picked", on);
+    b.setAttribute("aria-pressed", on);
+  });
+}
+function giftFilter(key) {
+  giftCat = key;
+  renderGiftSlots();
+}
+function giftSetLength(cm) {
+  giftLength = cm;
   renderGiftBox();
+}
+function giftSetMetal(key) {
+  giftMetal = key;
+  renderGiftBox();
+}
+// Sayaç: eski değerden yenisine akıcı sayar.
+function animateGiftNumber(el, to, format = (n) => String(Math.round(n))) {
+  if (!el) return;
+  const from = +el.dataset.value || 0;
+  el.dataset.value = to;
+  const t0 = performance.now(), dur = 650;
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - (1 - k) ** 3;
+    el.textContent = format(from + (to - from) * e);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 // Zincir çizgisi üzerindeki nokta ve yön (s: 0–1, zincir boyunca uzunluğa göre).
 let giftChainLengths = null;
@@ -3008,6 +3075,7 @@ function openGiftBox() {
   const stage = getElement("#gd-stage");
   if (!stage || giftBoxOpen) return;
   giftBoxOpen = true;
+  getElement("#gd")?.classList.add("is-open", "is-studio");
   stage.classList.add("is-untie");
   setTimeout(() => (stage.classList.add("is-open"), renderGiftBox()), 650);
   getElement("#gd-lid")?.setAttribute("tabindex", "-1");
@@ -3017,6 +3085,7 @@ function closeGiftBox() {
   const stage = getElement("#gd-stage");
   if (!stage || !giftBoxOpen || stage.classList.contains("is-closing")) return;
   stage.classList.add("is-closing");
+  getElement("#gd")?.classList.remove("is-open");
   setTimeout(() => {
     stage.classList.remove("is-open", "is-closing");
     setTimeout(() => stage.classList.remove("is-untie"), 80);
@@ -3071,12 +3140,15 @@ function renderGiftBox() {
   if (!hung) return;
   getElement("#gd-lid")?.setAttribute("aria-label", t("Open the gift box", "Hediye kutusunu aç"));
   const picks = giftPicks.map((x) => ({ ...x, c: giftCharm(x.id) })).filter((x) => x.c);
-  const n = picks.length;
+  const n = picks.length, k = giftLengthScale();
+  const wrap = getElement("#gd-chainwrap");
+  wrap.style.transform = `scaleY(${k})`;
+  wrap.dataset.metal = giftMetal;
   hung.innerHTML = picks
     .map(({ c, s, key }) => {
       const pt = giftCurvePoint(s);
       const swing = giftSwing?.key === key;
-      const style = `--top:${c.top}%;left:${((pt.x / 400) * 100).toFixed(2)}%;top:${((pt.y / 360) * 100).toFixed(2)}%;--tilt:0deg;--amp:${swing ? giftSwing.amp.toFixed(1) : 0}deg;--d:${-(key % 5) * 0.9}s`;
+      const style = `--top:${c.top}%;left:${((pt.x / 400) * 100).toFixed(2)}%;top:${((pt.y / 360) * 100 * k).toFixed(2)}%;--tilt:0deg;--amp:${swing ? giftSwing.amp.toFixed(1) : 0}deg;--d:${-(key % 5) * 0.9}s`;
       return /* HTML */ `
         <button type="button" class="gd-charm${swing ? " is-swing" : ""}" style="${style}" onclick="giftCharmClick(${key})" onpointerdown="startGiftDrag(event, ${c.id}, ${key})"
           aria-label="${escapeHtml(t("Remove", "Çıkar") + ": " + charmName(c))}" title="${escapeHtml(t("Drag along the chain or out of the box", "Zincir üzerinde kaydırın ya da kutudan dışarı sürükleyin"))}">
@@ -3089,14 +3161,27 @@ function renderGiftBox() {
   giftSwing = null;
   getElement("#gd-empty").hidden = n > 0;
   getElement("#gd-lines").innerHTML = n
-    ? picks.map(({ c }) => `<li><span translate="no">${escapeHtml(charmName(c))}</span><b>✓</b></li>`).join("")
+    ? picks.map(({ c }) => `<li><span translate="no">${escapeHtml(charmName(c))}</span><b>${c.price > 0 && !HIDE_PRICES ? formatPrice(c.price, "TRY") : "✓"}</b></li>`).join("")
     : `<li class="gd-none">${t("No pendants yet", "Henüz uç eklenmedi")}</li>`;
-  // Uçların fiyatı henüz yok: toplam yerine uç sayısı yazılır.
-  getElement("#gd-total").textContent = !n ? "—" : t(`${n} pendant${n > 1 ? "s" : ""}`, `${n} uç`);
-  getElement("#gd-note").hidden = false;
+  // Fiyatı olmayan uç varsa (ya da fiyatlar gizliyse) toplam yerine "yakında" yazılır.
+  const priced = n > 0 && !HIDE_PRICES && picks.every(({ c }) => c.price > 0);
+  animateGiftNumber(getElement("#gd-count"), n);
+  const total = getElement("#gd-total");
+  if (priced) animateGiftNumber(total, picks.reduce((sum, { c }) => sum + c.price, 0), (v) => formatPrice(Math.round(v), "TRY"));
+  else (total.textContent = n ? t("Price soon", "Fiyat yakında") : "—"), (total.dataset.value = 0);
+  getElement("#gd-note").hidden = priced;
+  const metal = PRODUCTS_CONFIG.chain.metals.find((m) => m.key === giftMetal);
+  getElement("#gd-chainline").textContent = t("Chain", "Zincir") + `: ${giftLength} cm · ${t(metal.en, metal.tr)}`;
+  getElement("#gd-lengths").innerHTML = PRODUCTS_CONFIG.chain.lengths
+    .map((l) => `<button type="button" class="${l.cm === giftLength ? "is-active" : ""}" onclick="giftSetLength(${l.cm})" aria-pressed="${l.cm === giftLength}">${l.cm} cm</button>`)
+    .join("");
+  getElement("#gd-metals").innerHTML = PRODUCTS_CONFIG.chain.metals
+    .map((m) => `<button type="button" class="is-${m.key}${m.key === giftMetal ? " is-active" : ""}" onclick="giftSetMetal('${m.key}')" aria-pressed="${m.key === giftMetal}"><i></i>${escapeHtml(t(m.en, m.tr))}</button>`)
+    .join("");
   getElement("#gd-add").disabled = !n;
   const close = getElement("#gd-close");
   if (close) close.disabled = !giftBoxOpen;
+  updateGiftSlots();
 }
 function giftFull() {
   if (giftPicks.length < GIFT_MAX) return false;
@@ -3112,8 +3197,11 @@ function addGiftCharm(id, s, amp = 9) {
   if (!giftBoxOpen) openGiftBox();
   renderGiftBox();
 }
+// Vitrinde dokunma: uç zincirde yoksa eklenir, varsa çıkarılır.
 function giftSlotClick(id) {
   if (giftSuppressClick) return;
+  const last = giftPicks.findLast((x) => x.id === id);
+  if (last) return void ((giftPicks = giftPicks.filter((x) => x !== last)), renderGiftBox());
   addGiftCharm(id);
 }
 function giftCharmClick(key) {
@@ -3243,7 +3331,7 @@ function endGiftDrag(e, silent) {
 // Kutudaki uçlar henüz katalogda ürün değil; sepete eklenemez, bilgi verilir.
 function addGiftToCart() {
   if (!giftPicks.length) return;
-  showToast(t("These pendants can be ordered soon.", "Bu kolye uçları yakında sipariş edilebilecek."));
+  showToast(t("These pendants can be ordered soon — your design is saved in this box.", "Bu kolye uçları yakında sipariş edilebilecek; tasarımınız bu kutuda duruyor."));
 }
 // #endregion
 // #endregion
