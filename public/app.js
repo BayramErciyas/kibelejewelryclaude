@@ -407,7 +407,7 @@ const GIFT_LINES = [
 ];
 // HEDİYENİ TASARLA — PRODUCTS_CONFIG: zincir ve kolye uçları buradan yönetilir; her uç tek satır.
 // image: saydam zeminli PNG adresi · top: görselde askının üst ucunun yüksekliği (%) · price: TL (0 = fiyat henüz yok)
-// category: categories listesindeki anahtar. Zincir görseli değişirse GIFT_CHAIN_PTS yeniden ölçülmelidir.
+// category: ucun türü (bilgi amaçlı). Zincir görseli değişirse GIFT_CHAIN_PTS yeniden ölçülmelidir.
 const PRODUCTS_CONFIG = {
   chain: {
     image: "/assets/gift-chain.png",
@@ -418,12 +418,6 @@ const PRODUCTS_CONFIG = {
       { key: "rose", en: "Rose Gold", tr: "Rose Altın" },
     ],
   },
-  categories: [
-    { key: "all", en: "All", tr: "Tümü" },
-    { key: "turquoise", en: "Turquoise", tr: "Turkuaz" },
-    { key: "evil-eye", en: "Evil eye", tr: "Nazar" },
-    { key: "gemstone", en: "Gemstone", tr: "Doğal taş" },
-  ],
   charms: [
     { id: 1323, image: "/assets/gift-charm-1323.png", category: "turquoise", price: 0, top: 7, en: "Turquoise oval pendant · Gold", tr: "Turkuaz oval kolye ucu · Altın" },
     { id: 1325, image: "/assets/gift-charm-1325.png", category: "turquoise", price: 0, top: 7, en: "Turquoise enamel shield pendant", tr: "Turkuaz mineli kalkan kolye ucu" },
@@ -437,7 +431,7 @@ const PRODUCTS_CONFIG = {
 const GIFT_CHARMS = PRODUCTS_CONFIG.charms;
 const GIFT_SLOTS = 9;
 const GIFT_MAX = 5;
-let giftCat = "all", giftLength = 45, giftMetal = "silver";
+let giftLength = 45, giftMetal = "silver";
 let giftPicks = [];
 let giftBoxOpen = false;
 // Kutudaki zincir fotoğrafının (assets/gift-chain.png) orta çizgisi, 400×360 çizim alanında; uçlar bu çizgiye takılır.
@@ -3002,12 +2996,9 @@ function renderGiftDesigner() {
   renderGiftSlots();
   renderGiftBox();
 }
-// Vitrin: kategori düğmeleri ve bölmeler (seçili kategori dışındakiler gizlenir, boş bölmeler kadife kalır).
+// Vitrin bölmeleri (uçlar sırayla; kalan bölmeler boş kadife kalır).
 function renderGiftSlots() {
-  getElement("#gd-cats").innerHTML = PRODUCTS_CONFIG.categories
-    .map((c) => `<button type="button" class="gd-cat${c.key === giftCat ? " is-active" : ""}" onclick="giftFilter('${c.key}')" aria-pressed="${c.key === giftCat}">${escapeHtml(t(c.en, c.tr))}</button>`)
-    .join("");
-  const list = GIFT_CHARMS.filter((c) => giftCat === "all" || c.category === giftCat);
+  const list = GIFT_CHARMS;
   getElement("#gd-slots").innerHTML =
     list
       .map(
@@ -3029,10 +3020,6 @@ function updateGiftSlots() {
     b.classList.toggle("is-picked", on);
     b.setAttribute("aria-pressed", on);
   });
-}
-function giftFilter(key) {
-  giftCat = key;
-  renderGiftSlots();
 }
 function giftSetLength(cm) {
   giftLength = cm;
