@@ -2782,6 +2782,23 @@ body.search-open {
   padding-top: 10px;
   padding-bottom: 10px;
 }
+/* Arka plansız, beyaz el yazısı; fotoğraf üzerinde okunurluk için hafif gölge */
+.hero .button.hero-gift,
+.hero .button.hero-gift:hover {
+  background: transparent;
+  border-color: transparent;
+  color: #fff;
+  justify-content: flex-start;
+  min-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.45);
+}
+.hero-gift > span { transition: text-shadow 0.4s ease; }
+.hero-gift:hover > span,
+.hero-gift:focus-visible > span {
+  text-shadow: 0 0 14px rgb(255 255 255 / 0.55), 0 1px 10px rgb(0 0 0 / 0.45);
+}
 /* El yazısı düğme metni */
 .hero-gift > span {
   font-family: "Great Vibes", "Cormorant Garamond", cursive;
