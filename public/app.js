@@ -415,7 +415,7 @@ const PRODUCTS_CONFIG = {
     metals: [
       { key: "silver", en: "Silver", tr: "Gümüş" },
       { key: "gold", en: "14K Gold", tr: "14K Altın" },
-      { key: "rose", en: "Rose Gold", tr: "Rose Altın" },
+      { key: "white", en: "White Gold", tr: "Beyaz Altın" },
     ],
   },
   charms: [
