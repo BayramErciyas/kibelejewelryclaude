@@ -100,7 +100,7 @@ const FILTER_GROUPS = [
     { key: "gold-plated", en: "Gold plated", tr: "Altın kaplama", test: (p) => p.plating === "gold" },
     { key: "rose", en: "Rose gold plated", tr: "Rose kaplama", test: (p) => p.plating === "rose" },
     { key: "gold", en: "Gold", tr: "Altın", test: (p) => p.material === "Gold" && !p.plating },
-    { key: "gemstone", en: "Gemstone", tr: "Doğal taş", test: (p) => p.material === "Gemstone" },
+    { key: "gemstone", en: "Gemstone", tr: "Doğal taş", test: (p) => p.material === "Gemstone" || p.series === "gemstone" },
   ] },
   { key: "price", en: "Price", tr: "Fiyat", hidden: HIDE_PRICES, options: [
     { key: "0-2500", en: "0 - 2500", tr: "0 - 2500", test: (p) => tryPrice(p) < 2500 },
@@ -384,6 +384,11 @@ const GIFT_NOTES = {
   474: ["A round glow that pulls every gaze her way", "Tüm bakışları ona çeken yuvarlak bir ışıltı"],
   475: ["A heart whose light turns every head", "Kalbinin ışığı her bakışı ona çeksin"],
   476: ["A cascade of green that makes her the moment", "Yeşil bir ışık yağmuru, anın yıldızı o"],
+  477: ["A golden heart that catches every eye", "Her bakışı yakalayan altın bir kalp"],
+  478: ["A pure heart of light, impossible to miss", "Gözden kaçmayan saf bir ışık kalbi"],
+  479: ["A red heart that warms every room", "Girdiği her odayı ısıtan kırmızı bir kalp"],
+  480: ["A violet heart, the quiet centre of attention", "Mor bir kalp, ilgi odağının sessiz yıldızı"],
+  481: ["A sunny heart that brightens every gaze", "Her bakışı aydınlatan güneş renkli bir kalp"],
 };
 // Yedek: kendi satırı henüz yazılmamış yeni bir kolyeye bu havuzdan ürün numarasına göre bir satır düşer.
 const GIFT_LINES = [
