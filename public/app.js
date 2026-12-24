@@ -426,6 +426,8 @@ const PRODUCTS_CONFIG = {
     { id: 1328, image: "/assets/gift-charm-1328.png", category: "gemstone", price: 0, top: 7, en: "Amazonite oval pendant with blue stone", tr: "Amazonit oval kolye ucu, mavi taşlı" },
     { id: 1329, image: "/assets/gift-charm-1329.png", category: "evil-eye", price: 0, top: 7, en: "Turquoise evil eye pendant", tr: "Turkuaz nazar kolye ucu" },
     { id: 1330, image: "/assets/gift-charm-1330.png", category: "evil-eye", price: 0, top: 11.6, en: "Navy evil eye pendant", tr: "Lacivert nazar kolye ucu" },
+    { id: 1333, image: "/assets/gift-charm-1333.png", category: "turquoise", price: 0, top: 7, en: "Square turquoise pendant · Silver", tr: "Kare turkuaz kolye ucu · Gümüş" },
+    { id: 1334, image: "/assets/gift-charm-1334.png", category: "turquoise", price: 0, top: 7, en: "Engraved turquoise drop pendant · Silver", tr: "Desenli damla turkuaz kolye ucu · Gümüş" },
   ],
 };
 const GIFT_CHARMS = PRODUCTS_CONFIG.charms;
