@@ -2774,6 +2774,28 @@ body.search-open {
 .hero-actions .button {
   margin-top: 0;
 }
+/* Ana sayfa "Hediyeni Tasarla" düğmesi: ok yerine küçük kurdele; üstüne gelince hafifçe sallanır */
+.hero-gift {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.hero-bow {
+  width: 28px;
+  height: 21px;
+  margin: -4px 0;
+  flex: none;
+  transform-origin: 50% 45%;
+  transition: transform 0.4s ease;
+}
+.hero-gift:hover .hero-bow,
+.hero-gift:focus-visible .hero-bow {
+  animation: hero-bow-wiggle 0.7s ease-in-out;
+}
+@keyframes hero-bow-wiggle {
+  30% { transform: rotate(-10deg) scale(1.08); }
+  60% { transform: rotate(8deg) scale(1.08); }
+}
 .hero .button.ghost {
   background: transparent;
   color: #fff;
