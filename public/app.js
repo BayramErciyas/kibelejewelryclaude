@@ -412,8 +412,8 @@ const GIFT_MAX = 5;
 const GIFT_CHARM_TOPS = { 478: 9, 479: 8, 480: 1, 481: 1, 475: 3, 477: 7, 427: 37, 474: 2, 412: 26, 442: 5, 457: 26, 443: 9 };
 let giftPicks = [];
 let giftBoxOpen = false;
-// Kutudaki kolyenin zincir eğrisi (400×360 çizim alanı): kopça üstte, ortası aşağı sarkar.
-const GIFT_CURVE = [[40, -8], [62, 318], [338, 318], [360, -8]];
+// Kutudaki zincir fotoğrafının (assets/gift-chain.png) orta çizgisi, 400×360 çizim alanında; uçlar bu çizgiye takılır.
+const GIFT_CHAIN_PTS = [[55.9,-4.1],[60.7,4.8],[65.5,16.5],[70.4,30.0],[75.2,44.4],[80.0,59.2],[84.8,74.1],[89.6,88.6],[94.4,102.6],[99.2,116.0],[104.1,128.6],[108.9,140.4],[113.7,151.5],[118.5,161.7],[123.3,171.3],[128.1,180.1],[133.0,188.3],[137.8,195.9],[142.6,202.8],[147.4,209.1],[152.2,214.9],[157.0,220.2],[161.8,224.9],[166.7,229.0],[171.5,232.6],[176.3,235.7],[181.1,238.2],[185.9,240.1],[190.7,241.4],[195.6,242.2],[200.4,242.4],[205.2,242.0],[210.0,241.1],[214.8,239.5],[219.6,237.4],[224.4,234.8],[229.3,231.6],[234.1,227.8],[238.9,223.5],[243.7,218.7],[248.5,213.4],[253.3,207.5],[258.2,201.0],[263.0,194.0],[267.8,186.4],[272.6,178.1],[277.4,169.2],[282.2,159.5],[287.0,149.2],[291.9,138.0],[296.7,126.1],[301.5,113.4],[306.3,100.0],[311.1,86.0],[315.9,71.5],[320.8,56.8],[325.6,42.1],[330.4,28.0],[335.2,15.0],[340.0,4.1],[344.8,-3.9]];
 // #endregion
 // #region 2. Yardımcılar (Helpers): ad, malzeme, fiyat, dil, bilgi pencereleri, adres durumu, ölçüm
 // #region 2.1 Ad, malzeme, para birimi ve fiyat yardımcıları
@@ -2980,51 +2980,26 @@ function renderGiftDesigner() {
     .join("");
   renderGiftBox();
 }
-// Eğri üzerindeki nokta ve yön (s: 0–1).
+// Zincir çizgisi üzerindeki nokta ve yön (s: 0–1, zincir boyunca uzunluğa göre).
+let giftChainLengths = null;
 function giftCurvePoint(s) {
-  const [a, b, c, d] = GIFT_CURVE, u = 1 - s;
-  const at = (k) => u ** 3 * a[k] + 3 * u * u * s * b[k] + 3 * u * s * s * c[k] + s ** 3 * d[k];
-  const dt = (k) => 3 * u * u * (b[k] - a[k]) + 6 * u * s * (c[k] - b[k]) + 3 * s * s * (d[k] - c[k]);
-  return { x: at(0), y: at(1), angle: (Math.atan2(dt(1), dt(0)) * 180) / Math.PI };
-}
-// GERÇEKÇİ ZİNCİR: Eğri boyunca eşit aralıklı halkalar; biri yüzden (oval halka), biri yandan (ince bakla) görünür.
-function drawGiftChain() {
-  const svg = getElement("#gd-chain");
-  if (!svg || svg.childElementCount) return;
-  const pts = [];
-  let prev = giftCurvePoint(0), run = 0;
-  for (let i = 1; i <= 2000; i++) {
-    const p = giftCurvePoint(i / 2000);
-    run += Math.hypot(p.x - prev.x, p.y - prev.y);
-    if (run >= 7.4) (pts.push(p), (run = 0));
-    prev = p;
+  const P = GIFT_CHAIN_PTS;
+  if (!giftChainLengths) {
+    giftChainLengths = [0];
+    for (let i = 1; i < P.length; i++) giftChainLengths.push(giftChainLengths[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
   }
-  const links = pts
-    .map((p, i) =>
-      i % 2
-        ? `<rect x="-5.4" y="-.95" width="10.8" height="1.9" rx=".95" fill="url(#gd-steel-edge)" stroke="#9a9a96" stroke-width=".35" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.angle.toFixed(1)})"/>`
-        : `<ellipse rx="5.2" ry="3.2" fill="none" stroke="url(#gd-steel)" stroke-width="1.7" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.angle.toFixed(1)})"/>`,
-    )
-    .join("");
-  svg.innerHTML = /* HTML */ `
-    <defs>
-      <linearGradient id="gd-steel" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#ffffff" /><stop offset=".35" stop-color="#b8b8b4" /><stop offset=".6" stop-color="#f1f1ef" /><stop offset="1" stop-color="#8e8e8a" />
-      </linearGradient>
-      <linearGradient id="gd-steel-edge" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#fbfbfa" /><stop offset=".5" stop-color="#b3b3af" /><stop offset="1" stop-color="#dededb" />
-      </linearGradient>
-      <filter id="gd-shadow" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="2.2" stdDeviation="1.4" flood-color="#5a4c3c" flood-opacity=".22" /></filter>
-    </defs>
-    <g filter="url(#gd-shadow)">${links}</g>
-  `;
+  const L = giftChainLengths, want = Math.max(0, Math.min(1, s)) * L.at(-1);
+  let i = 1;
+  while (i < L.length - 1 && L[i] < want) i++;
+  const k = (want - L[i - 1]) / (L[i] - L[i - 1] || 1);
+  const [ax, ay] = P[i - 1], [bx, by] = P[i];
+  return { x: ax + (bx - ax) * k, y: ay + (by - ay) * k, angle: (Math.atan2(by - ay, bx - ax) * 180) / Math.PI };
 }
 // Kurdele çözülür, kapak açılır; uç kutusundan seçim yapılınca kutu kendiliğinden açılır.
 function openGiftBox() {
   const stage = getElement("#gd-stage");
   if (!stage || giftBoxOpen) return;
   giftBoxOpen = true;
-  drawGiftChain();
   stage.classList.add("is-untie");
   setTimeout(() => (stage.classList.add("is-open"), renderGiftBox()), 650);
   getElement("#gd-lid")?.setAttribute("tabindex", "-1");
@@ -3048,7 +3023,7 @@ function closeGiftBox() {
   }, 1000);
 }
 // Uçlar zincirde s konumunda (0–1) durur; birbirine en az GIFT_GAP uzaklıkta, zincirin görünen alt kısmında.
-const GIFT_GAP = 0.075, GIFT_S_MIN = 0.14, GIFT_S_MAX = 0.86;
+const GIFT_GAP = 0.075, GIFT_S_MIN = 0.24, GIFT_S_MAX = 0.76;
 let giftKey = 0, giftSwing = null, giftSuppressClick = false, giftDrag = null;
 function settleGiftPicks(fixedKey) {
   giftPicks.sort((a, b) => a.s - b.s || (a.key === fixedKey ? -1 : 1));
@@ -3062,7 +3037,7 @@ function settleGiftPicks(fixedKey) {
 // Dokunarak eklenen uç, ortaya en yakın boş yere takılır.
 function freeGiftSpot() {
   let best = 0.5, bestGap = -1;
-  for (let s = 0.2; s <= 0.8001; s += 0.01) {
+  for (let s = GIFT_S_MIN; s <= GIFT_S_MAX + 1e-6; s += 0.01) {
     const gap = Math.min(1, ...giftPicks.map((x) => Math.abs(x.s - s)));
     if (gap > bestGap + 1e-6 || (Math.abs(gap - bestGap) < 1e-6 && Math.abs(s - 0.5) < Math.abs(best - 0.5))) (best = s), (bestGap = gap);
   }
@@ -3093,7 +3068,7 @@ function renderGiftBox() {
     .map(({ p, s, key }) => {
       const pt = giftCurvePoint(s);
       const swing = giftSwing?.key === key;
-      const style = `--top:${GIFT_CHARM_TOPS[p.id] ?? 6}%;left:${((pt.x / 400) * 100).toFixed(2)}%;top:${((pt.y / 360) * 100).toFixed(2)}%;--tilt:${(pt.angle * 0.35).toFixed(1)}deg;--amp:${swing ? giftSwing.amp.toFixed(1) : 0}deg;--d:${-(key % 5) * 0.9}s`;
+      const style = `--top:${GIFT_CHARM_TOPS[p.id] ?? 6}%;left:${((pt.x / 400) * 100).toFixed(2)}%;top:${((pt.y / 360) * 100).toFixed(2)}%;--tilt:0deg;--amp:${swing ? giftSwing.amp.toFixed(1) : 0}deg;--d:${-(key % 5) * 0.9}s`;
       return /* HTML */ `
         <button type="button" class="gd-charm${swing ? " is-swing" : ""}" style="${style}" onclick="giftCharmClick(${key})" onpointerdown="startGiftDrag(event, ${p.id}, ${key})"
           aria-label="${escapeHtml(t("Remove", "Çıkar") + ": " + pName(p))}" title="${escapeHtml(t("Drag along the chain or out of the box", "Zincir üzerinde kaydırın ya da kutudan dışarı sürükleyin"))}">
