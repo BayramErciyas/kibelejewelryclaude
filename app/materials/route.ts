@@ -1,7 +1,4 @@
-import { storefrontPages } from "../../lib/storefront";
-export function GET() {
-  const page = storefrontPages.information("materials");
-  return new Response(page.html, {
-    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" },
-  });
+// Sayfa siteden kaldırıldı; eski bağlantılar ana sayfaya yönlenir.
+export function GET(request: Request) {
+  return Response.redirect(new URL("/", request.url), 301);
 }

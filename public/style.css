@@ -3392,7 +3392,7 @@ footer.site-footer {
 }
 .sf-columns {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 40px;
   max-width: 1500px;
   margin: 0 auto;
