@@ -107,7 +107,12 @@ const context = vm.createContext({
 });
 // Vitrinde fiyatlar gizli (HIDE_PRICES): fiyat yazısı boş, fiyat sıralaması yok.
 assert(fs.readFileSync("public/app.js", "utf8").includes("const HIDE_PRICES = true"));
-vm.runInContext(fs.readFileSync("public/app.js", "utf8").replace("const HIDE_PRICES = true", "const HIDE_PRICES = false"), context);
+// Altın ürünler şimdilik gizli (GOLD_COMING_SOON); tüm katalog testleri bayrak kapalıyken çalışır.
+assert(fs.readFileSync("public/app.js", "utf8").includes("const GOLD_COMING_SOON = true"));
+vm.runInContext(
+  fs.readFileSync("public/app.js", "utf8").replace("const HIDE_PRICES = true", "const HIDE_PRICES = false").replace("const GOLD_COMING_SOON = true", "const GOLD_COMING_SOON = false"),
+  context,
+);
 await new Promise(setImmediate);
 const run = (code) => vm.runInContext(code, context);
 assert.equal(run("products.length"), seedProducts.length);

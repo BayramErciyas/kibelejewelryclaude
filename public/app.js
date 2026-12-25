@@ -1096,7 +1096,8 @@ async function placeOrder() {
 // #endregion
 // #region 4. Galeri ve Arayüz (Gallery & UI)
 // #region 4.1 Ürün listesi (kategori, materyal, arama, sıralama)
-// ALTIN TAKILAR YAKINDA: true iken Altın takılar sayfaları (ve altın alt bölümleri) ürün yerine "Yakında" bandı gösterir.
+// ALTIN TAKILAR YAKINDA: true iken altın ürünler sitenin her yerinde gizlenir (bkz. refreshCatalog);
+// Altın takılar sayfaları (ve altın alt bölümleri) ürün yerine "Yakında" bandı gösterir.
 // Ürünler silinmez; false yapılınca hepsi olduğu gibi geri gelir.
 const GOLD_COMING_SOON = true;
 function renderGoldComingSoon() {
@@ -1980,11 +1981,14 @@ async function refreshCatalog() {
     if (!response.ok) throw new Error("Catalog unavailable");
     const data = await response.json();
     rates = data.rates || null;
-    products = data.products.map((product) => ({
-      ...product,
-      image: absoluteAssetUrl(product.image),
-      images: (product.images || [product.image]).map(absoluteAssetUrl),
-    }));
+    products = data.products
+      // Altın ürünler (GOLD_COMING_SOON) vitrinin hiçbir yerinde görünmez: liste, şerit, arama, favori, ürün sayfası, sepet.
+      .filter((product) => !(GOLD_COMING_SOON && product.material === "Gold"))
+      .map((product) => ({
+        ...product,
+        image: absoluteAssetUrl(product.image),
+        images: (product.images || [product.image]).map(absoluteAssetUrl),
+      }));
     catalogLoaded = true;
     reconcileCart();
     const hero = document.querySelector(".hero-image>img");
