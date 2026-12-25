@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <!-- KİBELE hediye kutusu (kapalı, kurdeleli): sepette Hediyeni Tasarla satırının görseli -->
+  <defs>
+    <linearGradient id="lt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f4447" />
+      <stop offset="1" stop-color="#18262a" />
+    </linearGradient>
+    <linearGradient id="lid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a5255" />
+      <stop offset="1" stop-color="#22343a" />
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9c7424" />
+      <stop offset=".45" stop-color="#f2d57e" />
+      <stop offset=".6" stop-color="#d4af37" />
+      <stop offset="1" stop-color="#8a6420" />
+    </linearGradient>
+    <linearGradient id="goldv" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e9c96a" />
+      <stop offset="1" stop-color="#a47b26" />
+    </linearGradient>
+    <radialGradient id="knot" cx=".4" cy=".35" r=".7">
+      <stop offset="0" stop-color="#fbe7a6" />
+      <stop offset=".6" stop-color="#d4af37" />
+      <stop offset="1" stop-color="#8a6420" />
+    </radialGradient>
+  </defs>
+  <ellipse cx="120" cy="214" rx="86" ry="9" fill="#000" opacity=".16" />
+  <!-- gövde -->
+  <rect x="34" y="96" width="172" height="114" rx="8" fill="url(#lt)" />
+  <!-- kapak -->
+  <rect x="26" y="74" width="188" height="34" rx="7" fill="url(#lid)" />
+  <rect x="26" y="104" width="188" height="5" fill="#0f1a1c" opacity=".45" />
+  <!-- dikiş -->
+  <rect x="42" y="118" width="156" height="84" rx="4" fill="none" stroke="#d4af37" stroke-opacity=".45" stroke-dasharray="3 3" />
+  <!-- kurdeleler -->
+  <rect x="108" y="74" width="24" height="136" fill="url(#gold)" />
+  <rect x="26" y="84" width="188" height="14" fill="url(#goldv)" />
+  <rect x="34" y="150" width="172" height="14" fill="url(#goldv)" opacity=".9" />
+  <!-- fiyonk -->
+  <path d="M118 76C104 52 74 40 62 54c-10 12 4 32 56 28Z" fill="url(#gold)" />
+  <path d="M122 76c14-24 44-36 56-22 10 12-4 32-56 28Z" fill="url(#gold)" />
+  <path d="M117 79c-15 4-31 4-46-2 13-2 29-3 46-7Z" fill="#8a6420" opacity=".55" />
+  <path d="M123 79c15 4 31 4 46-2-13-2-29-3-46-7Z" fill="#8a6420" opacity=".55" />
+  <path d="M114 84 98 116l9-2 4 8 9-36M126 84l16 32-9-2-4 8-9-36" fill="url(#goldv)" />
+  <rect x="110" y="68" width="20" height="20" rx="7" fill="url(#knot)" />
+  <path d="M74 52c10-6 26-2 38 14" fill="none" stroke="#fff6d8" stroke-opacity=".7" stroke-width="2.4" stroke-linecap="round" />
+  <!-- logo -->
+  <text x="170" y="190" font-family="Georgia, serif" font-size="12" letter-spacing="3" fill="#e7cf86" text-anchor="middle">KİBELE</text>
+</svg>

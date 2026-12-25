@@ -2320,10 +2320,13 @@ function renderCartPage() {
             ${cart
               .map((x, i) => {
                 if (x.gift) {
-                  const first = giftCharm(x.gift.charms.find((id) => giftCharm(id)));
+                  const charms = x.gift.charms.map(giftCharm).filter(Boolean);
                   return /* HTML */ `
                     <div class="cart-row cart-row-gift">
-                      <a class="cart-thumb" href="/design-your-gift"><img src="${escapeHtml(first ? charmImage(first) : PRODUCTS_CONFIG.chain.image)}" alt="${t("Gift box", "Hediye kutusu")}" /></a>
+                      <a class="cart-thumb cart-gift-thumb" href="/design-your-gift">
+                        <img src="/assets/gift-box-closed.svg" alt="${t("KİBELE gift box", "KİBELE hediye kutusu")}" />
+                        <span class="cart-gift-charms">${charms.map((c) => `<img src="${escapeHtml(charmImage(c))}" alt="" />`).join("")}</span>
+                      </a>
                       <div class="cart-info">
                         <span class="meta">${t("DESIGN YOUR GIFT", "HEDİYENİ TASARLA")}</span>
                         <h3>${t("KİBELE gift box", "KİBELE hediye kutusu")}</h3>
@@ -3250,7 +3253,7 @@ function openGiftBox() {
   getElement("#gd-lid")?.setAttribute("tabindex", "-1");
 }
 // KAPAĞI KAPAT: Kapak geri iner, kurdele yeniden bağlanır; hediye hazır olunca "Sepete ekle" öne çıkar.
-function closeGiftBox() {
+function closeGiftBox(silent = false) {
   const stage = getElement("#gd-stage");
   if (!stage || !giftBoxOpen || stage.classList.contains("is-closing")) return;
   stage.classList.add("is-closing");
@@ -3260,7 +3263,7 @@ function closeGiftBox() {
     setTimeout(() => stage.classList.remove("is-untie"), 80);
     giftBoxOpen = false;
     getElement("#gd-lid")?.removeAttribute("tabindex");
-    if (giftPicks.length) {
+    if (giftPicks.length && !silent) {
       showToast(t("Your gift is ready — add it to your bag.", "Hediyeniz hazır, sepete ekleyebilirsiniz."));
       getElement("#gd-add")?.classList.add("is-ready");
       setTimeout(() => getElement("#gd-add")?.classList.remove("is-ready"), 2600);
@@ -3500,21 +3503,67 @@ function endGiftDrag(e, silent) {
 // Kutudaki tasarım sepete tek bir "hediye kutusu" satırı olarak girer (id: 0, gift: {...}).
 // Uçların fiyatı henüz yok; fiyat siparişten sonra bildirilir. Sipariş yönetim panelinde ayrıntısıyla görünür.
 function addGiftToCart() {
-  if (!giftPicks.length) return;
+  if (!giftPicks.length || giftFlying) return;
   const gift = {
     charms: giftPicks.map((x) => x.id).filter((id) => giftCharm(id)),
     length: giftLength,
     metal: giftMetal,
     message: (getElement("#gd-message")?.value || "").trim().slice(0, 160),
   };
+  // Sepet sayısı kutu sepete inince artar (uçuş bitene kadar eski sayı görünür).
+  const shown = getElement("#count")?.textContent;
   cart.push({ id: 0, qty: 1, gift });
   saveVisitorState();
-  updateCount();
+  if (shown != null) getElement("#count").textContent = shown;
   trackEvent("add_to_cart", { currency: "TRY", value: 0, items: [{ item_id: "gift-box", item_name: "Hediyeni Tasarla", item_brand: "KİBELE", quantity: 1 }] });
-  showToast(t("Your gift box is in your bag", "Hediye kutun sepetine eklendi"));
-  setTimeout(() => window.location.assign("/cart"), 900);
+  giftFlying = true;
+  getElement("#gd-add").disabled = true;
+  // Kutu ekranın ortasına getirilir; önce kapak kapanır (kurdele bağlanır), sonra kutu sepete uçar.
+  const box = document.querySelector(".gd-box"),
+    r = box?.getBoundingClientRect();
+  const offscreen = r && (r.top < 70 || r.bottom > window.innerHeight);
+  if (offscreen) box.scrollIntoView({ behavior: "smooth", block: "center" });
+  const wasOpen = giftBoxOpen;
+  setTimeout(() => {
+    if (wasOpen) closeGiftBox(true);
+    setTimeout(flyGiftBoxToCart, wasOpen ? 1250 : 0);
+  }, offscreen ? 550 : 0);
 }
-// Sepetteki hediye kutusu satırının kısa açıklaması (sepet ve sipariş için).
+// SEPETE UÇUŞ: Kapalı KİBELE kutusu yay çizerek küçülür ve üst menüdeki sepet simgesine iner; sayı zıplar, sonra sepet açılır.
+let giftFlying = false;
+function flyGiftBoxToCart() {
+  const box = document.querySelector(".gd-box"),
+    bag = getElement("#count")?.closest("button, a") || getElement("#count");
+  const done = () => {
+    updateCount();
+    bag?.classList.add("is-bump");
+    showToast(t("Your gift box is in your bag", "Hediye kutun sepetine eklendi"));
+    setTimeout(() => window.location.assign("/cart"), 950);
+  };
+  if (!box || !bag || !box.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
+  const from = box.getBoundingClientRect(),
+    to = bag.getBoundingClientRect();
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2),
+    dy = to.top + to.height / 2 - (from.top + from.height / 2),
+    k = Math.max(0.04, Math.min(48 / from.width, 48 / from.height));
+  box.style.transformOrigin = "50% 50%";
+  box.style.zIndex = "60";
+  box.style.position = "relative";
+  box.style.pointerEvents = "none";
+  const anim = box.animate(
+    [
+      { transform: "translate(0,0) scale(1) rotate(0)", opacity: 1, filter: "drop-shadow(0 20px 30px rgb(0 0 0 / .25))" },
+      { transform: "translate(0,-4%) scale(1.04) rotate(-2deg)", opacity: 1, offset: 0.14 },
+      { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 120}px) scale(${(1 + k) / 2.4}) rotate(6deg)`, opacity: 1, offset: 0.62 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${k}) rotate(10deg)`, opacity: 0.2, filter: "drop-shadow(0 4px 6px rgb(0 0 0 / .2))" },
+    ],
+    { duration: 1300, easing: "cubic-bezier(.45,.05,.4,1)", fill: "forwards" },
+  );
+  anim.onfinish = () => {
+    box.style.visibility = "hidden";
+    done();
+  };
+}// Sepetteki hediye kutusu satırının kısa açıklaması (sepet ve sipariş için).
 function giftLineLabel(g, tr = language === "tr") {
   const name = (c) => (tr ? c.tr : c.en);
   const metal = PRODUCTS_CONFIG.chain.metals.find((m) => m.key === g.metal);

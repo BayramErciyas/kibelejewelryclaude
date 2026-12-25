@@ -7051,3 +7051,17 @@ body[data-page-kind="design-your-gift"] h1{font-family:"Cormorant Garamond",Geor
 .checkout-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.6; margin: 10px 0; text-align: left; }
 .checkout-consent input { margin-top: 4px; flex: none; }
 .checkout-consent a { text-decoration: underline; }
+
+/* SEPETE UÇUŞ (Hediyeni Tasarla): kutu sepete inince sepet simgesi zıplar */
+.is-bump { animation: bag-bump 0.6s cubic-bezier(.3,1.6,.5,1); }
+@keyframes bag-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35); }
+  70% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+/* Sepetteki hediye kutusu satırı: kapalı kutu görseli ve içindeki uçlar */
+.cart-gift-thumb { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 35%, #fff, #f3ede4); }
+.cart-page .cart-row .cart-gift-thumb > img { width: 82%; height: auto; object-fit: contain; }
+.cart-gift-charms { display: flex; justify-content: center; gap: 2px; margin-top: -4px; }
+.cart-page .cart-row .cart-gift-charms img { width: 22px; height: 28px; object-fit: contain; }
