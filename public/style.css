@@ -7121,3 +7121,20 @@ body[data-page-kind="design-your-gift"] h1#page-title {
   .gd-lid-logo small { font-size: 2.2cqw; letter-spacing: 0.45em; margin-top: 1.8cqw; }
   .gd-lid-note { font-size: 3.9cqw; line-height: 1.25; max-width: none; }
 }
+
+/* HEDİYENİ TASARLA kapak (iPhone Safari): Safari bazı durumlarda arka yüz gizlemeyi uygulamıyor; açık kapakta ters dönmüş
+   dış yüz görünüyordu. Yüzler, kapak dik konuma geldiğinde (dönüşün ortası) görünürlükle açıkça değiştirilir. */
+.gd-lid-in { visibility: hidden; transition: visibility 0s linear .42s; }
+.gd-lid-out { visibility: visible; transition: visibility 0s linear .42s; }
+.gd-stage.is-open .gd-lid-in { visibility: visible; transition-delay: .5s; }
+.gd-stage.is-open .gd-lid-out { visibility: hidden; transition-delay: .5s; }
+.gd-stage.is-open.is-closing .gd-lid-in { visibility: hidden; transition-delay: .42s; }
+.gd-stage.is-open.is-closing .gd-lid-out { visibility: visible; transition-delay: .42s; }
+
+/* HEDİYENİ TASARLA rozetleri (telefon): iki rozet de başlığın altında, kutunun üstünde görünür;
+   açılan kapak yukarı kalktığında rozetlerin üstüne binmesin diye alt boşluk bırakılır. */
+@media (max-width: 980px) {
+  .gd .gd-badge { order: -3; margin: -6px 0 0; }
+  .gd .gd-badge.gd-badge-calc { display: flex; order: -3; margin: -14px 0 calc(6px + 9vw); }
+  .gd .gd-badge span { font-size: 14px; }
+}
