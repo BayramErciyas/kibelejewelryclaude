@@ -7065,3 +7065,16 @@ body[data-page-kind="design-your-gift"] h1{font-family:"Cormorant Garamond",Geor
 .cart-page .cart-row .cart-gift-thumb > img { width: 82%; height: auto; object-fit: contain; }
 .cart-gift-charms { display: flex; justify-content: center; gap: 2px; margin-top: -4px; }
 .cart-page .cart-row .cart-gift-charms img { width: 22px; height: 28px; object-fit: contain; }
+
+/* YÜZÜKLER + KÜPELER (ana sayfa ikili kartlar): fotoğraf daha geniş görünsün diye kart kare yerine 4:5;
+   dikey fotoğraftan daha az kırpılır (kadraj "geriye çekilir"). Kapadokya'dan ilham kartı kare kalır. */
+.category-duo .tile-big .category-image,
+.category-duo .tile-big[data-fit="contain"] .category-image {
+  aspect-ratio: 4 / 5;
+}
+@media (max-width: 900px) {
+  .category-duo .tile-big .category-image,
+  .category-duo .tile-big[data-fit="contain"] .category-image {
+    aspect-ratio: 4 / 5;
+  }
+}
