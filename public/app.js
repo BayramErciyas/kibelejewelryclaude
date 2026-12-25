@@ -475,6 +475,7 @@ const PRODUCTS_CONFIG = {
     { id: 1333, image: "/assets/gift-charm-1333.png", category: "turquoise", price: 0, top: 7, en: "Square turquoise pendant · Silver", tr: "Kare turkuaz kolye ucu · Gümüş" },
     { id: 1334, image: "/assets/gift-charm-1334.png", category: "turquoise", price: 0, top: 7, en: "Engraved turquoise drop pendant · Silver", tr: "Desenli damla turkuaz kolye ucu · Gümüş" },
     { id: 1340, image: "/assets/gift-charm-1340.png", category: "turquoise", price: 0, top: 7, en: "Braided-frame oval turquoise pendant · Silver", tr: "Örgü çerçeveli oval turkuaz kolye ucu · Gümüş" },
+    { id: 1345, image: "/assets/gift-charm-1345.png", category: "turquoise", price: 0, top: 7, en: "Long oval turquoise pendant · Silver", tr: "Uzun oval turkuaz kolye ucu · Gümüş" },
   ],
 };
 const GIFT_CHARMS = PRODUCTS_CONFIG.charms;
