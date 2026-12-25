@@ -2821,9 +2821,11 @@ function fitCarouselImage(img) {
   }
 }
 if (typeof window !== "undefined") window.fitCarouselImage = fitCarouselImage;
-// SAF ZARAFET seçkisi: önce 4 kolye, sonra 4 yüzük, sonra 4 küpe (her grupta en yeni, farklı modeller).
+// SAF ZARAFET seçkisi: önce 4 seçili kolye, sonra 4 yüzük, sonra 4 küpe (her grupta en yeni, farklı modeller).
 // Son Gezinenler boşken bu ürünler tekrar edilmez.
 const ELEGANCE_GROUPS = [["Necklaces", 4], ["Rings", 4], ["Earrings", 4]];
+// Kolyeler elle seçilir (farklı tarzlarda en çarpıcı modeller); listede olmayan ya da bulunamayan yerine en yeniler gelir.
+const ELEGANCE_NECKLACES = [442, 450, 313, 246];
 function elegancePicks() {
   // Beyaz zeminli ürün fotoğrafı olmayanlar (karanlık atmosfer fotoğrafları) şeride alınmaz.
   const lifestyle = new Set(["ring.jpg", "hero.jpg", "earrings.jpg", "necklace.jpg"]);
@@ -2840,9 +2842,12 @@ function elegancePicks() {
     for (let i = 0; out.length < pool.length; i++) for (const g of lists) if (g[i]) out.push(g[i]);
     return out;
   };
-  const picks = ELEGANCE_GROUPS.flatMap(([c, n]) =>
-    spread(products.filter((p) => p.category === c && p.series !== "men" && !lifestyle.has(String(p.image).split("/").pop()))).slice(0, n),
-  );
+  const picks = ELEGANCE_GROUPS.flatMap(([c, n]) => {
+    const pool = spread(products.filter((p) => p.category === c && p.series !== "men" && !lifestyle.has(String(p.image).split("/").pop())));
+    if (c !== "Necklaces") return pool.slice(0, n);
+    const chosen = ELEGANCE_NECKLACES.map((id) => pool.find((p) => p.id === id)).filter(Boolean);
+    return [...chosen, ...pool.filter((p) => !chosen.includes(p))].slice(0, n);
+  });
   return picks.length ? picks : products.slice(0, 12);
 }
 function renderCarousel() {
