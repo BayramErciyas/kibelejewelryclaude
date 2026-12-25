@@ -14,7 +14,19 @@ import productLayout from "../templates/product.html?raw";
 import loginContent from "../templates/login.html?raw";
 import giftDesignerContent from "../templates/gift-designer.html?raw";
 import resetPasswordContent from "../templates/reset-password.html?raw";
+import legal_terms from "../templates/legal/terms.html?raw";
+import legal_kvkk from "../templates/legal/kvkk.html?raw";
+import legal_privacy from "../templates/legal/privacy.html?raw";
+import legal_pre_information from "../templates/legal/pre-information.html?raw";
+import legal_distance_sales from "../templates/legal/distance-sales.html?raw";
+import legal_returns from "../templates/legal/returns.html?raw";
+import legal_imprint from "../templates/legal/imprint.html?raw";
+import legal_contact from "../templates/legal/contact.html?raw";
+import legal_faq from "../templates/legal/faq.html?raw";
+import legal_order_tracking from "../templates/legal/order-tracking.html?raw";
 import { createPageRenderer } from "./page-renderer.js";
+import { sellerInfoHtml } from "./seller.js";
+const withSeller = (html: string) => html.replaceAll("<!-- SELLER_INFO -->", sellerInfoHtml());
 const pages = createPageRenderer({
   shell: shell.replace("<!-- REGION_PANEL -->", regionPanel),
   accountContent,
@@ -30,6 +42,16 @@ const pages = createPageRenderer({
     login: loginContent,
     "reset-password": resetPasswordContent,
     "design-your-gift": giftDesignerContent,
+    "terms": withSeller(legal_terms),
+    "kvkk": withSeller(legal_kvkk),
+    "privacy": withSeller(legal_privacy),
+    "pre-information": withSeller(legal_pre_information),
+    "distance-sales": withSeller(legal_distance_sales),
+    "returns": withSeller(legal_returns),
+    "imprint": withSeller(legal_imprint),
+    "contact": withSeller(legal_contact),
+    "faq": withSeller(legal_faq),
+    "order-tracking": withSeller(legal_order_tracking),
   },
 });
 // ZİYARETÇİ ÖLÇÜMÜ: GA_MEASUREMENT_ID ve CLARITY_PROJECT_ID ortam değişkenleri (scripts/deploy-cloudflare.mjs "vars")

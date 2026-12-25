@@ -625,8 +625,8 @@ function info(type) {
     shipping: [
       ["Shipping & returns", "Nakliye, iade ve değişim"],
       [
-        "This is a design preview and does not ship products. Shipping destinations, delivery times, duties and return terms must be configured and published before the real store launches.",
-        "Bu bir tasarım önizlemesidir ve ürün göndermez. Gerçek mağaza açılmadan önce teslimat bölgeleri, süreleri, vergiler ile iade koşulları belirlenip yayınlanmalıdır.",
+        "Delivery is free on all orders over 5,000 TL and every piece arrives in a free KİBELE gift box. You can return your piece within 14 days of delivery; see the Returns page for details.",
+        "5000 TL üzeri tüm siparişlerde teslimat ücretsizdir ve her takı ücretsiz KİBELE hediye kutusunda gönderilir. Ürününüzü teslimden itibaren 14 gün içinde iade edebilirsiniz; ayrıntılar İade ve Cayma Hakkı sayfasında.",
       ],
     ],
     // GİZLİLİK POLİTİKASI: Çerezler ve ziyaretçi ölçümü bölümü (GA4 + Clarity, yalnızca onayla; bkz. ZİYARETÇİ ÖLÇÜMÜ).
@@ -652,8 +652,8 @@ function info(type) {
     legal: [
       ["Legal terms", "Yasal koşullar"],
       [
-        "Terms of use, privacy policy, cookie consent and the distance sales agreement must be written and published before the real store launches.",
-        "Kullanım koşulları, gizlilik politikası, çerez onayı ve mesafeli satış sözleşmesi, gerçek mağaza açılmadan önce hazırlanıp yayınlanmalıdır.",
+        "Our terms of use, KVKK information notice, privacy and cookie policy, pre-information form and distance sales agreement are published in the footer.",
+        "Kullanım koşullarımız, KVKK aydınlatma metnimiz, gizlilik ve çerez politikamız, ön bilgilendirme formu ve mesafeli satış sözleşmemiz alt bilgide yayımlanmaktadır.",
       ],
     ],
   };
@@ -902,7 +902,7 @@ function updateCount() {
 // Sepet tek para biriminde toplanır; bir ürünün fiyatı o para biriminde hesaplanamıyorsa sepet € olur.
 function cartCurrency() {
   const currency = displayCurrency();
-  return cart.every((x) => priceIn(products.find((p) => p.id === x.id), currency) != null) ? currency : "EUR";
+  return cart.every((x) => x.gift || priceIn(products.find((p) => p.id === x.id), currency) != null) ? currency : "EUR";
 }
 const cartPrice = (p, qty, tone) => {
   const currency = cartCurrency();
@@ -916,7 +916,8 @@ function total() {
   }, 0);
 }
 function changeQty(i, n) {
-  if (n > 0) {
+  if (n > 0 && cart[i].gift && cart[i].qty >= GIFT_MAX) return;
+  if (n > 0 && !cart[i].gift) {
     const p = products.find((p) => p.id === cart[i].id);
     const count = cart.filter((x) => x.id === cart[i].id).reduce((a, x) => a + x.qty, 0);
     if (!p || count >= p.stock) {
@@ -932,6 +933,8 @@ function changeQty(i, n) {
 function reconcileCart() {
   const used = {};
   cart = cart.filter((x) => {
+    // Hediye kutusu satırı katalogda değildir; içindeki uçlar hâlâ vitrindeyse kalır.
+    if (x.gift) return Array.isArray(x.gift.charms) && x.gift.charms.some((id) => giftCharm(id));
     const p = products.find((p) => p.id === x.id);
     if (!p || p.stock <= 0) return false;
     const remaining = p.stock - (used[p.id] || 0);
@@ -1022,7 +1025,19 @@ function checkout() {
           <span>${t("Total", "Toplam")}</span>
           <span>${formatPrice(total(), currency)}</span>
         </div>
-        <p class="small">${t("Shipping is not included. We will contact you to arrange payment and delivery.", "Kargo ücreti dahil değildir. Ödeme ve teslimat için sizinle iletişime geçeceğiz.")}</p>
+        <p class="small">${t("Free delivery on orders over 5,000 TL. We will contact you to arrange payment and delivery.", "5000 TL üzeri siparişlerde teslimat ücretsiz. Ödeme ve teslimat için sizinle iletişime geçeceğiz.")}</p>
+        <!-- YASAL ONAY: Ön bilgilendirme ve mesafeli satış onayı zorunlu; KVKK metni bilgi amaçlıdır (rıza değildir). -->
+        <label class="checkout-consent">
+          <input type="checkbox" name="agreeContracts" required />
+          <span>${t(
+            'I have read and accept the <a href="/pre-information" target="_blank">Pre-information Form</a> and the <a href="/distance-sales" target="_blank">Distance Sales Agreement</a>.',
+            '<a href="/pre-information" target="_blank">Ön Bilgilendirme Formu</a>’nu ve <a href="/distance-sales" target="_blank">Mesafeli Satış Sözleşmesi</a>’ni okudum, onaylıyorum.',
+          )}</span>
+        </label>
+        <p class="small">${t(
+          'Your personal data is processed as described in the <a href="/kvkk" target="_blank">KVKK Information Notice</a>.',
+          'Kişisel verileriniz <a href="/kvkk" target="_blank">KVKK Aydınlatma Metni</a> kapsamında işlenir.',
+        )}</p>
         <p id="order-error" class="login-error" role="alert" hidden></p>
         <button class="button dark" type="submit">${t("Place order", "Siparişi tamamla")}</button>
         <button type="button" class="link-button" onclick="closeModal()">${t("Back to bag", "Sepete dön")}</button>
@@ -1044,12 +1059,16 @@ async function placeOrder() {
       headers: { "Content-Type": "application/json" },
       credentials: "same-origin",
       body: JSON.stringify({
-        items: cart.map((x) => ({
+        items: cart.map((x) =>
+          x.gift
+            ? { gift: { ...x.gift, label: giftLineLabel(x.gift, true).join(" · ") }, qty: x.qty }
+            : {
           id: x.id,
           qty: x.qty,
           color: x.color,
           size: [x.size, x.color && "Renk: " + ({ silver: "Gümüş", gold: "Altın", rose: "Rose" }[x.color] || x.color)].filter(Boolean).join(" · "),
-        })),
+              },
+        ),
         customer: data,
         currency: cartCurrency(),
       }),
@@ -1782,12 +1801,12 @@ function renderProductPage() {
         <h2>${t("Delivery & returns", "Teslimat & İade")}</h2>
         <h3>${t("Delivery", "Teslimat")}</h3>
         <p>${t(
-          "After your order we will contact you to arrange payment and delivery. Shipping is not included in the price.",
-          "Siparişinizden sonra ödeme ve teslimat için sizinle iletişime geçeceğiz. Kargo ücreti fiyata dahil değildir.",
+          "Free delivery on all orders over 5,000 TL. Every piece arrives in a free KİBELE gift box.",
+          "5000 TL üzeri tüm siparişlerde teslimat ücretsiz. Her takı ücretsiz KİBELE hediye kutusunda gönderilir.",
         )}</p>
         <h3>${t("Returns & exchanges", "İade ve Değişim")}</h3>
-        <p>${t("Return and exchange terms are shared with you when your order is confirmed.", "İade ve değişim koşulları siparişiniz onaylanırken sizinle paylaşılır.")}</p>
-        <button class="pdp-more" onclick="info('shipping')">${t("more", "daha fazlası")}</button>
+        <p>${t("You can return your piece within 14 days of delivery. Personalised pieces and opened earrings are excluded.", "Teslimden itibaren 14 gün içinde iade edebilirsiniz. Kişiye özel ürünler ve ambalajı açılmış küpeler hariçtir.")}</p>
+        <a class="pdp-more" href="/returns">${t("more", "daha fazlası")}</a>
       </div>
     </section>
   `;
@@ -2300,6 +2319,28 @@ function renderCartPage() {
             <p class="cart-count">${count} ${t(count === 1 ? "item" : "items", "ürün")}</p>
             ${cart
               .map((x, i) => {
+                if (x.gift) {
+                  const first = giftCharm(x.gift.charms.find((id) => giftCharm(id)));
+                  return /* HTML */ `
+                    <div class="cart-row cart-row-gift">
+                      <a class="cart-thumb" href="/design-your-gift"><img src="${escapeHtml(first ? charmImage(first) : PRODUCTS_CONFIG.chain.image)}" alt="${t("Gift box", "Hediye kutusu")}" /></a>
+                      <div class="cart-info">
+                        <span class="meta">${t("DESIGN YOUR GIFT", "HEDİYENİ TASARLA")}</span>
+                        <h3>${t("KİBELE gift box", "KİBELE hediye kutusu")}</h3>
+                        ${giftLineLabel(x.gift).map((l) => `<p>${escapeHtml(l)}</p>`).join("")}
+                        <div class="cart-actions">
+                          <div class="qty">
+                            <button aria-label="−" onclick="changeQty(${i},-1)">−</button>
+                            <span>${x.qty}</span>
+                            <button aria-label="+" onclick="changeQty(${i},1)">+</button>
+                          </div>
+                          <button class="cart-remove" aria-label="${t("Remove item", "Ürünü kaldır")}" onclick="removeFromCart(${i})">${t("Remove", "Kaldır")}</button>
+                        </div>
+                      </div>
+                      <span class="cart-price">${t("Price to follow", "Fiyat sonra bildirilir")}</span>
+                    </div>
+                  `;
+                }
                 const p = products.find((p) => p.id === x.id);
                 return /* HTML */ `
                   <div class="cart-row">
@@ -2329,7 +2370,7 @@ function renderCartPage() {
           <aside class="cart-summary">
             <h2>${t("Order summary", "Sipariş Özeti")}</h2>
             <div class="cart-line"><span>${t("Subtotal", "Ara toplam")}</span><span>${formatPrice(total(), cartCurrency())}</span></div>
-            <div class="cart-line"><span>${t("Shipping", "Kargo")}</span><span>${t("Calculated after order", "Siparişten sonra hesaplanır")}</span></div>
+            <div class="cart-line"><span>${t("Shipping", "Kargo")}</span><span>${total() >= 5000 && cartCurrency() === "TRY" ? t("Free", "Ücretsiz") : t("Free over 5,000 TL", "5000 TL üzeri ücretsiz")}</span></div>
             <div class="cart-total"><span>${t("Total", "Toplam")}</span><span>${formatPrice(total(), cartCurrency())}</span></div>
             <button class="button dark" onclick="checkout()">${t("Continue to checkout", "Siparişe devam et")}</button>
             <a class="button" href="/collections/all">${t("Continue shopping", "Alışverişe Devam Et")}</a>
@@ -2451,6 +2492,56 @@ function renderPageExtras() {
   if (pageKind === "product") renderProductPage();
   if (pageKind === "login" && !loginBound) bindLogin();
   if (pageKind === "member" && !memberBound) bindMemberAccount();
+  if (pageKind === "order-tracking") renderOrderTracking();
+}
+// SİPARİŞ TAKİBİ: Oturumdaki üyenin siparişleri ve durumları (/api/orders/mine).
+let orderTrackingLoaded = false;
+async function renderOrderTracking() {
+  const box = getElement("#order-tracking");
+  if (!box || orderTrackingLoaded) return;
+  if (!isMember()) {
+    box.innerHTML = /* HTML */ `
+      <div class="utility-card utility-center">
+        <p><strong>${t("Sign in to see your orders", "Siparişlerinizi görmek için oturum açın")}</strong></p>
+        <a class="button dark" href="/login?next=/order-tracking">${t("Sign in", "Oturum aç")}</a>
+        <p class="small">${t("Ordered without an account? Contact us with your order number.", "Hesapsız mı sipariş verdiniz? Sipariş numaranızla bize ulaşın.")} <a href="/contact">${t("Contact", "İletişim")}</a></p>
+      </div>
+    `;
+    return;
+  }
+  orderTrackingLoaded = true;
+  box.innerHTML = `<p class="utility-empty">${t("Loading…", "Yükleniyor…")}</p>`;
+  const STATUS = {
+    new: ["Received", "Alındı"],
+    confirmed: ["Confirmed · being prepared", "Onaylandı · hazırlanıyor"],
+    shipped: ["Shipped", "Kargoya verildi"],
+    cancelled: ["Cancelled", "İptal edildi"],
+  };
+  try {
+    const res = await fetch("/api/orders/mine", { credentials: "same-origin", cache: "no-store" });
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.json();
+    const orders = data.orders || data || [];
+    box.innerHTML = orders.length
+      ? orders
+          .map(
+            (o) => /* HTML */ `
+              <section class="order-card">
+                <header>
+                  <strong>${t("Order", "Sipariş")} #${o.id}</strong>
+                  <span class="order-status is-${escapeHtml(o.status)}">${t(...(STATUS[o.status] || [o.status, o.status]))}</span>
+                </header>
+                <p class="small">${new Date(o.createdAt).toLocaleDateString(language === "tr" ? "tr-TR" : "en-GB")}${o.total > 0 ? " · " + formatPrice(o.total, o.currency) : ""}</p>
+                <ul>${(o.items || []).map((x) => `<li>${escapeHtml(x.name)}${x.size ? " · " + escapeHtml(x.size) : ""} × ${x.qty}</li>`).join("")}</ul>
+              </section>
+            `,
+          )
+          .join("")
+      : `<div class="utility-card utility-center"><p><strong>${t("You have no orders yet", "Henüz siparişiniz yok")}</strong></p><a class="button" href="/collections/all">${t("Discover the collection", "Koleksiyonu keşfedin")}</a></div>`;
+  } catch {
+    orderTrackingLoaded = false;
+    box.innerHTML = `<p class="utility-empty">${t("Your orders could not be loaded. Please try again.", "Siparişleriniz yüklenemedi. Lütfen tekrar deneyin.")}</p>`;
+  }
 }
 // Oturum açtıktan sonra dönülecek sayfa (ör. /login?next=/cart); yalnızca site içi adresler kabul edilir.
 function safeNext() {
@@ -3406,10 +3497,33 @@ function endGiftDrag(e, silent) {
     finish();
   }
 }
-// Kutudaki uçlar henüz katalogda ürün değil; sepete eklenemez, bilgi verilir.
+// Kutudaki tasarım sepete tek bir "hediye kutusu" satırı olarak girer (id: 0, gift: {...}).
+// Uçların fiyatı henüz yok; fiyat siparişten sonra bildirilir. Sipariş yönetim panelinde ayrıntısıyla görünür.
 function addGiftToCart() {
   if (!giftPicks.length) return;
-  showToast(t("These pendants can be ordered soon — your design is saved in this box.", "Bu kolye uçları yakında sipariş edilebilecek; tasarımınız bu kutuda duruyor."));
+  const gift = {
+    charms: giftPicks.map((x) => x.id).filter((id) => giftCharm(id)),
+    length: giftLength,
+    metal: giftMetal,
+    message: (getElement("#gd-message")?.value || "").trim().slice(0, 160),
+  };
+  cart.push({ id: 0, qty: 1, gift });
+  saveVisitorState();
+  updateCount();
+  trackEvent("add_to_cart", { currency: "TRY", value: 0, items: [{ item_id: "gift-box", item_name: "Hediyeni Tasarla", item_brand: "KİBELE", quantity: 1 }] });
+  showToast(t("Your gift box is in your bag", "Hediye kutun sepetine eklendi"));
+  setTimeout(() => window.location.assign("/cart"), 900);
+}
+// Sepetteki hediye kutusu satırının kısa açıklaması (sepet ve sipariş için).
+function giftLineLabel(g, tr = language === "tr") {
+  const name = (c) => (tr ? c.tr : c.en);
+  const metal = PRODUCTS_CONFIG.chain.metals.find((m) => m.key === g.metal);
+  const charms = g.charms.map(giftCharm).filter(Boolean).map(name).join(", ");
+  return [
+    (tr ? "Uçlar: " : "Pendants: ") + charms,
+    (tr ? "Zincir: " : "Chain: ") + g.length + " cm · " + (metal ? (tr ? metal.tr : metal.en) : g.metal),
+    g.message ? (tr ? "Not: " : "Note: ") + g.message : "",
+  ].filter(Boolean);
 }
 // #endregion
 // #endregion

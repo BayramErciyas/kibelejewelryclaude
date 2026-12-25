@@ -6997,3 +6997,57 @@ body[data-page-kind="design-your-gift"] h1{font-family:"Cormorant Garamond",Geor
 @media (prefers-reduced-motion: reduce) {
   .coming-soon-title em { animation: none; background-position: 50% 0; }
 }
+
+/* ALT BİLGİ GÜVENCE SATIRI: ödeme logoları ve 925 ayar notu */
+.sf-trust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 30px;
+  max-width: 1500px;
+  margin: 46px auto 0;
+  padding-top: 26px;
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+}
+.sf-pay { display: flex; gap: 10px; }
+.sf-pay svg { width: 48px; height: 30px; stroke: none; fill: none; }
+.sf-pay rect { fill: #fff; }
+.sf-pay text { font: 700 12px/1 Arial, sans-serif; letter-spacing: 0.5px; }
+.pay-visa text { fill: #1a1f71; font-style: italic; font-size: 13px; }
+.pay-troy text { fill: #00a6a0; font-size: 13px; letter-spacing: 0; }
+.sf-quality { margin: 0; font-size: 11px; letter-spacing: 0.08em; color: #bdb5a8; }
+@media (max-width: 760px) {
+  .sf-trust { justify-content: center; text-align: center; }
+}
+/* YASAL VE YARDIM SAYFALARI (templates/legal) */
+.legal-doc { max-width: 760px; margin: 0 auto; text-align: left; font-size: 15px; line-height: 1.85; color: #2a221a; }
+.legal-doc h2 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500; font-size: 22px; letter-spacing: 0.02em; margin: 34px 0 8px; }
+.legal-doc p, .legal-doc ul { margin: 0 0 14px; }
+.legal-doc ul { padding-left: 20px; }
+.legal-doc li { margin-bottom: 6px; }
+.legal-doc a { text-decoration: underline; text-underline-offset: 3px; }
+.legal-lead { font-size: 16px; color: rgb(42 34 26 / 0.8); margin-bottom: 26px !important; }
+.legal-date { margin-top: 36px !important; font-size: 12px; color: rgb(42 34 26 / 0.55); }
+.legal-links { margin-top: 28px !important; }
+.seller-info { display: grid; gap: 6px; margin: 10px 0 18px; padding: 18px 22px; background: #f6f1e8; border: 1px solid #e6dccb; }
+.seller-info > div { display: grid; grid-template-columns: 170px 1fr; gap: 12px; }
+.seller-info dt { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(42 34 26 / 0.6); }
+.seller-info dd { margin: 0; }
+.seller-note { font-size: 13px; font-style: italic; color: rgb(42 34 26 / 0.65); }
+@media (max-width: 560px) { .seller-info > div { grid-template-columns: 1fr; gap: 0; } }
+.faq-item { border-bottom: 1px solid #e6dccb; padding: 4px 0; }
+.faq-item summary { cursor: pointer; list-style: none; padding: 16px 28px 16px 0; position: relative; font-family: "Cormorant Garamond", Georgia, serif; font-size: 19px; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: "+"; position: absolute; right: 4px; top: 12px; font-size: 22px; color: #9c7a2c; transition: transform 0.3s; }
+.faq-item[open] summary::after { transform: rotate(45deg); }
+.faq-item p { margin: 0 0 18px; color: rgb(42 34 26 / 0.8); }
+.order-card { border: 1px solid #e6dccb; padding: 18px 22px; margin-bottom: 14px; background: #fff; }
+.order-card header { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.order-status { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; padding: 4px 10px; background: #f6f1e8; color: #6b5422; }
+.order-status.is-shipped { background: #e8f1ea; color: #2f6b3c; }
+.order-status.is-cancelled { background: #f5e6e6; color: #8a2e2e; }
+.order-card ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
+.checkout-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.6; margin: 10px 0; text-align: left; }
+.checkout-consent input { margin-top: 4px; flex: none; }
+.checkout-consent a { text-decoration: underline; }

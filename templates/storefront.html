@@ -5,10 +5,23 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       name="description"
-      content="Explore KİBELE, a luxury jewelry concept. Discover sculptural gold, sterling silver and gemstone jewelry in an interactive shopping preview."
+      content="KİBELE: 925 ayar gümüş kolye, yüzük, küpe ve bileklikler. Kapadokya'dan ilham alan el işçiliği takılar, ücretsiz hediye kutusuyla."
     />
     <meta name="theme-color" content="#f7f4ee" />
-    <title>KİBELE — Objects of lasting beauty</title>
+    <title>KİBELE — 925 Ayar Gümüş Takı · Kolye, Yüzük, Küpe, Bileklik</title>
+    <!-- TARAYICI SİMGESİ: KİBELE logosu (public/favicon.svg, favicon.ico, apple-touch-icon.png) -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <!-- PAYLAŞIM ÖNİZLEMESİ (WhatsApp, Instagram, Facebook, X) -->
+    <meta property="og:site_name" content="KİBELE" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="tr_TR" />
+    <meta property="og:title" content="KİBELE — 925 Ayar Gümüş Takı · Kolye, Yüzük, Küpe, Bileklik" />
+    <meta property="og:description" content="KİBELE: 925 ayar gümüş kolye, yüzük, küpe ve bileklikler. Kapadokya'dan ilham alan el işçiliği takılar, ücretsiz hediye kutusuyla." />
+    <meta property="og:image" content="https://kibelejewelry.com/assets/hero.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" as="image" href="/assets/hero.jpg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -573,22 +586,13 @@
     <footer class="site-footer">
       <div class="sf-columns">
         <div>
-          <span class="eyebrow" data-en="CUSTOMER SERVICE" data-tr="MÜŞTERİ HİZMETLERİ">
-            CUSTOMER SERVICE
-          </span>
-          <button onclick="info('care')" data-en="Jewelry care" data-tr="Takı bakımı">
-            Jewelry care
-          </button>
-          <button onclick="info('sizing')" data-en="Size guide" data-tr="Ölçü rehberi">
-            Size guide
-          </button>
-          <button
-            onclick="info('shipping')"
-            data-en="Shipping & returns"
-            data-tr="Nakliye, iade ve değişim"
-          >
-            Shipping & returns
-          </button>
+          <span class="eyebrow" data-en="CUSTOMER SERVICE" data-tr="MÜŞTERİ HİZMETLERİ">CUSTOMER SERVICE</span>
+          <a href="/contact" data-en="Contact" data-tr="İletişim">Contact</a>
+          <a href="/faq" data-en="FAQ" data-tr="Sıkça sorulan sorular">FAQ</a>
+          <a href="/order-tracking" data-en="Order tracking" data-tr="Sipariş takibi">Order tracking</a>
+          <button onclick="info('care')" data-en="Jewelry care" data-tr="Takı bakımı">Jewelry care</button>
+          <button onclick="info('sizing')" data-en="Size guide" data-tr="Ölçü rehberi">Size guide</button>
+          <a href="/returns" data-en="Shipping & returns" data-tr="Teslimat, iade ve değişim">Shipping & returns</a>
         </div>
         <div>
           <span class="eyebrow" data-en="MEMBERSHIP" data-tr="ÜYELİK">MEMBERSHIP</span>
@@ -599,23 +603,24 @@
         </div>
         <div>
           <span class="eyebrow" data-en="LEGAL" data-tr="YASAL KOŞULLAR">LEGAL</span>
-          <button onclick="info('legal')" data-en="Terms of use" data-tr="Kullanım Koşulları">
-            Terms of use
-          </button>
-          <button onclick="info('privacy')" data-en="Privacy policy" data-tr="Gizlilik politikası">
-            Privacy policy
-          </button>
-          <button onclick="openCookiePrefs()" data-en="Cookie consent" data-tr="Çerez Onayı">
-            Cookie consent
-          </button>
-          <button
-            onclick="info('legal')"
-            data-en="Distance sales agreement"
-            data-tr="Mesafeli satış sözleşmesi"
-          >
-            Distance sales agreement
-          </button>
+          <a href="/terms" data-en="Terms of use" data-tr="Kullanım Koşulları">Terms of use</a>
+          <a href="/kvkk" data-en="KVKK information notice" data-tr="KVKK Aydınlatma Metni">KVKK information notice</a>
+          <a href="/privacy" data-en="Privacy and cookie policy" data-tr="Gizlilik ve Çerez Politikası">Privacy and cookie policy</a>
+          <a href="/pre-information" data-en="Pre-information form" data-tr="Ön Bilgilendirme Formu">Pre-information form</a>
+          <a href="/distance-sales" data-en="Distance sales agreement" data-tr="Mesafeli Satış Sözleşmesi">Distance sales agreement</a>
+          <a href="/returns" data-en="Returns and right of withdrawal" data-tr="İade ve Cayma Hakkı">Returns and right of withdrawal</a>
+          <a href="/imprint" data-en="Imprint" data-tr="Künye">Imprint</a>
+          <button onclick="openCookiePrefs()" data-en="Cookie preferences" data-tr="Çerez tercihleri">Cookie preferences</button>
         </div>
+      </div>
+      <!-- GÜVENCE SATIRI: ödeme logoları ve değerli metal notu -->
+      <div class="sf-trust">
+        <div class="sf-pay" aria-label="Visa, Mastercard, Troy">
+          <svg class="pay-visa" viewBox="0 0 48 30" aria-hidden="true"><rect width="48" height="30" rx="4" /><text x="24" y="20" text-anchor="middle">VISA</text></svg>
+          <svg class="pay-mc" viewBox="0 0 48 30" aria-hidden="true"><rect width="48" height="30" rx="4" /><circle cx="19.5" cy="15" r="8" fill="#eb001b" /><circle cx="28.5" cy="15" r="8" fill="#f79e1b" fill-opacity=".9" /></svg>
+          <svg class="pay-troy" viewBox="0 0 48 30" aria-hidden="true"><rect width="48" height="30" rx="4" /><text x="24" y="20" text-anchor="middle">troy</text></svg>
+        </div>
+        <p class="sf-quality" data-en="925 sterling silver · Plating details on every product page · Free KİBELE gift box" data-tr="925 ayar gümüş · Kaplama bilgisi her ürün sayfasında · Ücretsiz KİBELE hediye kutusu">925 sterling silver · Plating details on every product page · Free KİBELE gift box</p>
       </div>
       <!-- DİL SATIRI: Tüm diller için dünya simgesi üst menüde, TR / EN'in solunda. -->
       <div class="footer-region">
@@ -626,16 +631,10 @@
             <button onclick="setLanguage('tr')">Türkçe</button>
           </div>
         </div>
-        <span class="footer-currency">EUR</span>
+        <span class="footer-currency">TRY ₺</span>
       </div>
       <div class="sf-bottom">
-        <p
-          data-en="© 2026 KİBELE. Concept edition. This is an interactive design concept: no orders or payments are processed."
-          data-tr="© 2026 KİBELE. Konsept sürüm. Bu etkileşimli bir tasarım konseptidir: sipariş veya ödeme alınmaz."
-        >
-          © 2026 KİBELE. Concept edition. This is an interactive design concept: no orders or
-          payments are processed.
-        </p>
+        <p data-en="© 2026 KİBELE Jewelry Atelier. All rights reserved." data-tr="© 2026 KİBELE Jewelry Atelier. Tüm hakları saklıdır.">© 2026 KİBELE Jewelry Atelier. All rights reserved.</p>
         <a href="/" class="wordmark" aria-label="KİBELE home">
           KİBELE
           <span>JEWELRY ATELIER</span>

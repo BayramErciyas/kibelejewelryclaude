@@ -24,7 +24,8 @@ for (const [slug, config] of Object.entries(collectionPages)) {
   assert.equal((page.html.match(/<footer[ >]/g) || []).length, 1);
   assert(page.html.includes(`data-default-category="${config.category}"`));
   assert(page.html.includes(`data-default-material="${config.material}"`));
-  assert(page.html.includes(`<title>${config.en} — KİBELE</title>`));
+  // Sunucudaki sayfa başlığı Türkçedir (site dili tr); tarayıcı seçilen dile çevirir.
+  assert(page.html.includes(`<title>${config.tr} — KİBELE</title>`));
   // Yalnızca menüde (nav) bağlantısı olan sayfalarda menü satırı "aria-current" ile işaretlenir.
   if ((pages.home.match(/<nav id="main-nav"[\s\S]*?<\/nav>/)?.[0] || "").includes(`href="/collections/${slug}"`))
     assert(page.html.includes(`href="/collections/${slug}" aria-current="page"`));
