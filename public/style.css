@@ -7112,3 +7112,12 @@ body[data-page-kind="design-your-gift"] h1#page-title {
 /* Yılbaşı kar yağışı: tüm sayfanın üstünde, tıklamayı engellemez */
 .snowfall{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:45}
 @media print{.snowfall{display:none}}
+
+/* HEDİYENİ TASARLA kapak içi (telefon): açık kapak dikeyde 2,3 kat uzatıldığı için yazılar kısa kapağa sığmıyordu.
+   Yazı boyları kutu genişliğine bağlandı; logo, alt satır ve not kapağın ortasında tam görünür. */
+@media (max-width: 760px) {
+  .gd-lid-copy { gap: 2.8cqw; left: 6%; right: 6%; }
+  .gd-lid-logo { font-size: 8cqw; }
+  .gd-lid-logo small { font-size: 2.2cqw; letter-spacing: 0.45em; margin-top: 1.8cqw; }
+  .gd-lid-note { font-size: 3.9cqw; line-height: 1.25; max-width: none; }
+}
