@@ -164,7 +164,7 @@ function showMoreProducts() {
   getElement("#products").children[first]?.querySelector("a")?.focus({ preventScroll: true });
 }
 let filteredCount = 0;
-// HEDİYE NOTU: Ürün sayfasında taş satırı ile ölçü arasında kalp + hediye kutusu satırları (tüm kolyeler ve yüzükler, bkz. giftNote).
+// HEDİYE NOTU: Ürün sayfasında taş satırı ile ölçü arasında kalp + hediye kutusu satırları (tüm ürünlerde, bkz. giftNote).
 // Değer, kalbin yanındaki ilk satırdır [İngilizce, Türkçe]; her kolyenin kendi satırı vardır, yeni kolyede buraya eklenir.
 // İkinci satır her üründe "Ücretsiz hediye kutusu dahildir".
 const GIFT_NOTES = {
@@ -424,6 +424,33 @@ const GIFT_LINES_MEN_RINGS = [
   ["For the one who stands by you, always", "Her zaman yanında duran o kişiye"],
   ["Character in silver, made to last", "Gümüşe işlenmiş, kalıcı bir karakter"],
 ];
+// Küpeler ve bileklikler: kendi satırı yazılmamış her ürüne bu havuzlardan ürün numarasına göre bir satır düşer.
+const GIFT_LINES_EARRINGS = [
+  ["A sparkle that frames her smile", "Gülüşünü çerçeveleyen bir ışıltı"],
+  ["Little lights she will wear close to her heart", "Kalbine yakın taşıyacağı küçük ışıklar"],
+  ["Every glance, a reason to remember you", "Her bakışta seni hatırlatan bir neden"],
+  ["For the one who shines without trying", "Çabasızca parlayan o kişiye"],
+  ["A whisper of elegance, just for her", "Yalnızca ona özel, fısıltı gibi bir zarafet"],
+  ["A gift that dances with every move", "Her hareketiyle dans eden bir hediye"],
+  ["Small in size, endless in meaning", "Boyu küçük, anlamı sonsuz"],
+  ["The finishing touch to her beautiful days", "Güzel günlerine son dokunuş"],
+];
+const GIFT_LINES_BRACELETS = [
+  ["A bond you can wear every day", "Her gün takılabilen bir bağ"],
+  ["Around her wrist, a reminder of you", "Bileğinde seni hatırlatan bir iz"],
+  ["A circle of love that never ends", "Hiç bitmeyen bir sevgi halkası"],
+  ["For the hand that holds yours", "Elini tutan o ele"],
+  ["A gentle shine with every gesture", "Her hareketinde zarif bir parıltı"],
+  ["Elegance that stays with them all day", "Gün boyu yanında kalan bir zarafet"],
+  ["A small gift that holds a big promise", "Büyük bir sözü taşıyan küçük bir hediye"],
+];
+const GIFT_LINES_MEN = [
+  ["A strong gift for a strong character", "Güçlü bir karaktere güçlü bir hediye"],
+  ["Timeless style for the man you value", "Değer verdiğin adama zamansız bir duruş"],
+  ["Something he will wear with pride", "Gururla taşıyacağı bir parça"],
+  ["For the one who stands by you, always", "Her zaman yanında duran o kişiye"],
+  ["Quiet strength, made to last", "Sessiz bir güç, kalıcı bir iz"],
+];
 // HEDİYENİ TASARLA — PRODUCTS_CONFIG: zincir ve kolye uçları buradan yönetilir; her uç tek satır.
 // image: saydam zeminli PNG adresi · top: görselde askının üst ucunun yüksekliği (%) · price: TL (0 = fiyat henüz yok)
 // category: ucun türü (bilgi amaçlı). Zincir görseli değişirse GIFT_CHAIN_PTS yeniden ölçülmelidir.
@@ -549,15 +576,16 @@ const TONE_TITLE_END = / · (Gümüş|Silver|Altın kaplama|Gold plated|Rose kap
 const toneTitleSuffix = (tone) =>
   ({ silver: t(" · Silver", " · Gümüş"), gold: t(" · Gold plated", " · Altın kaplama"), rose: t(" · Rose gold plated", " · Rose kaplama") })[tone];
 // HEDİYE NOTU SATIRI: Ürüne özel satır varsa o, yoksa kolyelerde havuzdan bir satır; diğer ürünlerde not yok.
-const giftNote = (p) =>
-  GIFT_NOTES[p.id] ||
-  (p.category === "Necklaces"
-    ? GIFT_LINES[p.id % GIFT_LINES.length]
-    : p.category === "Rings"
-      ? p.series === "men"
-        ? GIFT_LINES_MEN_RINGS[p.id % GIFT_LINES_MEN_RINGS.length]
-        : GIFT_LINES_RINGS[p.id % GIFT_LINES_RINGS.length]
-      : null);
+const giftNote = (p) => {
+  if (GIFT_NOTES[p.id]) return GIFT_NOTES[p.id];
+  const pick = (pool) => pool[p.id % pool.length];
+  if (p.category === "Rings") return pick(p.series === "men" ? GIFT_LINES_MEN_RINGS : GIFT_LINES_RINGS);
+  if (p.series === "men") return pick(GIFT_LINES_MEN);
+  if (p.category === "Earrings") return pick(GIFT_LINES_EARRINGS);
+  if (p.category === "Bracelets") return pick(GIFT_LINES_BRACELETS);
+  // Kolyeler ve diğer tüm ürünler
+  return pick(GIFT_LINES);
+};
 // #endregion
 // #region 2.2 Bilgi pencereleri ve dil
 // BİLGİ PENCERELERİ VE DİL: Görünen metinler burada düzenlenebilir.
@@ -1068,9 +1096,33 @@ async function placeOrder() {
 // #endregion
 // #region 4. Galeri ve Arayüz (Gallery & UI)
 // #region 4.1 Ürün listesi (kategori, materyal, arama, sıralama)
+// ALTIN TAKILAR YAKINDA: true iken Altın takılar sayfaları (ve altın alt bölümleri) ürün yerine "Yakında" bandı gösterir.
+// Ürünler silinmez; false yapılınca hepsi olduğu gibi geri gelir.
+const GOLD_COMING_SOON = true;
+function renderGoldComingSoon() {
+  const grid = getElement("#products");
+  for (const sel of [".filters", "#result-count", "#load-more", "#search-bar"]) {
+    const el = document.querySelector(sel);
+    if (el) el.style.display = "none";
+  }
+  grid.classList.add("is-coming-soon");
+  grid.innerHTML = /* HTML */ `
+    <div class="coming-soon">
+      <span class="coming-soon-line" aria-hidden="true"></span>
+      <span class="coming-soon-eyebrow">${t("KİBELE GOLD", "KİBELE ALTIN")}</span>
+      <h2 class="coming-soon-title">${t("Gold jewelry", "Altın Takılar")} <em>${t("coming soon", "Yakında")}</em></h2>
+      <p class="coming-soon-text">
+        ${t("Our solid gold collection is being carefully prepared. Very soon, right here.", "Som altın koleksiyonumuz özenle hazırlanıyor. Çok yakında burada.")}
+      </p>
+      <a class="coming-soon-link" href="/collections/silver">${t("Discover silver jewelry", "Gümüş takıları keşfedin")}</a>
+      <span class="coming-soon-line" aria-hidden="true"></span>
+    </div>
+  `;  window.KibeleLocale?.translateTree?.(grid, language);
+}
 // ÜRÜN LİSTESİ: Kategori, materyal, arama ve sıralama.
 function renderProducts() {
   if (!getElement("#products")) return;
+  if (GOLD_COMING_SOON && defaultMaterial === "Gold" && !defaultSeries) return renderGoldComingSoon();
   syncFiltersToUrl();
   let list = products.filter(
     (p) =>

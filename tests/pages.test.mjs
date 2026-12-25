@@ -214,7 +214,9 @@ const gold = await client({
 });
 assert.equal(gold.element("#metal").value, "Gold");
 assert.equal(gold.element("#metal").disabled, true);
-assert(gold.element("#result-count").textContent.startsWith(String(seedProducts.filter((p) => p.material === "Gold").length)));
+// Altın takılar şimdilik "Yakında" bandı gösterir (GOLD_COMING_SOON); bayrak kapanınca ürün sayısı görünür.
+if (gold.run("GOLD_COMING_SOON")) assert(gold.element("#products").innerHTML.includes("coming-soon"));
+else assert(gold.element("#result-count").textContent.startsWith(String(seedProducts.filter((p) => p.material === "Gold").length)));
 const info = await client({ kind: "info", path: "/our-world" });
 assert.equal(info.run("catalogLoaded"), true);
 assert.equal(info.element("root").style["--header-progress"], "0");
