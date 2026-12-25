@@ -3172,7 +3172,7 @@ document.addEventListener("keydown", (e) => e.key === "Escape" && closePicks());
 // #endregion
 // #region 4.9 Hediyeni Tasarla (uç kutusu, KİBELE kutusundaki kolye, fiyat hesabı)
 const giftCharm = (id) => GIFT_CHARMS.find((c) => c.id === id);
-const charmImage = (c) => c.image;
+const charmImage = (c) => c.image + "?v=2"; // gölgesiz kesim sürümü
 const charmName = (c) => t(c.en, c.tr);
 const giftLengthScale = () => PRODUCTS_CONFIG.chain.lengths.find((l) => l.cm === giftLength)?.scale || 1;
 function renderGiftDesigner() {
