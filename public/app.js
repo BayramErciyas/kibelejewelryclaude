@@ -44,6 +44,8 @@ function t(source, turkishFallback) {
 // FİYATLARI GİZLE: true iken vitrinde (kart, ürün sayfası, sepet, sipariş) hiçbir fiyat yazısı görünmez,
 // fiyat filtresi ve fiyat sıralaması da gizlenir. Fiyatlar veritabanında ve panelde aynen durur; göstermek için false yapın.
 const HIDE_PRICES = true;
+// YILBAŞI KARI: true iken vitrin sayfalarında hafif kar yağar (tıklamayı engellemez). Sezon bitince false yapın.
+const NEW_YEAR_SNOW = true;
 const getElement = (s) => document.querySelector(s),
   formatPrice = (n, currency = "EUR") =>
     HIDE_PRICES ? "" : new Intl.NumberFormat(window.KibeleLocale?.languages[language]?.locale || t("en-IE", "tr-TR"), {
@@ -3577,6 +3579,84 @@ function giftLineLabel(g, tr = language === "tr") {
   ].filter(Boolean);
 }
 // #endregion
+// #region 4.10 Yılbaşı kar yağışı (tek canvas, tıklamayı engellemez)
+function initSnowfall() {
+  if (!NEW_YEAR_SNOW || typeof document.createElement !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext?.("2d");
+  if (!ctx) return;
+  canvas.className = "snowfall";
+  canvas.setAttribute("aria-hidden", "true");
+  document.body.appendChild(canvas);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  // Tane görselleri bir kez çizilir: yumuşak beyaz nokta ve küçük kar kristali; açık zeminde görünsün diye hafif gölgeli
+  const sprite = (r, crystal) => {
+    const c = document.createElement("canvas"), s = Math.ceil(r * 2 + 8);
+    c.width = c.height = s * dpr;
+    const g = c.getContext("2d");
+    g.scale(dpr, dpr);
+    g.translate(s / 2, s / 2);
+    g.shadowColor = "rgba(90,110,135,.45)";
+    g.shadowBlur = 3;
+    g.fillStyle = g.strokeStyle = "rgba(255,255,255,.96)";
+    if (crystal) {
+      g.lineWidth = Math.max(1, r / 5);
+      g.lineCap = "round";
+      for (let i = 0; i < 6; i++) {
+        g.rotate(Math.PI / 3);
+        g.beginPath();
+        g.moveTo(0, 0); g.lineTo(0, -r);
+        g.moveTo(0, -r * 0.55); g.lineTo(r * 0.28, -r * 0.78);
+        g.moveTo(0, -r * 0.55); g.lineTo(-r * 0.28, -r * 0.78);
+        g.stroke();
+      }
+    } else {
+      g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+    }
+    return { c, s };
+  };
+  const sprites = [sprite(1.6), sprite(2.4), sprite(3.2), sprite(6, true), sprite(8, true)];
+  let w = 0, h = 0, flakes = [], last = 0, raf = 0;
+  const make = (top) => {
+    const kind = Math.random() < 0.14 ? 3 + (Math.random() < 0.4 ? 1 : 0) : Math.floor(Math.random() * 3);
+    return { x: Math.random() * w, y: top ? -20 : Math.random() * h, k: kind, v: 18 + Math.random() * 30 + kind * 4,
+      a: Math.random() * Math.PI * 2, sw: 10 + Math.random() * 22, rot: Math.random() * 6, o: 0.55 + Math.random() * 0.45 };
+  };
+  const resize = () => {
+    w = window.innerWidth; h = window.innerHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    const want = Math.round(Math.min(110, (w * h) / 14000));
+    while (flakes.length < want) flakes.push(make(false));
+    flakes.length = want;
+  };
+  const frame = (now) => {
+    const dt = Math.min(0.05, (now - (last || now)) / 1000);
+    last = now;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    for (const f of flakes) {
+      f.y += f.v * dt; f.a += dt * 0.8; f.rot += dt * 0.6;
+      const x = f.x + Math.sin(f.a) * f.sw;
+      if (f.y > h + 20) Object.assign(f, make(true));
+      const sp = sprites[f.k];
+      ctx.globalAlpha = f.o;
+      if (f.k >= 3) {
+        ctx.save(); ctx.translate(x, f.y); ctx.rotate(f.rot);
+        ctx.drawImage(sp.c, -sp.s / 2, -sp.s / 2, sp.s, sp.s); ctx.restore();
+      } else ctx.drawImage(sp.c, x - sp.s / 2, f.y - sp.s / 2, sp.s, sp.s);
+    }
+    raf = requestAnimationFrame(frame);
+  };
+  resize();
+  window.addEventListener("resize", resize);
+  document.addEventListener("visibilitychange", () => {
+    cancelAnimationFrame(raf);
+    last = 0;
+    if (!document.hidden) raf = requestAnimationFrame(frame);
+  });
+  raf = requestAnimationFrame(frame);
+}
+// #endregion
 // #endregion
 // #region 5. Başlatıcılar (Init): sayfa açılınca çalışan ilk adımlar; her zaman dosyanın en sonunda kalır
 initializePageFilters();
@@ -3584,4 +3664,5 @@ renderPageExtras();
 initReveal();
 startFeatureSlides();
 initCookieConsent();
+initSnowfall();
 // #endregion

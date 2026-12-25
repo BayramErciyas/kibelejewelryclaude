@@ -7108,3 +7108,7 @@ body[data-page-kind="design-your-gift"] h1#page-title {
 @media (max-width: 760px) {
   body[data-page-kind="design-your-gift"] h1#page-title { line-height: 1.2; }
 }
+
+/* Yılbaşı kar yağışı: tüm sayfanın üstünde, tıklamayı engellemez */
+.snowfall{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:45}
+@media print{.snowfall{display:none}}
