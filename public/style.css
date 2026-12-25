@@ -7078,3 +7078,18 @@ body[data-page-kind="design-your-gift"] h1{font-family:"Cormorant Garamond",Geor
     aspect-ratio: 4 / 5;
   }
 }
+
+/* HEDİYENİ TASARLA kutu logosu: ana sayfadaki KİBELE yazısıyla aynı yazı tipi (Georgia, normal kalınlık,
+   harf aralığı ≈ 0.1em; alt satır Arial). Altın parıltı ve gölge aynen kalır. */
+.gd-logo,
+.gd-lid-logo {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+}
+.gd-logo { letter-spacing: 0.1em; padding-left: 0.1em; }
+.gd-lid-logo { letter-spacing: 0.1em; padding-left: 0.1em; }
+.gd-logo small,
+.gd-lid-logo small {
+  font-family: Arial, sans-serif;
+  font-weight: 400;
+}
