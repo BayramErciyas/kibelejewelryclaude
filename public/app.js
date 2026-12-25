@@ -476,6 +476,7 @@ const PRODUCTS_CONFIG = {
     { id: 1334, image: "/assets/gift-charm-1334.png", category: "turquoise", price: 0, top: 7, en: "Engraved turquoise drop pendant · Silver", tr: "Desenli damla turkuaz kolye ucu · Gümüş" },
     { id: 1340, image: "/assets/gift-charm-1340.png", category: "turquoise", price: 0, top: 7, en: "Braided-frame oval turquoise pendant · Silver", tr: "Örgü çerçeveli oval turkuaz kolye ucu · Gümüş" },
     { id: 1345, image: "/assets/gift-charm-1345.png", category: "turquoise", price: 0, top: 7, en: "Long oval turquoise pendant · Silver", tr: "Uzun oval turkuaz kolye ucu · Gümüş" },
+    { id: 1346, image: "/assets/gift-charm-1346.png", category: "turquoise", price: 0, top: 7, en: "Pyrite-veined oval turquoise pendant · Silver", tr: "Pirit damarlı oval turkuaz kolye ucu · Gümüş" },
   ],
 };
 const GIFT_CHARMS = PRODUCTS_CONFIG.charms;
@@ -3172,7 +3173,7 @@ document.addEventListener("keydown", (e) => e.key === "Escape" && closePicks());
 // #endregion
 // #region 4.9 Hediyeni Tasarla (uç kutusu, KİBELE kutusundaki kolye, fiyat hesabı)
 const giftCharm = (id) => GIFT_CHARMS.find((c) => c.id === id);
-const charmImage = (c) => c.image + "?v=2"; // gölgesiz kesim sürümü
+const charmImage = (c) => c.image + "?v=3"; // gölgesiz kesim sürümü
 const charmName = (c) => t(c.en, c.tr);
 const giftLengthScale = () => PRODUCTS_CONFIG.chain.lengths.find((l) => l.cm === giftLength)?.scale || 1;
 function renderGiftDesigner() {
