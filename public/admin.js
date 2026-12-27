@@ -563,6 +563,7 @@ function renderOrders() {
                         .map(([v, label]) => `<option value="${v}" ${v === o.status ? "selected" : ""}>${label}</option>`)
                         .join("")}
                     </select>`}
+                ${o.paymentRef ? `<small class="paid-card" title="${escapeHtml(o.paymentRef)}">Kartla ödendi · iyzico</small>` : ""}
               </td>
             </tr>
           `,

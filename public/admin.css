@@ -1150,3 +1150,4 @@ dialog > div {
 /* Ödemesi alınmamış sipariş: satış sayılmaz, satır soluk ve sol kenarı amber çizgili */
 .order-unpaid td { background: #fffaf0; }
 .order-unpaid td:first-child { box-shadow: inset 3px 0 0 #d9a441; }
+.paid-card{display:block;margin-top:6px;color:#2f7a4a;font-weight:600}

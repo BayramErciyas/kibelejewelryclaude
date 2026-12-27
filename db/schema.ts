@@ -97,6 +97,7 @@ export const orders = sqliteTable("orders", {
   currency: text("currency").notNull().default("TRY"),
   totalCents: integer("total_cents").notNull().default(0),
   totalTryCents: integer("total_try_cents").notNull().default(0),
+  paymentRef: text("payment_ref").notNull().default(""), // iyzico:<paymentId> (kartla ödendiyse)
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });

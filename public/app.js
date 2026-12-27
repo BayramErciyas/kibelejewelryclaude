@@ -971,8 +971,9 @@ function showFavorites() {
 // #endregion
 // #region 3.4 Sipariş (teslimat formu ve sipariş gönderme)
 // TESLİMAT ÖNİZLEMESİ: Gerçek ödeme veya sipariş oluşturmaz.
-// SİPARİŞ: Oturum açmış üye teslimat bilgilerini girer; sipariş sunucuda oluşturulur ve stoktan düşülür.
-// Online ödeme yoktur; mağaza ödeme ve teslimat için müşteriyle iletişime geçer (lib/order-service.js).
+// SİPARİŞ: Oturum açmış üye teslimat bilgilerini girer; sipariş sunucuda "Ödeme bekliyor" olarak oluşturulur.
+// KARTLA ÖDEME: iyzico açıksa müşteri iyzico'nun güvenli sayfasına gider; dönüşte handlePaymentReturn sonucu gösterir.
+// iyzico kapalıysa mağaza ödeme ve teslimat için müşteriyle iletişime geçer (lib/order-service.js, lib/iyzico.js).
 const isMember = () => /(?:^|;\s*)kibele_member=1/.test(document.cookie || "");
 function checkout() {
   if (!cart.length) return openCart();
@@ -1029,7 +1030,7 @@ function checkout() {
           <span>${t("Total", "Toplam")}</span>
           <span>${formatPrice(total(), currency)}</span>
         </div>
-        <p class="small">${t("Free delivery on orders over 5,000 TL. We will contact you to arrange payment and delivery.", "5000 TL üzeri siparişlerde teslimat ücretsiz. Ödeme ve teslimat için sizinle iletişime geçeceğiz.")}</p>
+        <p class="small" id="pay-note">${t("Free delivery on orders over 5,000 TL. We will contact you to arrange payment and delivery.", "5000 TL üzeri siparişlerde teslimat ücretsiz. Ödeme ve teslimat için sizinle iletişime geçeceğiz.")}</p>
         <!-- YASAL ONAY: Ön bilgilendirme ve mesafeli satış onayı zorunlu; KVKK metni bilgi amaçlıdır (rıza değildir). -->
         <label class="checkout-consent">
           <input type="checkbox" name="agreeContracts" required />
@@ -1043,11 +1044,26 @@ function checkout() {
           'Kişisel verileriniz <a href="/kvkk" target="_blank">KVKK Aydınlatma Metni</a> kapsamında işlenir.',
         )}</p>
         <p id="order-error" class="login-error" role="alert" hidden></p>
-        <button class="button dark" type="submit">${t("Place order", "Siparişi tamamla")}</button>
+        <button class="button dark" type="submit" id="pay-button">${t("Place order", "Siparişi tamamla")}</button>
         <button type="button" class="link-button" onclick="closeModal()">${t("Back to bag", "Sepete dön")}</button>
       </form>
     `,
   );
+  // Kartla ödeme açıksa açıklama ve buton ona göre değişir.
+  fetch("/api/orders/payment", { credentials: "same-origin", cache: "no-store" })
+    .then((res) => (res.ok ? res.json() : {}))
+    .then((mode) => {
+      if (!mode.online) return;
+      const note = getElement("#pay-note"),
+        button = getElement("#pay-button");
+      if (note)
+        note.textContent = t(
+          "Free delivery on orders over 5,000 TL. You will pay securely by card on the iyzico payment page; the amount is charged in Turkish lira.",
+          "5000 TL üzeri siparişlerde teslimat ücretsiz. Ödemeyi iyzico güvenli ödeme sayfasında kartla yapacaksınız; tutar Türk lirası olarak çekilir.",
+        );
+      if (button) button.textContent = t("Continue to secure payment", "Güvenli ödemeye geç");
+    })
+    .catch(() => {});
 }
 async function placeOrder() {
   const form = getElement("#delivery-form");
@@ -1075,6 +1091,7 @@ async function placeOrder() {
         ),
         customer: data,
         currency: cartCurrency(),
+        language,
       }),
     });
     const result = await res.json().catch(() => ({}));
@@ -1082,6 +1099,14 @@ async function placeOrder() {
       const err = new Error(result.error || "");
       err.status = res.status;
       throw err;
+    }
+    // KARTLA ÖDEME: Sepet ödeme başarılı olana kadar silinmez; dönüşte satın alma olayı için sepet saklanır.
+    if (result.paymentPageUrl) {
+      try {
+        sessionStorage.setItem("kibele-pay", JSON.stringify({ id: result.id, totalTry: result.totalTry, items: ordered }));
+      } catch {}
+      window.location.href = result.paymentPageUrl;
+      return;
     }
     // Ödeme alınmadığı için satın alma (purchase) değil, sipariş talebi olarak ölçülür.
     const purchase = ecommerceParams(ordered);
@@ -1115,6 +1140,72 @@ async function placeOrder() {
     // Stok değiştiyse sepet güncel stoka göre düzeltilir.
     if (err.status === 409) refreshCatalog();
   }
+}
+// iyzico DÖNÜŞÜ (/cart?payment=ok|fail&order=N): Sipariş durumu sunucudan doğrulanır; ödendiyse sepet boşalır.
+async function handlePaymentReturn() {
+  const params = new URLSearchParams(window.location?.search || "");
+  const state = params.get("payment"),
+    id = Number(params.get("order"));
+  if (!state || !id) return;
+  history.replaceState(history.state, "", location.pathname + location.hash);
+  let pending = null;
+  try {
+    pending = JSON.parse(sessionStorage.getItem("kibele-pay"));
+  } catch {}
+  let order = null;
+  try {
+    const res = await fetch("/api/orders/mine", { credentials: "same-origin", cache: "no-store" });
+    if (res.ok) order = ((await res.json()).orders || []).find((o) => o.id === id) || null;
+  } catch {}
+  const paid = state === "ok" && order && (order.status === "confirmed" || order.status === "shipped");
+  if (paid) {
+    if (pending?.id === id) {
+      const purchase = ecommerceParams(pending.items || []);
+      trackEvent("purchase", { ...purchase, transaction_id: String(id), value: Number(pending.totalTry) || purchase.value });
+    }
+    try {
+      sessionStorage.removeItem("kibele-pay");
+    } catch {}
+    cart = [];
+    saveVisitorState();
+    refreshCatalog();
+    if (pageKind === "cart") renderCartPage();
+    openModal(
+      t("PAYMENT", "ÖDEME"),
+      /* HTML */ `
+        <h2 class="cart-title">${t("Thank you, your payment was successful.", "Teşekkürler, ödemeniz alındı.")}</h2>
+        <p>${t("Order number", "Sipariş numarası")}: <strong>#${id}</strong>${order.totalTry > 0 ? " · " + formatPrice(order.totalTry, "TRY") : ""}</p>
+        <div class="notice">${t("We are preparing your order. You can follow it on the order tracking page.", "Siparişinizi hazırlıyoruz. Sipariş takibi sayfasından izleyebilirsiniz.")}</div>
+        <a class="button dark" href="/order-tracking">${t("Track my order", "Siparişimi takip et")}</a>
+        <a class="button" href="/collections/all">${t("Continue shopping", "Alışverişe Devam Et")}</a>
+      `,
+    );
+    return;
+  }
+  // Ödeme alındı ama stok o arada tükendiyse (ya da sipariş okunamadıysa) müşteriye ulaşılacağı söylenir.
+  const charged = state === "ok" && (!order || order.paymentRef);
+  openModal(
+    t("PAYMENT", "ÖDEME"),
+    charged && !order
+      ? /* HTML */ `
+        <h2 class="cart-title">${t("Order", "Sipariş")} #${id}</h2>
+        <p>${t("You can see the payment status of your order on the order tracking page.", "Siparişinizin ödeme durumunu sipariş takibi sayfasında görebilirsiniz.")}</p>
+        <a class="button dark" href="/order-tracking">${t("Track my order", "Siparişimi takip et")}</a>
+      `
+      : charged
+      ? /* HTML */ `
+        <h2 class="cart-title">${t("Your payment was received.", "Ödemeniz alındı.")}</h2>
+        <p>${t("Order number", "Sipariş numarası")}: <strong>#${id}</strong></p>
+        <div class="notice">${t("One of the items has just sold out. We will contact you shortly about your order.", "Ürünlerden biri az önce tükendi. Siparişiniz için en kısa sürede sizinle iletişime geçeceğiz.")}</div>
+        <a class="button dark" href="/contact">${t("Contact", "İletişim")}</a>
+      `
+      : /* HTML */ `
+        <h2 class="cart-title">${t("Payment was not completed", "Ödeme tamamlanmadı")}</h2>
+        <p>${t("No money was taken from your card. Your bag is still saved; you can try again.", "Kartınızdan para çekilmedi. Sepetiniz duruyor; tekrar deneyebilirsiniz.")}</p>
+        <button class="button dark" onclick="checkout()">${t("Try again", "Tekrar dene")}</button>
+        <button type="button" class="link-button" onclick="closeModal()">${t("Back to bag", "Sepete dön")}</button>
+      `,
+  );
 }
 // #endregion
 // #endregion
@@ -3666,4 +3757,5 @@ initReveal();
 startFeatureSlides();
 initCookieConsent();
 initSnowfall();
+handlePaymentReturn();
 // #endregion

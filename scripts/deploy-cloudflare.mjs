@@ -20,6 +20,9 @@ const PRODUCTION = {
   //   GA_MEASUREMENT_ID=G-XXXX CLARITY_PROJECT_ID=abcd node scripts/deploy-cloudflare.mjs
   gaMeasurementId: process.env.GA_MEASUREMENT_ID ?? "G-QP95ELFQZP",
   clarityProjectId: process.env.CLARITY_PROJECT_ID ?? "zw6afju44w",
+  // KARTLA ÖDEME (lib/iyzico.js): "sandbox" = iyzico deneme ortamı, yalnızca yönetici hesaplarında açılır;
+  // "live" = gerçek ödeme, tüm müşterilerde. Anahtarlar gizli değişkendir: npx wrangler secret put IYZICO_API_KEY / IYZICO_SECRET_KEY
+  iyzicoMode: process.env.IYZICO_MODE ?? "sandbox",
   domains: process.env.NO_DOMAIN ? [] : (process.env.DOMAINS || "kibelejewelry.com,www.kibelejewelry.com").split(","),
 };
 
@@ -60,12 +63,13 @@ config.vars = {
   ...config.vars,
   GA_MEASUREMENT_ID: PRODUCTION.gaMeasurementId,
   CLARITY_PROJECT_ID: PRODUCTION.clarityProjectId,
+  IYZICO_MODE: PRODUCTION.iyzicoMode,
 };
 config.keep_vars = true; // panelden eklenmiş başka değişkenler silinmesin
 config.workers_dev = true;
 config.routes = PRODUCTION.domains.map((pattern) => ({ pattern, custom_domain: true }));
 fs.writeFileSync(configPath, JSON.stringify(config));
-console.log(`Ayarlar yazıldı: worker=${config.name}, d1=${PRODUCTION.d1Name}, r2=${PRODUCTION.r2Bucket || "(yok)"}, ga=${PRODUCTION.gaMeasurementId || "(yok)"}, clarity=${PRODUCTION.clarityProjectId || "(yok)"}`);
+console.log(`Ayarlar yazıldı: worker=${config.name}, d1=${PRODUCTION.d1Name}, r2=${PRODUCTION.r2Bucket || "(yok)"}, ga=${PRODUCTION.gaMeasurementId || "(yok)"}, clarity=${PRODUCTION.clarityProjectId || "(yok)"}, iyzico=${PRODUCTION.iyzicoMode}`);
 
 run(process.execPath, [wranglerBin, "d1", "migrations", "apply", "DB", "--remote", "--config", configPath]);
 run(process.execPath, [wranglerBin, "deploy", "--config", configPath]);
