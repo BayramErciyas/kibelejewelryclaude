@@ -1147,3 +1147,6 @@ dialog > div {
   gap: 12px;
   margin-top: 20px;
 }
+/* Ödemesi alınmamış sipariş: satış sayılmaz, satır soluk ve sol kenarı amber çizgili */
+.order-unpaid td { background: #fffaf0; }
+.order-unpaid td:first-child { box-shadow: inset 3px 0 0 #d9a441; }

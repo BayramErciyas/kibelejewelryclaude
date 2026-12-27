@@ -1083,10 +1083,11 @@ async function placeOrder() {
       err.status = res.status;
       throw err;
     }
+    // Ödeme alınmadığı için satın alma (purchase) değil, sipariş talebi olarak ölçülür.
     const purchase = ecommerceParams(ordered);
-    trackEvent("purchase", {
+    trackEvent("generate_lead", {
       ...purchase,
-      transaction_id: String(result.id),
+      lead_id: String(result.id),
       value: result.currency === "TRY" && Number(result.total) > 0 ? Number(result.total) : purchase.value,
     });
     cart = [];
@@ -2519,8 +2520,8 @@ async function renderOrderTracking() {
   orderTrackingLoaded = true;
   box.innerHTML = `<p class="utility-empty">${t("Loading…", "Yükleniyor…")}</p>`;
   const STATUS = {
-    new: ["Received", "Alındı"],
-    confirmed: ["Confirmed · being prepared", "Onaylandı · hazırlanıyor"],
+    new: ["Awaiting payment", "Ödeme bekleniyor"],
+    confirmed: ["Paid · being prepared", "Ödendi · hazırlanıyor"],
     shipped: ["Shipped", "Kargoya verildi"],
     cancelled: ["Cancelled", "İptal edildi"],
   };

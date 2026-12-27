@@ -506,9 +506,11 @@ async function quickSave(id, button) {
     stateError(e);
   }
 }
-// 7. SİPARİŞLER VE SATIŞ KAYDI (lib/order-service.js): Her satış stoktan düşer, iptal stoku geri ekler.
+// 7. SİPARİŞLER VE SATIŞ KAYDI (lib/order-service.js): Siteden gelen sipariş "Ödeme bekliyor" olarak düşer ve satış sayılmaz.
+// "Ödendi · Onaylandı" ya da "Kargoda" seçilince stoktan düşer ve satışa girer; iptal stoku geri ekler.
 let orders = [];
-const ORDER_STATUS = { new: "Yeni", confirmed: "Onaylandı", shipped: "Kargoda", cancelled: "İptal" };
+const ORDER_STATUS = { new: "Ödeme bekliyor", confirmed: "Ödendi · Onaylandı", shipped: "Kargoda", cancelled: "İptal" };
+const PAID_STATUS = ["confirmed", "shipped"];
 const dateTime = (iso) =>
   new Date(iso).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 async function loadOrders() {
@@ -520,10 +522,11 @@ async function loadOrders() {
   }
 }
 function renderOrders() {
-  const live = orders.filter((o) => o.status !== "cancelled");
+  // Satış = ödemesi alınmış siparişler ve site dışı satışlar; ödeme bekleyenler toplamlara girmez.
+  const live = orders.filter((o) => PAID_STATUS.includes(o.status));
   const fresh = orders.filter((o) => o.status === "new" && o.channel === "web").length;
   getElement("#stat-new-orders").textContent = fresh;
-  getElement("#stat-open-orders").textContent = live.filter((o) => o.channel === "web" && o.status !== "shipped").length;
+  getElement("#stat-open-orders").textContent = orders.filter((o) => o.channel === "web" && o.status === "confirmed").length;
   getElement("#stat-sold").textContent = live.reduce((a, o) => a + o.items.reduce((b, i) => b + i.qty, 0), 0);
   getElement("#stat-revenue").textContent = money(live.reduce((a, o) => a + o.totalTry, 0), "TRY");
   const badge = getElement("#new-order-count");
@@ -533,7 +536,7 @@ function renderOrders() {
     ? orders
         .map(
           (o) => /* HTML */ `
-            <tr class="${o.status === "cancelled" ? "order-cancelled" : ""}">
+            <tr class="${o.status === "cancelled" ? "order-cancelled" : o.status === "new" ? "order-unpaid" : ""}">
               <td>#${o.id}</td>
               <td>${dateTime(o.createdAt)}</td>
               <td class="order-customer">
@@ -569,7 +572,14 @@ function renderOrders() {
 }
 async function setOrderStatus(id, select) {
   const order = orders.find((o) => o.id === id);
-  if (select.value === "cancelled" && !window.confirm(`#${id} iptal edilsin mi? Ürünleri stoğa geri eklenir ve bu işlem geri alınamaz.`)) {
+  const toPaid = PAID_STATUS.includes(select.value) && !PAID_STATUS.includes(order.status);
+  const question =
+    select.value === "cancelled"
+      ? `#${id} iptal edilsin mi? ${PAID_STATUS.includes(order.status) ? "Ürünleri stoğa geri eklenir ve " : ""}bu işlem geri alınamaz.`
+      : toPaid
+        ? `#${id} için ödeme alındı mı? Sipariş satışa geçer ve ürünler stoktan düşülür.`
+        : "";
+  if (question && !window.confirm(question)) {
     select.value = order.status;
     return;
   }
@@ -583,7 +593,7 @@ async function setOrderStatus(id, select) {
       })
     ).orders;
     renderOrders();
-    if (select.value === "cancelled") await loadCatalog();
+    await loadCatalog(); // stok değişmiş olabilir
     notify(`#${id}: ${ORDER_STATUS[select.value]}`);
   } catch (e) {
     select.value = order.status;
