@@ -1910,10 +1910,11 @@ function renderProductPage() {
   const wanted = new URLSearchParams(location.search).get("renk");
   const toneButton = wanted && box.querySelector(`.pdp-tones button[data-tone="${CSS.escape(wanted)}"]`);
   if (toneButton && !toneButton.classList.contains("active")) selectTone(toneButton);
+  initStoneLight(box);
 }
 // Büyük fotoğrafa gelince yakınlaştırır; büyütme imlecin bulunduğu noktayı izler.
 function zoomProduct(event, box) {
-  if (event.target.closest(".pdp-fav")) return box.classList.remove("zoom");
+  if (event.target.closest(".pdp-fav, .stone-lamp")) return box.classList.remove("zoom");
   const r = box.getBoundingClientRect();
   const img = box.querySelector("#detail-main-image");
   img.style.transformOrigin = `${((event.clientX - r.left) / r.width) * 100}% ${((event.clientY - r.top) / r.height) * 100}%`;
@@ -3747,6 +3748,146 @@ function initSnowfall() {
     if (!document.hidden) raf = requestAnimationFrame(frame);
   });
   raf = requestAnimationFrame(frame);
+}
+// #endregion
+// #region 4.11 Zultanit ışığı (fener açılınca taş yeşilden pembe-mora döner)
+// Yalnızca aşağıdaki fotoğraflarda açılır. Her fotoğrafın yalnızca taşı boyanmış kopyası stone-light/<ad>-pink.jpg'dir
+// (zincir, metal ve zemin aynıdır); fener açılınca bu kopya 1,2 sn'de belirir. Değerler: taşın merkezi x, y ve
+// genişlik, yükseklik (fotoğrafın yüzdesi). Yeni fotoğraf eklemek için kopyayı üretip buraya bir satır eklenir.
+const STONE_LIGHT = {
+  "zultanite-cushion-necklace-line": [49.7, 73.5, 12.0, 9.1],
+  "zultanite-emerald-necklace-line": [49.8, 69.8, 14.4, 16.4],
+  "zultanite-pear-necklace-silver-v2-line": [50.0, 73.8, 8.0, 8.6],
+  "zultanite-oval-necklace-line": [50.1, 72.3, 6.8, 6.1],
+  "zultanite-long-pear-necklace-silver-fit": [50.0, 63.7, 11.2, 24.5],
+  "zultanite-cushion-drop-necklace-silver-fit": [50.0, 73.1, 11.9, 9.3],
+  "zultanite-rectangular-solitaire-necklace-silver-fit": [50.1, 70.1, 13.5, 15.2],
+  "zultanite-checkerboard-cushion-necklace-silver-fit": [50.1, 71.1, 17.6, 13.9],
+  "zultanite-oval-solitaire-necklace-silver-fit": [50.0, 70.5, 12.7, 13.6],
+  "zultanite-pear-solitaire-necklace-silver-fit": [50.1, 70.9, 12.3, 13.7],
+  "zultanite-shield-solitaire-necklace-silver-fit": [50.1, 70.5, 12.3, 10.3],
+  "zultanite-heart-solitaire-necklace-silver-fit": [50.1, 70.7, 13.0, 10.2],
+};
+// Lüks minyatür spot: şampanya altını gövde, kristal mercek ve kristal damlalar (SVG, aşağıya bakar).
+const STONE_LAMP_SVG = /* SVG */ `
+  <svg class="stone-lamp-svg" viewBox="0 0 120 132" aria-hidden="true">
+    <defs>
+      <linearGradient id="slGold" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stop-color="#7d6440"/><stop offset=".16" stop-color="#d8bf8e"/><stop offset=".34" stop-color="#fff5de"/>
+        <stop offset=".5" stop-color="#e6cfa0"/><stop offset=".72" stop-color="#b3965f"/><stop offset="1" stop-color="#6a5333"/>
+      </linearGradient>
+      <linearGradient id="slGoldV" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="#fff4da"/><stop offset=".55" stop-color="#d2b685"/><stop offset="1" stop-color="#7a6240"/>
+      </linearGradient>
+      <radialGradient id="slLens" cx=".45" cy=".3" r=".75">
+        <stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#eef3fb"/><stop offset=".8" stop-color="#c4cfe2"/><stop offset="1" stop-color="#95a3bd"/>
+      </radialGradient>
+      <radialGradient id="slLensOn" cx=".5" cy=".5" r=".6">
+        <stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fff6dc"/><stop offset="1" stop-color="#ffe2a2"/>
+      </radialGradient>
+      <linearGradient id="slCrystal" x1="0" x2="1" y1="0" y2="1">
+        <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#e6eefa"/><stop offset="1" stop-color="#a9b7cf"/>
+      </linearGradient>
+    </defs>
+    <!-- tavan rayı ve döner bağlantı -->
+    <rect x="26" y="2" width="68" height="6" rx="3" fill="url(#slGold)" stroke="#6a5333" stroke-width=".5"/>
+    <rect x="57" y="7" width="6" height="13" fill="url(#slGold)"/>
+    <circle cx="60" cy="23" r="6.5" fill="url(#slGoldV)" stroke="#6a5333" stroke-width=".6"/>
+    <circle cx="60" cy="23" r="2.2" fill="#fff8e6"/>
+    <path d="M52 27 Q60 33 68 27 L66 32 Q60 35 54 32 Z" fill="url(#slGold)"/>
+    <!-- kubbe gövde -->
+    <path d="M60 31 C44 31 36 44 34 70 Q60 78 86 70 C84 44 76 31 60 31 Z" fill="url(#slGold)" stroke="#6a5333" stroke-width=".6"/>
+    <path d="M47 40 C51 35 56 34 60 34" fill="none" stroke="#fffaf0" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+    <path d="M40 56 Q60 61 80 56" fill="none" stroke="#fff3d6" stroke-width=".9" opacity=".8"/>
+    <path d="M38 61 Q60 66.5 82 61" fill="none" stroke="#7d6440" stroke-width=".7" opacity=".7"/>
+    <!-- fasetli kristal dizisi -->
+    <g fill="url(#slCrystal)" stroke="#8793ab" stroke-width=".35">
+      <path d="M38.5 65 l2.6 -3.4 2.6 3.4 -2.6 3.4z"/><path d="M46 67.2 l2.6 -3.4 2.6 3.4 -2.6 3.4z"/>
+      <path d="M53.6 68.4 l2.6 -3.4 2.6 3.4 -2.6 3.4z"/><path d="M61.2 68.4 l2.6 -3.4 2.6 3.4 -2.6 3.4z"/>
+      <path d="M68.8 67.2 l2.6 -3.4 2.6 3.4 -2.6 3.4z"/><path d="M76.4 65 l2.6 -3.4 2.6 3.4 -2.6 3.4z"/>
+    </g>
+    <!-- kenar halkası ve kristal mercek -->
+    <ellipse cx="60" cy="74" rx="28" ry="7" fill="url(#slGoldV)" stroke="#6a5333" stroke-width=".6"/>
+    <ellipse class="stone-lamp-lens" cx="60" cy="75" rx="22" ry="4.8" fill="url(#slLens)"/>
+    <ellipse class="stone-lamp-lens-on" cx="60" cy="75" rx="22" ry="4.8" fill="url(#slLensOn)"/>
+    <path d="M45 75 L52 72.6 L60 72 L68 72.6 L75 75 L68 77.4 L60 78 L52 77.4 Z" fill="none" stroke="#ffffff" stroke-width=".6" opacity=".7"/>
+    <!-- kristal damla -->
+    <path d="M60 80 l3.2 6 -3.2 8.5 -3.2 -8.5z" fill="url(#slCrystal)" stroke="#8793ab" stroke-width=".4"/>
+    <!-- ışıltılar -->
+    <g class="stone-lamp-sparkles" fill="#ffffff">
+      <path d="M41 61 l.8 2.4 2.4 .8 -2.4 .8 -.8 2.4 -.8 -2.4 -2.4 -.8 2.4 -.8z"/>
+      <path d="M72 64 l.7 2 2 .7 -2 .7 -.7 2 -.7 -2 -2 -.7 2 -.7z"/>
+      <path d="M60 83 l.7 2 2 .7 -2 .7 -.7 2 -.7 -2 -2 -.7 2 -.7z"/>
+    </g>
+  </svg>`;
+const stoneLightKey = (src) => (String(src || "").match(/(?:^|\/)assets\/m\/([\w-]+)\.jpg(?:$|\?)/) || [])[1] || "";
+function initStoneLight(box) {
+  const main = box?.querySelector(".pdp-main"),
+    img = main?.querySelector("#detail-main-image");
+  if (!img || main.querySelector(".stone-lamp")) return;
+  const key = () => stoneLightKey(img.getAttribute("src"));
+  // Ürünün fotoğraflarından biri listede değilse fener hiç eklenmez.
+  const thumbs = [...box.querySelectorAll(".pdp-thumbs img")].map((x) => sizedImage(x.getAttribute("src"), "m"));
+  if (![img.getAttribute("src"), ...thumbs].some((src) => STONE_LIGHT[stoneLightKey(src)])) return;
+  img.insertAdjacentHTML("afterend", `<img class="stone-light-img" alt="" aria-hidden="true" />`);
+  main.insertAdjacentHTML(
+    "beforeend",
+    /* HTML */ `
+      <div class="stone-light-beam" aria-hidden="true"></div>
+      <div class="stone-light-glow" aria-hidden="true"></div>
+      <div class="stone-lamp">
+        <button type="button" class="stone-lamp-button" aria-pressed="false" onclick="toggleStoneLight(this)"
+          aria-label="${t("Turn on the light, discover the magic of colour", "Işığı Aç, Rengin Büyüsünü Keşfet")}">${STONE_LAMP_SVG}</button>
+        <span class="stone-lamp-caption">${t("Turn on the light, discover the magic of colour", "Işığı Aç, Rengin Büyüsünü Keşfet")}</span>
+      </div>
+    `,
+  );
+  const layer = main.querySelector(".stone-light-img");
+  // Fotoğraf değişince (küçük resim, renk seçimi) boyalı kopya ve huzme konumu güncellenir; yakınlaştırma eşlenir.
+  const sync = () => {
+    const data = STONE_LIGHT[key()];
+    main.classList.toggle("has-stone-light", Boolean(data));
+    if (!data) {
+      main.classList.remove("stone-lit");
+      main.querySelector(".stone-lamp-button").setAttribute("aria-pressed", "false");
+      return;
+    }
+    const pink = `/stone-light/${key()}-pink.jpg`;
+    if (layer.getAttribute("src") !== pink) layer.src = pink;
+    layer.style.transformOrigin = img.style.transformOrigin;
+    layer.classList.toggle("tone-fade", img.classList.contains("tone-fade"));
+    placeStoneBeam(main, img, data);
+  };
+  new MutationObserver(sync).observe(img, { attributes: true, attributeFilter: ["src", "style", "class"] });
+  img.addEventListener("load", sync);
+  window.addEventListener("resize", sync, { passive: true });
+  sync();
+}
+// Taşın fotoğraftaki yerini kutudaki piksele çevirir (object-fit: cover ya da contain) ve huzmeyi oraya yöneltir.
+function placeStoneBeam(main, img, [x, y, w, h]) {
+  const bw = main.clientWidth,
+    bh = main.clientHeight,
+    nw = img.naturalWidth || 1122,
+    nh = img.naturalHeight || 1402;
+  const fit = getComputedStyle(img).objectFit === "contain" ? Math.min : Math.max;
+  const scale = fit(img.clientWidth / nw, img.clientHeight / nh);
+  const ox = img.offsetLeft + (img.clientWidth - nw * scale) / 2,
+    oy = img.offsetTop + (img.clientHeight - nh * scale) / 2;
+  const cx = ox + (x / 100) * nw * scale,
+    cy = oy + (y / 100) * nh * scale,
+    r = (Math.max(w * nw, h * nh) / 200) * scale;
+  main.style.setProperty("--stone-x", cx + "px");
+  main.style.setProperty("--stone-y", cy + "px");
+  main.style.setProperty("--stone-r", Math.max(14, r) + "px");
+  main.style.setProperty("--stone-bw", bw + "px");
+  main.style.setProperty("--stone-bh", bh + "px");
+}
+function toggleStoneLight(button) {
+  const main = button.closest(".pdp-main");
+  const on = !main.classList.contains("stone-lit");
+  main.classList.toggle("stone-lit", on);
+  button.setAttribute("aria-pressed", String(on));
+  trackEvent("stone_light", { state: on ? "on" : "off" });
 }
 // #endregion
 // #endregion

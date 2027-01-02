@@ -7138,3 +7138,156 @@ body[data-page-kind="design-your-gift"] h1#page-title {
   .gd .gd-badge.gd-badge-calc { display: flex; order: -3; margin: -14px 0 calc(6px + 9vw); }
   .gd .gd-badge span { font-size: 14px; }
 }
+
+/* ZULTANİT IŞIĞI (app.js 4.11): ürün fotoğrafının üstünde şampanya altını minyatür spot; açılınca taşın boyalı kopyası
+   1,2 sn'de belirir (zincir, metal ve zemin aynı kalır), yukarıdan taşa yumuşak bir ışık huzmesi iner. */
+.pdp-main {
+  --lamp-w: 96px;
+  --lamp-lens: 72px;
+}
+.pdp-main .stone-light-img {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s ease;
+}
+.pdp-main.stone-lit .stone-light-img { opacity: 1; }
+.pdp-main.stone-lit .stone-light-img.tone-fade { opacity: 0; transition-duration: 0.18s; }
+.stone-lamp,
+.stone-light-beam,
+.stone-light-glow { display: none; }
+.has-stone-light .stone-lamp,
+.has-stone-light .stone-light-beam,
+.has-stone-light .stone-light-glow { display: block; }
+.stone-lamp {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: default;
+}
+.has-stone-light .stone-lamp { display: flex; }
+.stone-lamp-button {
+  position: relative;
+  width: var(--lamp-w);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(0 3px 4px rgba(80, 60, 30, 0.28));
+  transition: transform 0.35s ease, filter 0.6s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.stone-lamp-button:hover { transform: translateY(1px) scale(1.03); }
+.stone-lamp-button:focus-visible { outline: 1px solid #a88a5a; outline-offset: 4px; border-radius: 50%; }
+.stone-lamp-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.stone-lamp-lens-on { opacity: 0; transition: opacity 1.2s ease; }
+.stone-lit .stone-lamp-lens-on { opacity: 1; }
+/* Fener açıkken etrafında hafif altın ışık */
+.stone-lamp-button::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  width: 190%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) scale(0.6);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 226, 160, 0.75) 0%, rgba(240, 200, 120, 0.32) 38%, rgba(240, 200, 120, 0) 70%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+  transition: opacity 1.2s ease, transform 1.2s ease;
+}
+.stone-lit .stone-lamp-button::before {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  animation: stone-lamp-breathe 3.6s ease-in-out 1.2s infinite;
+}
+.stone-lit .stone-lamp-button { filter: drop-shadow(0 0 10px rgba(246, 208, 130, 0.65)) drop-shadow(0 3px 4px rgba(80, 60, 30, 0.2)); }
+@keyframes stone-lamp-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+.stone-lamp-caption {
+  margin-top: 4px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  color: #6f5837;
+  white-space: nowrap;
+  text-shadow: 0 0 6px #fff, 0 0 2px #fff;
+  pointer-events: none;
+}
+/* Işık huzmesi: fenerin merceğinden taşın genişliğine açılan yumuşak koni */
+.stone-light-beam {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  filter: blur(7px);
+  transition: opacity 1.2s ease;
+}
+.stone-light-beam::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 238, 196, 0) calc(var(--lamp-lens) - 2px),
+    rgba(255, 234, 186, 0.55) var(--lamp-lens),
+    rgba(255, 228, 170, 0.18) calc(var(--stone-y, 70%) - var(--stone-r, 40px)),
+    rgba(255, 228, 170, 0) calc(var(--stone-y, 70%) + var(--stone-r, 40px) * 0.6)
+  );
+  clip-path: polygon(
+    calc(50% - 16px) var(--lamp-lens),
+    calc(50% + 16px) var(--lamp-lens),
+    calc(var(--stone-x, 50%) + var(--stone-r, 40px) * 0.85) calc(var(--stone-y, 70%) + var(--stone-r, 40px) * 0.6),
+    calc(var(--stone-x, 50%) - var(--stone-r, 40px) * 0.85) calc(var(--stone-y, 70%) + var(--stone-r, 40px) * 0.6)
+  );
+}
+.stone-lit .stone-light-beam { opacity: 1; }
+/* Taşın üzerine düşen yumuşak ışık */
+.stone-light-glow {
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--stone-x, 50%) - var(--stone-r, 40px) * 1.1);
+  top: calc(var(--stone-y, 70%) - var(--stone-r, 40px) * 1.1);
+  width: calc(var(--stone-r, 40px) * 2.2);
+  height: calc(var(--stone-r, 40px) * 2.2);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 244, 222, 0.5) 0%, rgba(255, 230, 180, 0.18) 45%, rgba(255, 230, 180, 0) 70%);
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+.stone-lit .stone-light-glow { opacity: 1; }
+.pdp-main.zoom .stone-light-beam,
+.pdp-main.zoom .stone-light-glow { opacity: 0; transition-duration: 0.2s; }
+@media (max-width: 760px) {
+  .pdp-main { --lamp-w: 66px; --lamp-lens: 50px; }
+  .stone-lamp { top: 6px; }
+  .stone-lamp-caption { font-size: 14px; margin-top: 2px; }
+}
+/* Fener açıkken kristallerde ışıltı */
+.stone-lamp-sparkles path { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.stone-lit .stone-lamp-sparkles path { animation: stone-lamp-twinkle 2.4s ease-in-out 1s infinite; }
+.stone-lit .stone-lamp-sparkles path:nth-child(2) { animation-delay: 1.8s; }
+.stone-lit .stone-lamp-sparkles path:nth-child(3) { animation-delay: 2.5s; }
+@keyframes stone-lamp-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.4); }
+  45% { opacity: 1; transform: scale(1.15); }
+}
+.pdp-fav { z-index: 4; }
+@media (prefers-reduced-motion: reduce) {
+  .stone-lit .stone-lamp-button::before,
+  .stone-lit .stone-lamp-sparkles path { animation: none; }
+}
